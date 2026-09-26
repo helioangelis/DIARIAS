@@ -1812,6 +1812,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
             <select id="transp-fil-material" onchange="renderTranspList()"><option value="">Todos os materiais</option></select>
           </div>
         </div>
+        <div id="transp-resumo-lista" class="transp-totais" style="grid-template-columns:repeat(2,1fr);margin-bottom:12px"></div>
         <div id="transp-list"><div class="empty"><div class="ei">🎫</div><p>Nenhum ticket registrado</p></div></div>
       </div>
       </div>
@@ -6367,6 +6368,28 @@ function transpPopularFiltrosLista(){
   }
 }
 
+function resumoTicketsTransporte(lans){
+  return {
+    tickets:lans.length,
+    pesoBruto:lans.reduce((s,l)=>s+(+l.pb||0),0),
+    pesoLiquido:lans.reduce((s,l)=>s+(+l.pl||0),0),
+    caminhoes:new Set(lans.map(l=>l.eqId).filter(Boolean)).size
+  };
+}
+
+function renderResumoTicketsTransporte(lans){
+  const el=document.getElementById('transp-resumo-lista');
+  if(!el)return;
+  const r=resumoTicketsTransporte(lans);
+  el.innerHTML=`
+    <div class="transp-tot-card"><div class="transp-tot-label">🎫 Tickets</div><div class="transp-tot-val">${r.tickets}</div><div class="transp-tot-sub">filtrados</div></div>
+    <div class="transp-tot-card"><div class="transp-tot-label">⚖️ Peso líquido</div><div class="transp-tot-val">${fmtTon(r.pesoLiquido)} t</div><div class="transp-tot-sub">total</div></div>
+    <div class="transp-tot-card"><div class="transp-tot-label">⚖️ Peso bruto</div><div class="transp-tot-val">${fmtTon(r.pesoBruto)} t</div><div class="transp-tot-sub">total</div></div>
+    <div class="transp-tot-card"><div class="transp-tot-label">🚚 Caminhões</div><div class="transp-tot-val" style="color:var(--bluB)">${r.caminhoes}</div><div class="transp-tot-sub">diferentes</div></div>`;
+}
+
+function intervaloDatasTransporteValido(ini,fim){return !ini||!fim||ini<=fim;}
+
 /* ══ TRANSPORTE – LISTA DE TICKETS ════════════════════════ */
 function renderTranspList(){
   const el=document.getElementById('transp-list');if(!el)return;
@@ -6376,12 +6399,20 @@ function renderTranspList(){
   const obraFil=document.getElementById('transp-fil-obra')?.value||'';
   const eqFil=document.getElementById('transp-fil-eq')?.value||'';
   const matFil=document.getElementById('transp-fil-material')?.value||'';
+  if(!intervaloDatasTransporteValido(ini,fim)){
+    renderResumoTicketsTransporte([]);
+    const cnt=document.getElementById('transp-count');
+    if(cnt)cnt.textContent='intervalo inválido';
+    el.innerHTML='<div class="empty"><div class="ei">⚠️</div><p>A data inicial não pode ser posterior à data final.</p></div>';
+    return;
+  }
   let lans=[...DB.transpLans].sort((a,b)=>b.dt.localeCompare(a.dt)||b.ts.localeCompare(a.ts));
   if(ini)lans=lans.filter(l=>l.dt>=ini);
   if(fim)lans=lans.filter(l=>l.dt<=fim);
   if(obraFil)lans=lans.filter(l=>l.destino===obraFil);
   if(eqFil)lans=lans.filter(l=>l.eqId===eqFil);
   if(matFil)lans=lans.filter(l=>l.material===matFil);
+  renderResumoTicketsTransporte(lans);
   const cnt=document.getElementById('transp-count');
   if(cnt)cnt.textContent=`${lans.length} ticket(s)`;
   if(!lans.length){
