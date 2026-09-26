@@ -1,6 +1,6 @@
 {
-  "appId": "br.com.ctm.gestao",
-  "appName": "CTM Gestão",
+  "appId": "br.com.ctm.manus",
+  "appName": "CTM Manus",
   "webDir": "www",
   "server": {
     "androidScheme": "https"

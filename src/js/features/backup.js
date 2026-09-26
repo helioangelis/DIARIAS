@@ -29,7 +29,7 @@ function ghLog(msg,status){
 function montarBackupJSON(){
   const eqs=DB.eqs,lans=DB.lans,func=DB.func,diarias=DB.diarias,rest=DB.restaurante,refLans=DB.refLans,rdoAtv=DB.rdoAtv,rdoLans=DB.rdoLans,obras=DB.obras,origens=DB.origens,transpLans=DB.transpLans,manuts=DB.manuts,movObra=DB.movObra,transpSimples=DB.transpSimples,abasts=DB.abasts,matMov=DB.matMov;
   return JSON.stringify({
-    versao:'1.8',app:'CTM-Gestao-V13',exportadoEm:new Date().toISOString(),
+    versao:'1.8',app:'CTM-Manus-V1',exportadoEm:new Date().toISOString(),
     equipamentos:eqs,lancamentos:lans,funcionarios:func,diarias:diarias,
     restaurante:rest,refLans:refLans,rdoAtv:rdoAtv,rdoLans:rdoLans,obras:obras,
     origens:origens,transpLans:transpLans,manuts:manuts,movObra:movObra,transpSimples:transpSimples,abasts:abasts,matMov:matMov
@@ -41,7 +41,7 @@ function montarBackupJSON(){
    não faz absolutamente nada — window.Capacitor não existe, então
    ela retorna na hora e o app continua 100% igual ao de sempre.
    Dentro do APK gerado pelo Capacitor, grava uma cópia local dos
-   dados em Documentos/CTM_Gestao/backup_local.json a cada
+   dados em Documentos/CTM_Manus/backup_local.json a cada
    salvamento. Não depende de internet — funciona até na obra sem
    sinal, como uma segunda camada de segurança além do GitHub. */
 async function salvarBackupNativo(dadosJSON){
@@ -51,7 +51,7 @@ async function salvarBackupNativo(dadosJSON){
     const Filesystem=Cap.Plugins&&Cap.Plugins.Filesystem;
     if(!Filesystem)return;
     await Filesystem.writeFile({
-      path:'CTM_Gestao/backup_local.json',
+      path:'CTM_Manus/backup_local.json',
       data:dadosJSON,
       directory:'EXTERNAL',
       encoding:'utf8',
@@ -76,16 +76,16 @@ async function salvarBackupNativoManual(){
     const Filesystem=Cap.Plugins&&Cap.Plugins.Filesystem;
     const Share=Cap.Plugins&&Cap.Plugins.Share;
     if(Filesystem&&Share){
-      const uriResult=await Filesystem.getUri({path:'CTM_Gestao/backup_local.json',directory:'EXTERNAL'});
+      const uriResult=await Filesystem.getUri({path:'CTM_Manus/backup_local.json',directory:'EXTERNAL'});
       await Share.share({
-        title:'Backup CTM Gestão',
-        text:'Backup dos dados do CTM Gestão',
+        title:'Backup CTM Manus',
+        text:'Backup dos dados do CTM Manus',
         url:uriResult.uri,
         dialogTitle:'Salvar ou compartilhar backup'
       });
       toast('📱 Backup pronto — escolha onde salvar!','ok');
     }else{
-      toast('📱 Backup salvo no armazenamento do app (pasta CTM_Gestao)','ok');
+      toast('📱 Backup salvo no armazenamento do app (pasta CTM_Manus)','ok');
     }
   }catch(e){
     console.warn('Erro no backup/compartilhamento:',e);
@@ -298,7 +298,7 @@ async function executarBackupGitHub(fecharApos){
 
     ghLog('Serializando dados...','spin');
     const dadosJSON=JSON.stringify({
-      versao:'1.8',app:'CTM-Gestao-V13',exportadoEm:new Date().toISOString(),
+      versao:'1.8',app:'CTM-Manus-V1',exportadoEm:new Date().toISOString(),
       equipamentos:eqs,lancamentos:lans,funcionarios:func,diarias:diarias,
       restaurante:rest,refLans:refLans,rdoAtv:rdoAtv,rdoLans:rdoLans,obras:obras,
       origens:origens,transpLans:transpLans,manuts:manuts,movObra:movObra,transpSimples:transpSimples,abasts:abasts,matMov:matMov

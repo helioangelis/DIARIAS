@@ -1,4 +1,4 @@
-name: Build CTM Gestão APK
+name: Build CTM Manus APK
 
 permissions:
   contents: write
@@ -48,7 +48,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: "CTM Gestão — build ${{ github.run_number }}"
+          name: "CTM Manus — build ${{ github.run_number }}"
           files: android/app/build/outputs/apk/debug/app-debug.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

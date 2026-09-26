@@ -1,4 +1,4 @@
-package br.com.ctm.gestao;
+package br.com.ctm.manus;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -1,8 +1,8 @@
 {
-  "name": "ctm-gestao-appmanus",
+  "name": "ctm-manus",
   "version": "0.1.0",
   "private": true,
-  "description": "CTM Gestão — base modular AppManus",
+  "description": "CTM Manus — base modular de gestão",
   "main": "electron/main.js",
   "scripts": {
     "sync": "cap sync android",
@@ -25,8 +25,8 @@
     "electron-builder": "^25.0.0"
   },
   "build": {
-    "appId": "br.com.ctm.gestao.desktop",
-    "productName": "CTM Gestão",
+    "appId": "br.com.ctm.manus.desktop",
+    "productName": "CTM Manus",
     "files": [
       "electron/**/*",
       "www/**/*"

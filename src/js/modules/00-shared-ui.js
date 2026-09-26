@@ -31,7 +31,7 @@ function updateDBStatus(){
 function exportData(){
   const eqs=DB.eqs,lans=DB.lans,func=DB.func,diarias=DB.diarias,rest=DB.restaurante,refLans=DB.refLans,rdoAtv=DB.rdoAtv,rdoLans=DB.rdoLans,obras=DB.obras,origens=DB.origens,transpLans=DB.transpLans,manuts=DB.manuts,movObra=DB.movObra,transpSimples=DB.transpSimples,abasts=DB.abasts,matMov=DB.matMov;
   if(!eqs.length&&!lans.length&&!func.length&&!diarias.length&&!rest&&!refLans.length&&!rdoAtv.length&&!rdoLans.length&&!obras.length&&!origens.length&&!transpLans.length&&!manuts.length&&!movObra.length&&!transpSimples.length&&!abasts.length&&!matMov.length){toast('Nenhum dado para exportar!','err');return;}
-  const blob=new Blob([JSON.stringify({versao:'1.8',app:'CTM-Gestao-V13',exportadoEm:new Date().toISOString(),equipamentos:eqs,lancamentos:lans,funcionarios:func,diarias:diarias,restaurante:rest,refLans:refLans,rdoAtv:rdoAtv,rdoLans:rdoLans,obras:obras,origens:origens,transpLans:transpLans,manuts:manuts,movObra:movObra,transpSimples:transpSimples,abasts:abasts,matMov:matMov},null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({versao:'1.8',app:'CTM-Manus-V1',exportadoEm:new Date().toISOString(),equipamentos:eqs,lancamentos:lans,funcionarios:func,diarias:diarias,restaurante:rest,refLans:refLans,rdoAtv:rdoAtv,rdoLans:rdoLans,obras:obras,origens:origens,transpLans:transpLans,manuts:manuts,movObra:movObra,transpSimples:transpSimples,abasts:abasts,matMov:matMov},null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download=`CTM-backup-${todayISO()}.json`;
   document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);

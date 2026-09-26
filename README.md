@@ -1,6 +1,6 @@
-# CTM Gestão — AppManus
+# CTM Manus
 
-Base modular do CTM Gestão. Este repositório separa a evolução da aplicação principal sem alterar o repositório original.
+Base modular do CTM Manus. Este repositório separa a evolução da aplicação principal sem alterar o repositório original.
 
 ## Primeira etapa
 
@@ -38,3 +38,12 @@ O antigo `src/js/app.js` foi dividido em módulos independentes de edição:
 - `90-inicializacao.js` — inicialização e migrações.
 
 O build concatena esses módulos em `www/js/app.js`, mantendo a compatibilidade com os handlers existentes enquanto a base evolui para módulos ES reais.
+
+## Identidade paralela
+
+Esta variante se chama **CTM Manus** e usa identificadores próprios:
+
+- Android: `br.com.ctm.manus`;
+- Desktop: `br.com.ctm.manus.desktop`.
+
+Por isso, o APK/instalador CTM Manus pode coexistir com o CTM Gestão atual sem exigir desinstalação. A configuração do Firebase permanece apontando para o projeto `ctm-gestao`, portanto os módulos continuam compartilhando a mesma base de dados.

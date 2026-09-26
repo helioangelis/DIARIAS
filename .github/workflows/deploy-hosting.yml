@@ -1,4 +1,4 @@
-name: Deploy CTM Gestão Web (Firebase Hosting)
+name: Deploy CTM Manus Web (Firebase Hosting)
 
 on:
   push:
