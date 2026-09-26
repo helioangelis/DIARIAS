@@ -30,6 +30,7 @@ check('Android package is parallel', androidGradle.includes('br.com.ctm.manus'))
 check('Android label is CTM Manus', strings.includes('<string name="app_name">CTM Manus</string>'));
 check('only APK workflow is enabled', workflows.length === 1 && workflows[0] === 'build-apk.yml', workflows.join(', '));
 check('APK pipeline builds release', apkWorkflow.includes('assembleRelease') && apkWorkflow.includes('app-release.apk'));
+check('APK release increments versionCode', apkWorkflow.includes('versionCodeOverride=${{ github.run_number }}') && androidGradle.includes('versionCodeOverride'));
 check('release has temporary installable signing', androidGradle.includes('release') && androidGradle.includes('signingConfig signingConfigs.debug'));
 check('package identity is CTM Manus', pkg.name === 'ctm-manus' && pkg.build?.appId === 'br.com.ctm.manus.desktop');
 

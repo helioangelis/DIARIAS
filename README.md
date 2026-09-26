@@ -25,6 +25,8 @@ O repositório possui somente `.github/workflows/build-apk.yml`. Os workflows de
 
 Durante o desenvolvimento, o release usa temporariamente o keystore debug já existente para que o APK seja instalável. Antes da distribuição definitiva, deve ser configurado um keystore de produção em secret do GitHub.
 
+O `versionCode` do APK é alimentado pelo número da execução do GitHub Actions. Assim, cada nova Release terá versionCode maior e poderá atualizar a anterior sem desinstalação, desde que o `applicationId` e a chave de assinatura permaneçam os mesmos.
+
 ## Desenvolvimento
 
 ```bash

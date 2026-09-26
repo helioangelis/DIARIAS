@@ -45,7 +45,7 @@ jobs:
 
       - name: Build release APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
+        run: chmod +x gradlew && ./gradlew -PversionCodeOverride=${{ github.run_number }} assembleRelease --stacktrace
 
       - name: Create GitHub Release with APK
         uses: softprops/action-gh-release@v2
