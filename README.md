@@ -29,7 +29,7 @@ O `versionCode` do APK é alimentado pelo número da execução do GitHub Action
 
 ## Transporte e tickets
 
-A primeira melhoria isolada valida que o peso líquido não seja maior que o peso bruto. A regra é coberta por `npm run test:transporte` e não altera o formato dos registros existentes.
+A primeira melhoria isolada valida que o peso líquido não seja maior que o peso bruto. A etapa seguinte alerta sobre tickets com o mesmo número na mesma data, permitindo confirmação antes de registrar. As regras são cobertas por `npm run test:transporte` e não alteram o formato dos registros existentes. O OCR permanece intocado para uma etapa posterior.
 
 ## Desenvolvimento
 
