@@ -6,5 +6,3 @@ android/local.properties
 *.apk
 dist-electron/
 www/index.html
-www/styles.css
-www/js/
