@@ -29,6 +29,10 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
+            // Temporário para a fase de desenvolvimento: o APK release é
+            // instalável, mas ainda usa a chave debug. Trocar por keystore
+            // de produção antes da distribuição definitiva.
+            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

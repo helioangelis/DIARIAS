@@ -21,7 +21,9 @@ O APK pode coexistir com o CTM Gestão atual sem exigir desinstalação.
 
 ## Pipeline
 
-O repositório possui somente `.github/workflows/build-apk.yml`. Os workflows de Desktop e Firebase Hosting não são executados nesta variante.
+O repositório possui somente `.github/workflows/build-apk.yml`. Os workflows de Desktop e Firebase Hosting não são executados nesta variante. O pipeline gera `assembleRelease` e publica `app-release.apk`.
+
+Durante o desenvolvimento, o release usa temporariamente o keystore debug já existente para que o APK seja instalável. Antes da distribuição definitiva, deve ser configurado um keystore de produção em secret do GitHub.
 
 ## Desenvolvimento
 

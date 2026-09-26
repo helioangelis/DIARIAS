@@ -14,6 +14,7 @@ const capacitor = JSON.parse(read('capacitor.config.json'));
 const pkg = JSON.parse(read('package.json'));
 const androidGradle = read('android/app/build.gradle');
 const strings = read('android/app/src/main/res/values/strings.xml');
+const apkWorkflow = read('.github/workflows/build-apk.yml');
 const workflows = fs.readdirSync(path.join(root, '.github/workflows')).filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'));
 
 check('source size matches build-62 scale', source.length > 500000, `${source.length} bytes`);
@@ -28,6 +29,8 @@ check('Capacitor app name is CTM Manus', capacitor.appName === 'CTM Manus');
 check('Android package is parallel', androidGradle.includes('br.com.ctm.manus'));
 check('Android label is CTM Manus', strings.includes('<string name="app_name">CTM Manus</string>'));
 check('only APK workflow is enabled', workflows.length === 1 && workflows[0] === 'build-apk.yml', workflows.join(', '));
+check('APK pipeline builds release', apkWorkflow.includes('assembleRelease') && apkWorkflow.includes('app-release.apk'));
+check('release has temporary installable signing', androidGradle.includes('release') && androidGradle.includes('signingConfig signingConfigs.debug'));
 check('package identity is CTM Manus', pkg.name === 'ctm-manus' && pkg.build?.appId === 'br.com.ctm.manus.desktop');
 
 const failed = checks.filter((item) => !item.ok);
