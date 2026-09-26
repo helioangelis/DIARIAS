@@ -6376,6 +6376,7 @@ function resumoTicketsTransporte(lans){
     tickets:lans.length,
     pesoBruto:lans.reduce((s,l)=>s+(+l.pb||0),0),
     pesoLiquido:lans.reduce((s,l)=>s+(+l.pl||0),0),
+    tara:lans.reduce((s,l)=>s+Math.max(0,(+l.pb||0)-(+l.pl||0)),0),
     caminhoes:new Set(lans.map(l=>l.eqId).filter(Boolean)).size
   };
 }
@@ -6418,6 +6419,7 @@ function renderResumoTicketsTransporte(lans){
     <div class="transp-tot-card"><div class="transp-tot-label">🎫 Tickets</div><div class="transp-tot-val">${r.tickets}</div><div class="transp-tot-sub">filtrados</div></div>
     <div class="transp-tot-card"><div class="transp-tot-label">⚖️ Peso líquido</div><div class="transp-tot-val">${fmtTon(r.pesoLiquido)} t</div><div class="transp-tot-sub">total</div></div>
     <div class="transp-tot-card"><div class="transp-tot-label">⚖️ Peso bruto</div><div class="transp-tot-val">${fmtTon(r.pesoBruto)} t</div><div class="transp-tot-sub">total</div></div>
+    <div class="transp-tot-card"><div class="transp-tot-label">⚖️ Tara</div><div class="transp-tot-val">${fmtTon(r.tara)} t</div><div class="transp-tot-sub">total</div></div>
     <div class="transp-tot-card"><div class="transp-tot-label">🚚 Caminhões</div><div class="transp-tot-val" style="color:var(--bluB)">${r.caminhoes}</div><div class="transp-tot-sub">diferentes</div></div>`;
 }
 

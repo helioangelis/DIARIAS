@@ -21,7 +21,7 @@ const lans = [
   {id:'4',eqId:'',pb:0,pl:0},
 ];
 const resumo = sandbox.resumo(lans);
-const expected = {tickets:4,pesoBruto:35,pesoLiquido:28.5,caminhoes:2};
+const expected = {tickets:4,pesoBruto:35,pesoLiquido:28.5,tara:6.5,caminhoes:2};
 for (const key of Object.keys(expected)) {
   if (resumo[key] !== expected[key]) throw new Error(`${key}: esperado ${expected[key]}, obtido ${resumo[key]}`);
   console.log(`PASS resumo ${key}`);
