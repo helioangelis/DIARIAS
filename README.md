@@ -32,6 +32,12 @@ Durante o desenvolvimento, o release usa temporariamente o keystore debug já ex
 
 O `versionCode` do APK é alimentado pelo número da execução do GitHub Actions. Assim, cada nova Release terá versionCode maior e poderá atualizar a anterior sem desinstalação, desde que o `applicationId` e a chave de assinatura permaneçam os mesmos.
 
+## Controle de versão
+
+A versão visível do aplicativo fica no arquivo `VERSION_NAME` e segue o formato `1.0`, `1.1`, `1.2` etc. Para uma nova etapa, altere esse arquivo e publique; o workflow usa essa versão no APK e mantém o `versionCode` crescente da execução. A build 9 possui `versionCode` 9; se o aparelho já tiver uma build posterior, o Android rejeita a instalação por downgrade. Nesse caso, use a Release mais recente ou desinstale apenas se for necessário testar uma versão antiga.
+
+O workflow também verifica a assinatura da APK com `apksigner` antes de publicar. A Release continua usando a mesma chave debug estável do projeto durante o desenvolvimento. Se o Android mostrar “aplicativo não verificado”, habilite a instalação de fontes desconhecidas para o aplicativo usado para abrir o APK e confirme que não está tentando instalar uma build antiga sobre uma mais nova.
+
 ## Transporte e tickets
 
 A primeira melhoria isolada valida que o peso líquido não seja maior que o peso bruto. A etapa seguinte alerta sobre tickets com o mesmo número na mesma data, permitindo confirmação antes de registrar. Agora a lista avançada também exibe resumo dos filtros aplicados — tickets, peso bruto, peso líquido, tara e caminhões — rejeita intervalos de datas invertidos e permite exportar os resultados filtrados em CSV UTF-8. As regras são cobertas por `npm run test:transporte` e não alteram o formato dos registros existentes. O OCR permanece intocado para uma etapa posterior.

@@ -52,15 +52,25 @@ jobs:
       - name: Sync Capacitor (copia www/ para o projeto Android)
         run: npx cap sync android
 
+      - name: Ler versão do aplicativo
+        id: app_version
+        run: echo "version=$(tr -d '[:space:]' < VERSION_NAME)" >> "$GITHUB_OUTPUT"
+
       - name: Build release APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew -PversionCodeOverride=${{ github.run_number }} assembleRelease --stacktrace
+        run: chmod +x gradlew && ./gradlew -PversionCodeOverride=${{ github.run_number }} -PversionNameOverride=${{ steps.app_version.outputs.version }} assembleRelease --stacktrace
+
+      - name: Verificar assinatura e versão da APK
+        working-directory: android
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "package: name='br.com.ctm.manus' versionCode='${{ github.run_number }}' versionName='${{ steps.app_version.outputs.version }}'"
 
       - name: Create GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: "CTM Manus — build ${{ github.run_number }}"
+          name: "CTM Manus v${{ steps.app_version.outputs.version }} — build ${{ github.run_number }}"
           files: android/app/build/outputs/apk/release/app-release.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

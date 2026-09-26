@@ -15,6 +15,7 @@ const pkg = JSON.parse(read('package.json'));
 const androidGradle = read('android/app/build.gradle');
 const strings = read('android/app/src/main/res/values/strings.xml');
 const apkWorkflow = read('.github/workflows/build-apk.yml');
+const versionName = read('VERSION_NAME').trim();
 const workflows = fs.readdirSync(path.join(root, '.github/workflows')).filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'));
 
 check('source size matches build-62 scale', source.length > 470000, `${source.length} bytes`);
@@ -31,6 +32,7 @@ check('Android label is CTM Manus', strings.includes('<string name="app_name">CT
 check('only APK workflow is enabled', workflows.length === 1 && workflows[0] === 'build-apk.yml', workflows.join(', '));
 check('APK pipeline builds release', apkWorkflow.includes('assembleRelease') && apkWorkflow.includes('app-release.apk'));
 check('APK release increments versionCode', apkWorkflow.includes('versionCodeOverride=${{ github.run_number }}') && androidGradle.includes('versionCodeOverride'));
+check('versionName is controlled separately', /^(1\.\d+)$/.test(versionName) && androidGradle.includes('versionNameOverride') && apkWorkflow.includes('VERSION_NAME'));
 check('release has temporary installable signing', androidGradle.includes('release') && androidGradle.includes('signingConfig signingConfigs.debug'));
 check('package identity is CTM Manus', pkg.name === 'ctm-manus' && pkg.build?.appId === 'br.com.ctm.manus.desktop');
 
