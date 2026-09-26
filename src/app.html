@@ -6075,6 +6075,11 @@ function transpPopularRelFiltros(){
 /* ══ TRANSPORTE – AUTO EQUIPAMENTO POR ORIGEM ═══════════════ */
 function transpAutoEquip(){/* reservado para lógica futura */}
 
+/* Validação centralizada para impedir tickets fisicamente impossíveis. */
+function validarPesosTransporte(pb,pl){
+  return Number.isFinite(pb)&&Number.isFinite(pl)&&pb>0&&pl>0&&pl<=pb;
+}
+
 /* ══ TRANSPORTE – SALVAR TICKET ════════════════════════════ */
 function salvarTransp(){
   const dt=document.getElementById('transp-dt').value;
@@ -6097,6 +6102,7 @@ function salvarTransp(){
   if(!material){toast('Informe o tipo de material!','err');return;}
   if(pb<=0){toast('Informe o peso bruto!','err');return;}
   if(pl<=0){toast('Informe o peso líquido!','err');return;}
+  if(!validarPesosTransporte(pb,pl)){toast('O peso líquido não pode ser maior que o peso bruto!','err');return;}
 
   const origem=DB.origens.find(o=>o.id===origemId);
   const eq=DB.eqs.find(e=>e.id===eqId);

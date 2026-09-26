@@ -27,6 +27,10 @@ Durante o desenvolvimento, o release usa temporariamente o keystore debug já ex
 
 O `versionCode` do APK é alimentado pelo número da execução do GitHub Actions. Assim, cada nova Release terá versionCode maior e poderá atualizar a anterior sem desinstalação, desde que o `applicationId` e a chave de assinatura permaneçam os mesmos.
 
+## Transporte e tickets
+
+A primeira melhoria isolada valida que o peso líquido não seja maior que o peso bruto. A regra é coberta por `npm run test:transporte` e não altera o formato dos registros existentes.
+
 ## Desenvolvimento
 
 ```bash

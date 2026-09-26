@@ -40,6 +40,9 @@ jobs:
       - name: Verify build-62 baseline
         run: npm run test:baseline
 
+      - name: Test Transporte e tickets
+        run: npm run test:transporte
+
       - name: Sync Capacitor (copia www/ para o projeto Android)
         run: npx cap sync android
 
