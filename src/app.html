@@ -1793,9 +1793,12 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
         <input type="hidden" id="transp-edit-id">
       </div>
       <div class="card" style="margin-top:0">
-        <div class="ct" style="justify-content:space-between">
-          🧾 Tickets Registrados
-          <span id="transp-count" style="font-size:11px;color:var(--mu);font-family:'Barlow Condensed',sans-serif;font-weight:700"></span>
+        <div class="ct" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <span>🧾 Tickets Registrados</span>
+          <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+            <span id="transp-count" style="font-size:11px;color:var(--mu);font-family:'Barlow Condensed',sans-serif;font-weight:700"></span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="exportarTransporteFiltrado()">⇩ CSV</button>
+          </div>
         </div>
         <div class="g2" style="margin-bottom:12px">
           <div class="fg" style="margin-bottom:0"><label for="transp-fil-ini">De</label><input type="date" id="transp-fil-ini" onchange="renderTranspList()"></div>
@@ -6375,6 +6378,36 @@ function resumoTicketsTransporte(lans){
     pesoLiquido:lans.reduce((s,l)=>s+(+l.pl||0),0),
     caminhoes:new Set(lans.map(l=>l.eqId).filter(Boolean)).size
   };
+}
+
+function csvCampoTransporte(valor){
+  return `"${String(valor??'').replace(/"/g,'""')}"`;
+}
+
+function montarCsvTransporte(lans){
+  const cab=['Data','Ticket','Origem','Destino','Caminhão','Material','Peso bruto (t)','Peso líquido (t)','Tara (t)','Observações'];
+  const linhas=lans.map(t=>[
+    t.dt,t.ticket,t.origemNome,t.destino,t.eqMod,t.material,
+    fmtTon(t.pb),fmtTon(t.pl),fmtTon(Math.max(0,(+t.pb||0)-(+t.pl||0))),t.obs
+  ]);
+  return '\uFEFF'+[cab,...linhas].map(l=>l.map(csvCampoTransporte).join(';')).join('\r\n');
+}
+
+function exportarTransporteFiltrado(){
+  const ini=document.getElementById('transp-fil-ini')?.value||'';
+  const fim=document.getElementById('transp-fil-fim')?.value||'';
+  if(!intervaloDatasTransporteValido(ini,fim)){toast('Corrija o intervalo de datas antes de exportar.','err');return;}
+  const obraFil=document.getElementById('transp-fil-obra')?.value||'';
+  const eqFil=document.getElementById('transp-fil-eq')?.value||'';
+  const matFil=document.getElementById('transp-fil-material')?.value||'';
+  let lans=[...DB.transpLans];
+  if(ini)lans=lans.filter(l=>l.dt>=ini);if(fim)lans=lans.filter(l=>l.dt<=fim);
+  if(obraFil)lans=lans.filter(l=>l.destino===obraFil);if(eqFil)lans=lans.filter(l=>l.eqId===eqFil);if(matFil)lans=lans.filter(l=>l.material===matFil);
+  if(!lans.length){toast('Nenhum ticket filtrado para exportar.','err');return;}
+  const blob=new Blob([montarCsvTransporte(lans)],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`CTM-tickets-transporte-${todayISO()}.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  toast(`CSV exportado: ${lans.length} ticket(s).`);
 }
 
 function renderResumoTicketsTransporte(lans){

@@ -29,7 +29,7 @@ O `versionCode` do APK é alimentado pelo número da execução do GitHub Action
 
 ## Transporte e tickets
 
-A primeira melhoria isolada valida que o peso líquido não seja maior que o peso bruto. A etapa seguinte alerta sobre tickets com o mesmo número na mesma data, permitindo confirmação antes de registrar. Agora a lista avançada também exibe resumo dos filtros aplicados — tickets, peso bruto, peso líquido e caminhões — e rejeita intervalos de datas invertidos. As regras são cobertas por `npm run test:transporte` e não alteram o formato dos registros existentes. O OCR permanece intocado para uma etapa posterior.
+A primeira melhoria isolada valida que o peso líquido não seja maior que o peso bruto. A etapa seguinte alerta sobre tickets com o mesmo número na mesma data, permitindo confirmação antes de registrar. Agora a lista avançada também exibe resumo dos filtros aplicados — tickets, peso bruto, peso líquido e caminhões — rejeita intervalos de datas invertidos e permite exportar os resultados filtrados em CSV UTF-8. As regras são cobertas por `npm run test:transporte` e não alteram o formato dos registros existentes. O OCR permanece intocado para uma etapa posterior.
 
 ## Desenvolvimento
 
