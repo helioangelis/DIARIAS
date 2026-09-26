@@ -8,8 +8,9 @@ Base funcional restaurada a partir da **tag `build-62` do CTMGESTAO**, escolhida
 - Código principal: `src/app.html` — monólito original preservado para evitar regressões;
 - Build: `scripts/build.js` — processo original da build 62;
 - Dados: mesmo projeto Firebase `ctm-gestao` e mesmos nomes de coleções;
-- Backup operacional real: não incluído neste repositório;
-- Token GitHub: removido do cliente e backup GitHub direto desativado.
+- Fonte online: Firebase Firestore no projeto `ctm-gestao`;
+- Backup local: salvo no aparelho em `CTM_Manus/backup_local.json`;
+- Backup GitHub: removido do aplicativo.
 
 ## Identidade paralela
 
@@ -18,6 +19,10 @@ Base funcional restaurada a partir da **tag `build-62` do CTMGESTAO**, escolhida
 - Desktop: `br.com.ctm.manus.desktop`.
 
 O APK pode coexistir com o CTM Gestão atual sem exigir desinstalação.
+
+## Dados e backup
+
+Ao iniciar, o aplicativo consulta primeiro o Firebase e somente depois renderiza os registros no aparelho. Se a conexão estiver indisponível, aguarda um limite curto e segue com os dados locais. Após cada alteração, uma cópia local é agendada; ao fechar pelo botão do aplicativo, o backup local é gravado no armazenamento externo específico do app e o aplicativo é encerrado. Não há mais envio de backup para GitHub.
 
 ## Pipeline
 

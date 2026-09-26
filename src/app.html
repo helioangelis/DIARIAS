@@ -93,7 +93,6 @@ button:focus-visible,.btn:focus-visible,.tnb:focus-visible,.nbt:focus-visible,.m
 .btn-close-app:active{background:var(--er);color:#fff}
 .btn-close-app svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
-/* MODAL BACKUP GITHUB */
 .gh-modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;align-items:center;justify-content:center;padding:16px}
 .gh-modal-bg.show{display:flex}
 .gh-modal-box{background:var(--s1);border-radius:16px;width:100%;max-width:400px;padding:24px;animation:slideUp .22s ease;box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -416,7 +415,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
   </div>
   <div class="hsp"></div>
   <div class="live"><span class="dot"></span><span id="live-txt">DB</span></div>
-  <button class="btn-close-app" onclick="fecharApp()" title="Fazer backup e fechar">
+  <button class="btn-close-app" onclick="fecharApp()" title="Fazer backup local e fechar">
     <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
     Fechar
   </button>
@@ -524,9 +523,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
       <div class="backup-btns">
         <button class="bkp-btn bkp-export" onclick="exportData()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>💾 Salvar Backup</button>
         <button class="bkp-btn bkp-import" onclick="importData()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>📂 Carregar Backup</button>
-        <button class="bkp-btn bkp-import" onclick="verificarBackupGitHub(true)" title="Compara os dados locais com o backup salvo no GitHub e mostra as diferenças módulo a módulo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>🔄 Sincronizar GitHub</button>
-        <button class="bkp-btn bkp-export" onclick="salvarNoGitHub()" title="Envia os dados atuais direto para o backup no GitHub, sem precisar fechar o app"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a5 5 0 00-5 5v2H5a3 3 0 00-3 3v7a3 3 0 003 3h14a3 3 0 003-3v-7a3 3 0 00-3-3h-2V7a5 5 0 00-5-5z"/><path d="M12 12v6"/><path d="M9 15l3-3 3 3"/></svg>☁️ Salvar no GitHub</button>
-        <button class="bkp-btn bkp-import" onclick="salvarBackupNativoManual()" title="Grava uma cópia de segurança dos dados direto no armazenamento do aparelho — funciona mesmo sem internet (só no app instalado, não no navegador)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>📱 Backup no Aparelho</button>
+        <button class="bkp-btn bkp-import" onclick="salvarBackupNativoManual()" title="Grava uma cópia de segurança no armazenamento do aparelho — funciona mesmo sem internet (somente no APK)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>📱 Backup no aparelho</button>
       </div>
     </div>
   </div>
@@ -2031,21 +2028,6 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
   </nav>
 </div>
 
-<!-- MODAL BACKUP GITHUB -->
-<div class="gh-modal-bg" id="gh-modal" role="dialog" aria-modal="true" aria-labelledby="gh-modal-title" aria-describedby="gh-modal-sub" aria-hidden="true">
-  <div class="gh-modal-box" tabindex="-1">
-    <div class="gh-modal-title" id="gh-modal-title">☁️ Backup GitHub</div>
-    <div class="gh-modal-sub" id="gh-modal-sub" role="status" aria-live="polite">Salvando dados no repositório CTM...</div>
-    <div class="gh-progress" id="gh-progress" role="log" aria-live="polite" aria-relevant="additions"></div>
-    <div class="btn-row" id="gh-modal-btns" style="display:none">
-      <button type="button" class="btn btn-red" onclick="confirmarFechar()">✕ Fechar mesmo assim</button>
-      <button type="button" class="btn btn-ghost" onclick="document.getElementById('gh-modal').classList.remove('show');document.getElementById('gh-modal').setAttribute('aria-hidden','true');if(_modalFocoAnterior&&_modalFocoAnterior.focus)_modalFocoAnterior.focus();">Cancelar</button>
-    </div>
-    <div id="gh-modal-ok-btn" style="display:none">
-      <button type="button" class="btn btn-ok" onclick="confirmarFechar()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Backup concluído — Fechar</button>
-    </div>
-  </div>
-</div>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <!-- MODAL OCR TICKET -->
@@ -2086,6 +2068,8 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script>
 /* ══ FIREBASE / FIRESTORE — sync online/offline ══ */
+let fsOnlineReadyResolve;
+const fsOnlineReady=new Promise(resolve=>{fsOnlineReadyResolve=resolve;});
 const FS_KEYS=['ctm_eqs','ctm_lans','ctm_func','ctm_diarias','ctm_restaurante','ctm_reflans','ctm_rdoatv','ctm_rdolans','ctm_obras','ctm_origens','ctm_transplane','ctm_transpsimples','ctm_manuts','ctm_movobra','ctm_abasts','ctm_matmov'];
 let fsDb=null, fsReady=false;
 try{
@@ -2115,7 +2099,7 @@ function fsPushTudo(){
   });
 }
 function fsPullAll(){
-  if(!fsDb)return Promise.resolve();
+  if(!fsDb){if(fsOnlineReadyResolve)fsOnlineReadyResolve();return Promise.resolve();}
   return fsCollection().get().then(function(snap){
     if(snap.empty){
       fsPushTudo();
@@ -2150,10 +2134,10 @@ if(fsDb){
   firebase.auth().onAuthStateChanged(function(user){
     if(user){
       fsReady=true;
-      fsPullAll();
+      fsPullAll().finally(function(){if(fsOnlineReadyResolve)fsOnlineReadyResolve();});
     }
   });
-  firebase.auth().signInAnonymously().catch(function(e){console.warn('Login anonimo falhou',e.code||e);});
+  firebase.auth().signInAnonymously().catch(function(e){console.warn('Login anonimo falhou',e.code||e);if(fsOnlineReadyResolve)fsOnlineReadyResolve();});
 }
 
 /* ══ DB ═══════════════════════════════════════════════════ */
@@ -2636,7 +2620,7 @@ function cadastrar(){
   DB.eqs=[...DB.eqs,{id:uid(),mod,emp,obra}];
   document.getElementById('eq-mod').value='';document.getElementById('eq-emp').value='';document.getElementById('eq-obra').value='';
   renderEqList();toast('Equipamento cadastrado!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 function deletarEq(id){
   const eq=DB.eqs.find(e=>e.id===id);
@@ -2667,7 +2651,7 @@ function salvarEdicaoEq(){
   if(!mod){toast('Informe o modelo do equipamento!','err');return;}
   DB.eqs=DB.eqs.map(e=>e.id===id?{...e,mod,emp,obra}:e);
   fecharModalEq();renderEqList();toast('Equipamento atualizado!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 function renderEqList(){
   const eqs=DB.eqs;updateDBStatus();
@@ -2705,7 +2689,7 @@ function cadastrarObra(){
   document.getElementById('obra-nome').value='';
   renderObraList();popularSelectsObra();
   toast('Obra cadastrada!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 function contarUsosObra(nome){
   const neq=DB.eqs.filter(e=>e.obra===nome).length;
@@ -2767,7 +2751,7 @@ function salvarEdicaoObra(){
     DB.lans=DB.lans.map(l=>l.obra===nomeAntigo?{...l,obra:nome}:l);
   }
   fecharModalObra();renderObraList();popularSelectsObra();toast('Obra atualizada!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 /* Preenche todos os <select> de obra do app com o cadastro central,
@@ -2939,7 +2923,7 @@ function salvar(){
       ts:new Date().toISOString()
     },...DB.lans];
     limpar();renderLanList();toast(`Lançamento salvo — ${viagens} viagem(ns)!`);
-    autoSyncGitHub();
+    agendarBackupLocal();
     return;
   }
   const modoH=document.getElementById('lan-modo-horas').value;
@@ -2962,7 +2946,7 @@ function salvar(){
     ts:new Date().toISOString()
   },...DB.lans];
   limpar();renderLanList();toast('Lançamento salvo!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 function limpar(){
   ['lan-eq','lan-obra','lan-ini','lan-ter','lan-tot','lan-par','lan-ref',
@@ -3063,7 +3047,7 @@ function salvarEdicaoLan(){
       abs:document.getElementById('edt-lan-abs').value||'0'
     }:l);
     fecharModalLan();renderLanList();renderRel();toast('Lançamento atualizado!');
-    autoSyncGitHub();
+    agendarBackupLocal();
     return;
   }
   const frac=document.getElementById('edt-lan-frac').value==='1';
@@ -3095,7 +3079,7 @@ function salvarEdicaoLan(){
     extra:totH>0?fmtH(ehFimDeSemana(dt)?totH:Math.max(0,totH-NORMAL_H)):'0'
   }:l);
   fecharModalLan();renderLanList();renderRel();toast('Lançamento atualizado!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -3116,7 +3100,7 @@ function cadastrarFunc(){
   DB.func=[...DB.func,{id:uid(),nome,tel,cpf,pix,funcao,valor}];
   ['func-nome','func-tel','func-cpf','func-pix','func-funcao','func-valor'].forEach(id=>document.getElementById(id).value='');
   renderFuncList();toast('Funcionário cadastrado!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 function renderFuncList(){
   const el=document.getElementById('func-list');if(!el)return;
@@ -3176,7 +3160,7 @@ function salvarEdicaoFunc(){
   if(!funcao){toast('Informe a função do funcionário!','err');return;}
   DB.func=DB.func.map(f=>f.id===id?{...f,nome,tel,cpf,pix,funcao,valor}:f);
   fecharModalFunc();renderFuncList();toast('Funcionário atualizado!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 /* ── LANÇAMENTO DE DIÁRIA ──────────────────────────────────── */
@@ -3210,7 +3194,7 @@ function salvarDiaria(){
   const obs=document.getElementById('dia-obs').value.trim();
   DB.diarias=[...DB.diarias,{id:uid(),tipo:'func',funcId,nome:f.nome,funcao:f.funcao,valor:f.valor||0,dt,obra,status:'pendente',obs,ts:new Date().toISOString()}];
   limparDiaria();renderDiaList();toast('Diária salva!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 function iniciaisDia(nome){
   const partes=(nome||'').trim().split(/\s+/).filter(Boolean);
@@ -3274,7 +3258,7 @@ function salvarEdicaoDia(){
     obs:document.getElementById('edt-dia-obs').value.trim()
   }:d);
   fecharModalDia();renderDiaList();renderRelFunc();toast('Diária atualizada!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 function fillDiaMaqSel(){
   const sel=document.getElementById('dia-maq-eq');const cur=sel.value;
@@ -3298,7 +3282,7 @@ function salvarDiariaMaq(){
   const obs=document.getElementById('dia-maq-obs').value.trim();
   DB.diarias=[...DB.diarias,{id:uid(),tipo:'maq',funcId:eqId,nome:eq.mod,funcao:eq.emp,valor:0,dt,obra,status:'pendente',obs,ts:new Date().toISOString()}];
   limparDiariaMaq();renderDiaMaqList();toast('Diária de máquina salva!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 function renderDiaMaqList(){
   const el=document.getElementById('dia-maq-list');if(!el)return;
@@ -3347,7 +3331,7 @@ function salvarEdicaoDiaMaq(){
     obs:document.getElementById('edt-diamaq-obs').value.trim()
   }):d;});
   fecharModalDiaMaq();renderDiaMaqList();renderRelFunc();toast('Diária de máquina atualizada!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 function setRelfTipo(tipo){
   document.getElementById('filf-tipo').value=tipo;
@@ -4305,7 +4289,7 @@ function fmtDate(d){return d?d.split('-').reverse().join('/'):'—'}
 
 /* ══ ATUALIZAÇÃO COMPLETA DE TELAS APÓS RESTAURAÇÃO ═══════════
    BUG CORRIGIDO: antes, após importar um backup (manual ou via
-   GitHub), apenas alguns módulos eram re-renderizados na tela
+   Firebase), apenas alguns módulos eram re-renderizados na tela
    (Equipamentos, Funcionários, Obras, Atividades RDO, Origens e
    Tickets de Transporte). Os módulos de Lançamentos de Equipamento,
    Diárias, Refeições, Viagens de RDO e o Relatório de Transporte
@@ -4335,34 +4319,9 @@ function atualizarTudoPosRestauracao(){
 }
 
 
-/* ══ GITHUB BACKUP ════════════════════════════════════════ */
-const GH={
-  owner:'helioangelis',
-  repo:'CTMGESTAO',
-  branch:'main',
-  // Token nunca deve ser armazenado no cliente. Backup GitHub exige backend seguro.
-  get token(){return window.CTM_CONFIG?.githubToken||''},
-  file:'CTM-backup.json',
-  get api(){return`https://api.github.com/repos/${this.owner}/${this.repo}/contents/${this.file}`},
-  get headers(){if(!this.token)throw new Error('Backup GitHub desativado: configure um backend seguro.');return{'Authorization':`token ${this.token}`,'Content-Type':'application/json','Accept':'application/vnd.github.v3+json'}}
-};
-
-function ghLog(msg,status){
-  const el=document.getElementById('gh-progress');
-  if(!el)return;
-  const icon=status==='spin'?'<span class="gh-spin"></span>':status==='ok'?'<span class="gh-ok">✓</span>':'<span class="gh-err">✗</span>';
-  el.innerHTML+=`<div class="gh-line">${icon}<span>${msg}</span></div>`;
-  el.scrollTop=el.scrollHeight;
-}
-
-/* ══ SINCRONIZAÇÃO AUTOMÁTICA COM O GITHUB ═══════════════════
-   Chamada ao final de toda função de salvamento (cadastro, edição
-   ou lançamento) em qualquer módulo. Funciona em segundo plano,
-   sem abrir o modal de progresso — só avisa o usuário se algo dá
-   errado. Usa um pequeno "debounce": se várias telas chamarem a
-   sincronização em sequência rápida (ex.: salvar vários lançamentos
-   seguidos), só dispara UM envio ao GitHub depois que as gravações
-   se acalmarem, evitando múltiplas chamadas simultâneas à API. */
+/* ══ BACKUP LOCAL NO APARELHO ═════════════════════════════
+   O Firebase é a fonte online. O APK mantém uma cópia local no
+   armazenamento do aparelho após cada alteração e ao fechar. */
 function montarBackupJSON(){
   const eqs=DB.eqs,lans=DB.lans,func=DB.func,diarias=DB.diarias,rest=DB.restaurante,refLans=DB.refLans,rdoAtv=DB.rdoAtv,rdoLans=DB.rdoLans,obras=DB.obras,origens=DB.origens,transpLans=DB.transpLans,manuts=DB.manuts,movObra=DB.movObra,transpSimples=DB.transpSimples,abasts=DB.abasts,matMov=DB.matMov;
   return JSON.stringify({
@@ -4373,324 +4332,39 @@ function montarBackupJSON(){
   },null,2);
 }
 
-/* ══ BACKUP NATIVO NO APARELHO (só dentro do APK/Capacitor) ═══
-   No navegador normal (claude.ai, Chrome no PC, etc.) esta função
-   não faz absolutamente nada — window.Capacitor não existe, então
-   ela retorna na hora e o app continua 100% igual ao de sempre.
-   Dentro do APK gerado pelo Capacitor, grava uma cópia local dos
-   dados em Documentos/CTM_Manus/backup_local.json a cada
-   salvamento. Não depende de internet — funciona até na obra sem
-   sinal, como uma segunda camada de segurança além do GitHub. */
 async function salvarBackupNativo(dadosJSON){
   try{
     const Cap=window.Capacitor;
-    if(!Cap||typeof Cap.isNativePlatform!=='function'||!Cap.isNativePlatform())return;
+    if(!Cap||typeof Cap.isNativePlatform!=='function'||!Cap.isNativePlatform())return false;
     const Filesystem=Cap.Plugins&&Cap.Plugins.Filesystem;
-    if(!Filesystem)return;
-    await Filesystem.writeFile({
-      path:'CTM_Manus/backup_local.json',
-      data:dadosJSON,
-      directory:'EXTERNAL',
-      encoding:'utf8',
-      recursive:true
-    });
-  }catch(e){
-    console.warn('Backup nativo local falhou (não afeta o GitHub nem o app):',e);
-  }
+    if(!Filesystem)return false;
+    await Filesystem.writeFile({path:'CTM_Manus/backup_local.json',data:dadosJSON,directory:'EXTERNAL',encoding:'utf8',recursive:true});
+    return true;
+  }catch(e){console.warn('Backup local falhou:',e);return false;}
 }
 
-/* Botão manual "📱 Backup no Aparelho" — dá feedback visível ao usuário,
-   diferente do salvarBackupNativo() automático (que é silencioso). */
 async function salvarBackupNativoManual(){
   const Cap=window.Capacitor;
   if(!Cap||typeof Cap.isNativePlatform!=='function'||!Cap.isNativePlatform()){
-    toast('📱 Esse backup só funciona no aplicativo instalado (APK), não no navegador.','err');
-    return;
+    toast('📱 Esse backup só funciona no aplicativo instalado (APK).','err');return;
   }
-  try{
-    const dadosJSON=montarBackupJSON();
-    await salvarBackupNativo(dadosJSON);
-    const Filesystem=Cap.Plugins&&Cap.Plugins.Filesystem;
-    const Share=Cap.Plugins&&Cap.Plugins.Share;
-    if(Filesystem&&Share){
-      const uriResult=await Filesystem.getUri({path:'CTM_Manus/backup_local.json',directory:'EXTERNAL'});
-      await Share.share({
-        title:'Backup CTM Manus',
-        text:'Backup dos dados do CTM Manus',
-        url:uriResult.uri,
-        dialogTitle:'Salvar ou compartilhar backup'
-      });
-      toast('📱 Backup pronto — escolha onde salvar!','ok');
-    }else{
-      toast('📱 Backup salvo no armazenamento do app (pasta CTM_Manus)','ok');
-    }
-  }catch(e){
-    console.warn('Erro no backup/compartilhamento:',e);
-    toast('⚠ Não foi possível salvar o backup no aparelho.','err');
-  }
+  const ok=await salvarBackupNativo(montarBackupJSON());
+  toast(ok?'📱 Backup salvo no aparelho (CTM_Manus/backup_local.json).':'⚠ Não foi possível salvar o backup no aparelho.',ok?'ok':'err');
 }
 
-let _autoSyncTimer=null;
-function autoSyncGitHub(){
-  if(_autoSyncTimer)clearTimeout(_autoSyncTimer);
-  _autoSyncTimer=setTimeout(()=>{_autoSyncTimer=null;_executarAutoSyncGitHub();},1200);
-}
-
-async function _executarAutoSyncGitHub(){
-  const dadosJSON=montarBackupJSON();
-  salvarBackupNativo(dadosJSON);
-}
-
-async function ghCarregarBackup(){
-  // BUG CORRIGIDO: antes, qualquer falha (rede fora do ar, token
-  // inválido/expirado, rate-limit do GitHub) retornava null da mesma
-  // forma que "backup inexistente", e a verificação automática saía
-  // em silêncio total — sem avisar o usuário que a checagem falhou.
-  // Isso fazia parecer que "não tinha backup" quando na verdade a
-  // consulta ao GitHub nem havia funcionado. Agora diferenciamos os
-  // dois casos lançando um erro explícito em caso de falha real.
-  const r=await fetch(GH.api,{headers:GH.headers});
-  if(r.status===404)return null; // arquivo de backup realmente não existe ainda
-  if(!r.ok){
-    let msg=`HTTP ${r.status}`;
-    try{const err=await r.json();if(err.message)msg=err.message;}catch{}
-    throw new Error(msg);
-  }
-  const meta=await r.json();
-  const raw=atob(meta.content.replace(/\n/g,''));
-  // Decodifica corretamente UTF-8 (o backup é salvo com encodeURIComponent+unescape antes do btoa).
-  // Sem isso, nomes com acentuação (ex.: "Magalhães") ficavam corrompidos a cada carregamento.
-  let content;
-  try{content=decodeURIComponent(escape(raw));}catch(e){content=raw;}
-  const data=JSON.parse(content);
-  return{data,sha:meta.sha};
-}
-
-async function ghSalvarBackup(dadosJSON,sha){
-  const content=btoa(unescape(encodeURIComponent(dadosJSON)));
-  const body={message:`Backup automático CTM — ${new Date().toLocaleString('pt-BR')}`,content,branch:GH.branch};
-  if(sha)body.sha=sha;
-  const r=await fetch(GH.api,{method:'PUT',headers:GH.headers,body:JSON.stringify(body)});
-  if(!r.ok){const err=await r.json();throw new Error(err.message||`HTTP ${r.status}`);}
-  return r.json();
-}
-
-/* Grava os dados de um backup (objeto `d`) no localStorage e
-   atualiza todas as telas do app. Função única usada tanto pela
-   restauração automática quanto pela manual, para evitar que as
-   duas fiquem divergentes (uma das causas do bug original). */
-function aplicarBackupGitHub(d){
-  localStorage.setItem('ctm_eqs',JSON.stringify(d.equipamentos||[]));
-  localStorage.setItem('ctm_lans',JSON.stringify(d.lancamentos||[]));
-  localStorage.setItem('ctm_func',JSON.stringify(d.funcionarios||[]));
-  localStorage.setItem('ctm_diarias',JSON.stringify(d.diarias||[]));
-  localStorage.setItem('ctm_restaurante',JSON.stringify(d.restaurante||null));
-  localStorage.setItem('ctm_reflans',JSON.stringify(d.refLans||[]));
-  localStorage.setItem('ctm_rdoatv',JSON.stringify(d.rdoAtv||[]));
-  localStorage.setItem('ctm_rdolans',JSON.stringify(d.rdoLans||[]));
-  localStorage.setItem('ctm_obras',JSON.stringify(d.obras||[]));
-  localStorage.setItem('ctm_origens',JSON.stringify(d.origens||[]));
-  localStorage.setItem('ctm_transplane',JSON.stringify(d.transpLans||[]));
-  localStorage.setItem('ctm_manuts',JSON.stringify(d.manuts||[]));
-  localStorage.setItem('ctm_movobra',JSON.stringify(d.movObra||[]));
-  localStorage.setItem('ctm_transpsimples',JSON.stringify(d.transpSimples||[]));
-  localStorage.setItem('ctm_abasts',JSON.stringify(d.abasts||[]));
-  localStorage.setItem('ctm_matmov',JSON.stringify(d.matMov||[]));
-  atualizarTudoPosRestauracao();
-  fsPushTudo();
-}
-
-const CATEGORIAS_BACKUP=[
-  {k:'equipamentos',label:'Equipamentos'},
-  {k:'lancamentos',label:'Lançamentos de equipamento'},
-  {k:'funcionarios',label:'Funcionários'},
-  {k:'diarias',label:'Diárias'},
-  {k:'refLans',label:'Refeições'},
-  {k:'rdoLans',label:'Viagens de RDO'},
-  {k:'rdoAtv',label:'Atividades RDO'},
-  {k:'obras',label:'Obras'},
-  {k:'origens',label:'Origens de transporte'},
-  {k:'transpLans',label:'Tickets de transporte'},
-  {k:'manuts',label:'Manutenções'},
-  {k:'movObra',label:'Chegada/saída da obra'},
-  {k:'transpSimples',label:'Transporte simples'},
-  {k:'abasts',label:'Abastecimentos'},
-  {k:'matMov',label:'Chegada/saída de materiais'},
-];
-
-async function verificarBackupGitHub(manual){
-  try{
-    const result=await ghCarregarBackup();
-    if(!result){
-      if(manual)toast('Nenhum backup encontrado no GitHub ainda.','err');
-      return;
-    }
-    const d=result.data;
-    const contagemLocal={equipamentos:DB.eqs.length,lancamentos:DB.lans.length,funcionarios:DB.func.length,diarias:DB.diarias.length,refLans:DB.refLans.length,rdoLans:DB.rdoLans.length,rdoAtv:DB.rdoAtv.length,obras:DB.obras.length,origens:DB.origens.length,transpLans:DB.transpLans.length,manuts:DB.manuts.length,movObra:DB.movObra.length,transpSimples:DB.transpSimples.length,abasts:DB.abasts.length,matMov:DB.matMov.length};
-    const contagemBk={equipamentos:d.equipamentos?.length||0,lancamentos:d.lancamentos?.length||0,funcionarios:d.funcionarios?.length||0,diarias:d.diarias?.length||0,refLans:d.refLans?.length||0,rdoLans:d.rdoLans?.length||0,rdoAtv:d.rdoAtv?.length||0,obras:d.obras?.length||0,origens:d.origens?.length||0,transpLans:d.transpLans?.length||0,manuts:d.manuts?.length||0,movObra:d.movObra?.length||0,transpSimples:d.transpSimples?.length||0,abasts:d.abasts?.length||0,matMov:d.matMov?.length||0};
-    const temRestLocal=!!DB.restaurante;
-    const temDadosLocais=Object.values(contagemLocal).some(v=>v>0)||temRestLocal;
-    const temBackup=Object.values(contagemBk).some(v=>v>0)||!!d.restaurante;
-    if(!temBackup){
-      if(manual)toast('Backup no GitHub está vazio.','err');
-      return;
-    }
-    const dataFmt=d.exportadoEm?new Date(d.exportadoEm).toLocaleString('pt-BR'):'—';
-
-    if(!temDadosLocais){
-      const linhas=CATEGORIAS_BACKUP.map(c=>`• ${contagemBk[c.k]} ${c.label.toLowerCase()}`).join('\n');
-      if(!confirm(`☁️ Backup encontrado no GitHub (salvo em ${dataFmt}):\n\n${linhas}\n\nCarregar automaticamente?`))return;
-      aplicarBackupGitHub(d);
-      toast(`✓ Backup GitHub carregado (${dataFmt}).`,'ok');
-      return;
-    }
-
-    // BUG CORRIGIDO (causa raiz de restaurações incorretas): a versão
-    // anterior somava TODAS as categorias num único total e, se o total
-    // do backup fosse maior, sobrescrevia literalmente TUDO — inclusive
-    // categorias em que os dados locais eram mais recentes/completos que
-    // os do GitHub. Isso podia apagar silenciosamente lançamentos feitos
-    // localmente após o último backup, mesmo com uma caixa de confirmação
-    // (o usuário via só "Local: X registros / GitHub: Y registros", sem
-    // saber que a troca ia zerar um módulo específico).
-    // Agora comparamos módulo a módulo:
-    const aumentam=[],diminuem=[]; // aumentam = GitHub tem mais que local | diminuem = local tem mais que GitHub
-    CATEGORIAS_BACKUP.forEach(c=>{
-      if(contagemBk[c.k]>contagemLocal[c.k])aumentam.push(c);
-      else if(contagemBk[c.k]<contagemLocal[c.k])diminuem.push(c);
-    });
-    if(!aumentam.length&&!diminuem.length){
-      if(manual)toast('✓ Dados locais já estão sincronizados com o GitHub.','ok');
-      return;
-    }
-    if(diminuem.length>0){
-      // Há risco real de perda de dados locais: pelo menos um módulo tem
-      // MAIS registros localmente do que no backup do GitHub. Na checagem
-      // automática silenciosa, NUNCA sobrescrevemos nesse caso — apenas
-      // avisamos discretamente. Só o botão manual de sincronização permite
-      // decidir isso, com o detalhamento completo por módulo.
-      if(!manual){
-        toast('⚠ Dados locais diferem do backup GitHub — use "Sincronizar GitHub" para revisar.','err');
-        return;
-      }
-      const linhas=[...aumentam,...diminuem].map(c=>`• ${c.label}: local ${contagemLocal[c.k]} → GitHub ${contagemBk[c.k]}${diminuem.includes(c)?'  ⚠️ local tem mais':''}`).join('\n');
-      if(!confirm(`☁️ Diferenças entre local e o backup do GitHub (salvo em ${dataFmt}):\n\n${linhas}\n\n⚠️ ATENÇÃO: alguns módulos têm MAIS dados localmente do que no backup. Substituir tudo pelo backup do GitHub vai APAGAR esses dados locais.\n\nDeseja substituir mesmo assim?`))return;
-      aplicarBackupGitHub(d);
-      toast(`✓ Dados restaurados do GitHub (${dataFmt}).`,'ok');
-      return;
-    }
-    // Só há módulos em que o GitHub está à frente (nenhuma perda local) — seguro sugerir.
-    const linhas=aumentam.map(c=>`• ${c.label}: local ${contagemLocal[c.k]} → GitHub ${contagemBk[c.k]}`).join('\n');
-    if(!confirm(`☁️ Backup GitHub tem dados mais recentes (salvo em ${dataFmt}):\n\n${linhas}\n\nCarregar do GitHub?`))return;
-    aplicarBackupGitHub(d);
-    toast(`✓ Dados restaurados do GitHub (${dataFmt}).`,'ok');
-  }catch(e){
-    // BUG CORRIGIDO: antes, qualquer falha (rede fora do ar, token
-    // inválido/expirado, rate-limit do GitHub) era engolida em silêncio
-    // e o usuário nunca sabia que a verificação de backup tinha falhado.
-    console.warn('Verificação de backup GitHub falhou:',e);
-    if(manual)toast(`Falha ao verificar backup no GitHub: ${e.message}`,'err');
-  }
-}
-
-let _ghSha=null; // SHA atual do arquivo no GitHub
-
-/* Executa o envio do backup para o GitHub usando o modal ☁️.
-   fecharApos=true  -> fluxo do botão "Fechar App" (ao final, oferece fechar a aba)
-   fecharApos=false -> fluxo do botão "Salvar no GitHub" (ao final, só fecha o modal) */
-async function executarBackupGitHub(fecharApos){
-  const eqs=DB.eqs,lans=DB.lans,func=DB.func,diarias=DB.diarias,rest=DB.restaurante,refLans=DB.refLans,rdoAtv=DB.rdoAtv,rdoLans=DB.rdoLans,obras=DB.obras,origens=DB.origens,transpLans=DB.transpLans,manuts=DB.manuts,movObra=DB.movObra,transpSimples=DB.transpSimples,abasts=DB.abasts,matMov=DB.matMov;
-  // Abre modal
-  const modal=document.getElementById('gh-modal');
-  const progress=document.getElementById('gh-progress');
-  const btnsErr=document.getElementById('gh-modal-btns');
-  const btnOk=document.getElementById('gh-modal-ok-btn');
-  if(!modal)return;
-  progress.innerHTML='';
-  btnsErr.style.display='none';
-  btnOk.style.display='none';
-  document.getElementById('gh-modal-title').textContent='☁️ Backup GitHub';
-  document.getElementById('gh-modal-sub').textContent='Salvando dados no repositório CTM...';
-  // Monta os botões de erro/ok de acordo com o fluxo (fechar app x salvar avulso)
-  btnsErr.innerHTML=fecharApos
-    ?'<button type="button" class="btn btn-red" onclick="confirmarFechar()">✕ Fechar mesmo assim</button><button type="button" class="btn btn-ghost" onclick="fecharModalGitHub()">Cancelar</button>'
-    :'<button type="button" class="btn btn-red" onclick="salvarNoGitHub()">↻ Tentar novamente</button><button type="button" class="btn btn-ghost" onclick="fecharModalGitHub()">Cancelar</button>';
-  btnOk.innerHTML=fecharApos
-    ?'<button type="button" class="btn btn-ok" onclick="confirmarFechar()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Backup concluído — Fechar</button>'
-    :'<button type="button" class="btn btn-ok" onclick="fecharModalGitHub()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>OK</button>';
-  _modalFocoAnterior=document.activeElement;
-  modal.classList.add('show');
-  modal.setAttribute('aria-hidden','false');
-  const ghBox=modal.querySelector('.gh-modal-box');
-  if(ghBox)setTimeout(()=>ghBox.focus(),60);
-
-  try{
-    ghLog('Conectando ao GitHub...','spin');
-    let sha=null;
-    try{
-      const r=await fetch(GH.api,{headers:GH.headers});
-      if(r.ok){const meta=await r.json();sha=meta.sha;_ghSha=sha;}
-    }catch{}
-    ghLog('Conexão estabelecida','ok');
-
-    ghLog('Serializando dados...','spin');
-    const dadosJSON=JSON.stringify({
-      versao:'1.8',app:'CTM-Manus-V1',exportadoEm:new Date().toISOString(),
-      equipamentos:eqs,lancamentos:lans,funcionarios:func,diarias:diarias,
-      restaurante:rest,refLans:refLans,rdoAtv:rdoAtv,rdoLans:rdoLans,obras:obras,
-      origens:origens,transpLans:transpLans,manuts:manuts,movObra:movObra,transpSimples:transpSimples,abasts:abasts,matMov:matMov
-    },null,2);
-    ghLog(`${eqs.length} equip. · ${lans.length} lanç. · ${func.length} func. · ${diarias.length} diárias · ${refLans.length} refeiç. · ${rdoLans.length} viagens · ${transpLans.length} transp. · ${manuts.length} manut. · ${movObra.length} mov. · ${transpSimples.length} transp.simples · ${abasts.length} abastec. · ${matMov.length} mat.cheg/saída · ${origens.length} origens`,'ok');
-
-    ghLog('Enviando para GitHub...','spin');
-    await ghSalvarBackup(dadosJSON,sha);
-    ghLog('Backup salvo com sucesso!','ok');
-
-    document.getElementById('gh-modal-sub').textContent=fecharApos
-      ?'✅ Backup concluído! Você pode fechar a aba.'
-      :'✅ Backup enviado com sucesso para o GitHub!';
-    btnOk.style.display='block';
-  }catch(e){
-    ghLog(`Erro: ${e.message}`,'err');
-    document.getElementById('gh-modal-sub').textContent=fecharApos
-      ?'❌ Falha no backup. Deseja fechar mesmo assim?'
-      :'❌ Falha ao enviar backup para o GitHub.';
-    btnsErr.style.display='flex';
-  }
+let _backupLocalTimer=null;
+function agendarBackupLocal(){
+  if(_backupLocalTimer)clearTimeout(_backupLocalTimer);
+  _backupLocalTimer=setTimeout(()=>{_backupLocalTimer=null;salvarBackupNativo(montarBackupJSON());},1200);
 }
 
 async function fecharApp(){
-  const eqs=DB.eqs,lans=DB.lans,func=DB.func,diarias=DB.diarias,rest=DB.restaurante,refLans=DB.refLans,rdoAtv=DB.rdoAtv,rdoLans=DB.rdoLans,obras=DB.obras,origens=DB.origens,transpLans=DB.transpLans,manuts=DB.manuts,movObra=DB.movObra,transpSimples=DB.transpSimples,abasts=DB.abasts,matMov=DB.matMov;
-  if(!eqs.length&&!lans.length&&!func.length&&!diarias.length&&!rest&&!refLans.length&&!rdoAtv.length&&!rdoLans.length&&!obras.length&&!origens.length&&!transpLans.length&&!manuts.length&&!movObra.length&&!transpSimples.length&&!abasts.length&&!matMov.length){
-    if(confirm('Banco de dados vazio. Fechar mesmo assim?'))window.close();
-    return;
-  }
-  await executarBackupGitHub(true);
-}
-
-/* Botão "☁️ Salvar no GitHub": envia o backup para o GitHub imediatamente,
-   sem fechar o app — para evitar perda de dados durante o uso normal. */
-async function salvarNoGitHub(){
-  await executarBackupGitHub(false);
-}
-
-function fecharModalGitHub(){
-  document.getElementById('gh-modal').classList.remove('show');
-  document.getElementById('gh-modal').setAttribute('aria-hidden','true');
-  if(_modalFocoAnterior&&_modalFocoAnterior.focus)_modalFocoAnterior.focus();
-}
-
-function confirmarFechar(){
-  document.getElementById('gh-modal').classList.remove('show');
-  document.getElementById('gh-modal').setAttribute('aria-hidden','true');
-  // Tenta fechar a aba (funciona se foi aberta por script; senão orienta o usuário)
-  window.close();
+  const ok=await salvarBackupNativo(montarBackupJSON());
+  toast(ok?'📱 Backup local concluído. Fechando o aplicativo...':'⚠ Backup local indisponível. Fechando o aplicativo...',ok?'ok':'err');
   setTimeout(()=>{
-    // Se não fechou (aba principal), avisa o usuário
-    toast('✓ Backup concluído! Você pode fechar a aba manualmente.','ok');
-    document.getElementById('gh-modal').classList.remove('show');
-    document.getElementById('gh-modal').setAttribute('aria-hidden','true');
-  },300);
+    if(window.Capacitor?.Plugins?.App?.exitApp)window.Capacitor.Plugins.App.exitApp();
+    else window.close();
+  },350);
 }
 
 
@@ -4718,7 +4392,7 @@ function salvarRestaurante(){
   DB.restaurante=rest;
   exibirRestSalvo(rest);
   toast(`✓ Restaurante "${rest.nome}" salvo!`);
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 function exibirRestSalvo(rest){
@@ -4785,7 +4459,7 @@ function lancarRefeicao(){
   document.getElementById('rlan-obs').value='';
   renderRefLanList();
   toast(`✓ ${tipo==='almoco'?'Almoço':'Janta'} — ${qtd} refeição(ões) — R$ ${fmt2(vtotal)}`);
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 function deletarRefLan(id){
@@ -4827,7 +4501,7 @@ function salvarEdicaoRefLan(){
   DB.refLans=DB.refLans.map(r=>r.id===id?{...r,dt,tipo,servico,qtd,vunit,vtotal,obs}:r);
   fecharModalRefLan();renderRefLanList();
   toast('Lançamento atualizado!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 function renderRefLanList(){
@@ -5125,7 +4799,7 @@ function cadastrarAtividade(){
   document.getElementById('rdo-atv-m3').value='';
   renderRdoAtvList();
   toast('Atividade cadastrada!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 function deletarAtividade(id){
   const atv=DB.rdoAtv.find(a=>a.id===id);
@@ -5161,7 +4835,7 @@ function salvarEdicaoAtividade(){
     DB.rdoLans=DB.rdoLans.map(l=>({...l,atividades:(l.atividades||[]).map(x=>x.atvId===id?{...x,nome}:x)}));
   }
   fecharModalAtv();renderRdoAtvList();fillRdoSels();toast('Atividade atualizada!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 function renderRdoAtvList(){
   const atvs=DB.rdoAtv;updateDBStatus();
@@ -5502,7 +5176,7 @@ function salvarRdoLan(){
   }
   limparRdoLan();
   renderRdoLanList();
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 function limparRdoLan(){
   document.getElementById('rdo-lan-edit-id').value='';
@@ -6140,7 +5814,7 @@ function salvarTransp(){
   }
   limparFormTransp();
   renderTranspList();
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 function limparFormTransp(){
@@ -6581,7 +6255,7 @@ function salvarTranspSimples(){
   }
   limparFormTranspSimples();
   renderTranspSimplesList();
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 function limparFormTranspSimples(){
@@ -6915,7 +6589,7 @@ function cadastrarOrigem(){
   renderOrigList();
   transpPopularSelects();
   toast('Origem cadastrada!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 function deletarOrigem(id){
@@ -6971,7 +6645,7 @@ function salvarEdicaoOrig(){
     DB.transpLans=DB.transpLans.map(t=>t.origemId===id?{...t,origemNome:nome}:t);
   }
   fecharModalOrig();renderOrigList();transpPopularSelects();toast('Origem atualizada!');
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 /* ══ TRANSPORTE – RELATÓRIO ════════════════════════════════ */
@@ -7160,7 +6834,7 @@ function salvarManut(){
   document.getElementById('manut-obs').value='';
   fillManutSel();renderManutList();
   toast(`Manutenção iniciada — ${eq.mod}`);
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 function abrirModalManutFim(id){
@@ -7192,7 +6866,7 @@ function salvarFimManut(){
   }:x);
   fecharModalManut();renderManutList();
   toast(`Manutenção concluída — tempo parado: ${fmtDuracaoManut(testeDur.totalMin)}`);
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 function reabrirManut(id){
   if(!confirm('Reabrir esta manutenção? A data/hora de fim registrada será removida.'))return;
@@ -7308,7 +6982,7 @@ function salvarAbast(){
   document.getElementById('abast-lt').value='';
   fillAbastSel();renderAbastList();
   toast(`Abastecimento registrado — ${eq.mod} (${lt} L)`);
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 function excluirAbast(id){
@@ -7408,7 +7082,7 @@ function salvarMovObra(){
   document.getElementById('mov-obs').value='';
   fillMovSel();renderMovList();
   toast(`${tipo==='saida'?'Saída':'Chegada'} registrada — ${eq.mod}`);
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 function excluirMov(id){
@@ -7518,7 +7192,7 @@ function salvarMatMov(){
   }
   limparFormMatMov();
   matMovPopularSelects();renderMatMovList();
-  autoSyncGitHub();
+  agendarBackupLocal();
 }
 
 function editarMatMov(id){
@@ -7752,7 +7426,10 @@ function destacarCamposObrigatorios(){
 }
 
 /* ══ INIT ═════════════════════════════════════════════════ */
-document.addEventListener('DOMContentLoaded',()=>{
+document.addEventListener('DOMContentLoaded',async()=>{
+  // Consulta o Firebase antes de renderizar as listas locais. Se estiver offline,
+  // segue com os dados locais após um limite curto de espera.
+  await Promise.race([fsOnlineReady,new Promise(resolve=>setTimeout(resolve,2500))]);
   // Migração: na primeira execução após esta atualização, cria o cadastro
   // de Obras a partir dos nomes já digitados em equipamentos, diárias e RDO.
   if(localStorage.getItem('ctm_obras')===null){

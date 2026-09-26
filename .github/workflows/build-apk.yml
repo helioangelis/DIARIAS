@@ -46,6 +46,9 @@ jobs:
       - name: Test Cadastros Gerais
         run: npm run test:cadastros
 
+      - name: Test Firebase e backup local
+        run: npm run test:backup-local
+
       - name: Sync Capacitor (copia www/ para o projeto Android)
         run: npx cap sync android
 

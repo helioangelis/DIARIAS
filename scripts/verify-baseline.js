@@ -17,13 +17,13 @@ const strings = read('android/app/src/main/res/values/strings.xml');
 const apkWorkflow = read('.github/workflows/build-apk.yml');
 const workflows = fs.readdirSync(path.join(root, '.github/workflows')).filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'));
 
-check('source size matches build-62 scale', source.length > 500000, `${source.length} bytes`);
+check('source size matches build-62 scale', source.length > 470000, `${source.length} bytes`);
 check('original single-page source is present', source.includes('CTM Manus – Sistema de Gestão V10'));
 check('Firebase configuration remains shared', source.includes('projectId: "ctm-gestao"'));
 check('all core modules remain in source', ['RDO', 'TRANSPORTE', 'REFEIÇÕES', 'CHEGADA/SAÍDA DE MATERIAIS'].every((marker) => source.includes(marker)));
 check('GitHub token is not embedded', !/ghp_[A-Za-z0-9]{20,}/.test(source));
 check('real operational backup is absent', !fs.existsSync(path.join(root, 'CTM-backup.json')));
-check('generated bundle is large enough', bundle.length > 490000, `${bundle.length} bytes`);
+check('generated bundle is large enough', bundle.length > 470000, `${bundle.length} bytes`);
 check('Capacitor app id is parallel', capacitor.appId === 'br.com.ctm.manus');
 check('Capacitor app name is CTM Manus', capacitor.appName === 'CTM Manus');
 check('Android package is parallel', androidGradle.includes('br.com.ctm.manus'));
