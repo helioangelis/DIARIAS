@@ -43,6 +43,9 @@ jobs:
       - name: Test Transporte e tickets
         run: npm run test:transporte
 
+      - name: Test Cadastros Gerais
+        run: npm run test:cadastros
+
       - name: Sync Capacitor (copia www/ para o projeto Android)
         run: npx cap sync android
 
