@@ -28,4 +28,9 @@ O repositório possui somente `.github/workflows/build-apk.yml`. Os workflows de
 ```bash
 npm ci
 npm run build:html
+npm run test:baseline
 ```
+
+## Próxima etapa — proteção da base estável
+
+Antes de novas alterações funcionais, o projeto executa `test:baseline`. Essa verificação confirma que a aplicação continua baseada na escala e nos módulos da build-62, que o Firebase compartilhado não mudou, que a identidade paralela permanece `CTM Manus` e que somente o workflow de APK está habilitado.

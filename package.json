@@ -8,7 +8,8 @@
     "sync": "cap sync android",
     "electron:start": "electron .",
     "electron:build": "electron-builder --win",
-    "build:html": "node scripts/build.js"
+    "build:html": "node scripts/build.js",
+    "test:baseline": "node scripts/verify-baseline.js"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",
