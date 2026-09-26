@@ -1,0 +1,21 @@
+{
+  "versao": "1.8",
+  "app": "CTM-Gestao-AppManus",
+  "exportadoEm": null,
+  "equipamentos": [],
+  "lancamentos": [],
+  "funcionarios": [],
+  "diarias": [],
+  "restaurante": null,
+  "refLans": [],
+  "rdoAtv": [],
+  "rdoLans": [],
+  "obras": [],
+  "origens": [],
+  "transpLans": [],
+  "manuts": [],
+  "movObra": [],
+  "transpSimples": [],
+  "abasts": [],
+  "matMov": []
+}

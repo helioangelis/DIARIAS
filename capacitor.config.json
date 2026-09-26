@@ -1,0 +1,11 @@
+{
+  "appId": "br.com.ctm.gestao",
+  "appName": "CTM Gestão",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

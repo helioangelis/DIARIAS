@@ -1,0 +1,45 @@
+{
+  "name": "ctm-gestao-appmanus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CTM Gestão — base modular AppManus",
+  "main": "electron/main.js",
+  "scripts": {
+    "sync": "cap sync android",
+    "electron:start": "electron .",
+    "electron:build": "electron-builder --win",
+    "build:html": "node scripts/build.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/app": "^8.1.1",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/filesystem": "^8.0.0",
+    "@capacitor/share": "^8.0.1",
+    "@capgo/capacitor-printer": "^8.1.1",
+    "firebase": "^12.17.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "br.com.ctm.gestao.desktop",
+    "productName": "CTM Gestão",
+    "files": [
+      "electron/**/*",
+      "www/**/*"
+    ],
+    "directories": {
+      "output": "dist-electron"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
