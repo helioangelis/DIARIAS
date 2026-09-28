@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.html'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.html'), 'utf8').replace(/\r\n/g, '\n');
 const checks = [
   ['Firebase continua configurado', source.includes('projectId: "ctm-gestao"')],
   ['espera pela sincronização online antes da inicialização', source.includes('await Promise.race([fsOnlineReady')],
