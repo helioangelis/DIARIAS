@@ -16,6 +16,11 @@ const checks = [
   ['persistência de obras', source.includes("get obras()") && source.includes("set obras(v)") && source.includes("'ctm_obras'")],
   ['persistência de atividades', source.includes("get rdoAtv()") && source.includes("set rdoAtv(v)") && source.includes("'ctm_rdoatv'")],
   ['cadastros indexados na busca', source.includes('Cadastro de Equipamentos') && source.includes('Cadastro de Obras') && source.includes('Cadastro de Atividades')],
+  ['equipamentos duplicados são bloqueados', source.includes('Equipamento já cadastrado para esta empresa e obra!') && source.includes('duplicado=DB.eqs.find')],
+  ['exclusão de equipamento agenda backup', source.includes('toast(qtdLans>0?`Equipamento e ${qtdLans} lançamento(s) removidos.`:\'Equipamento removido.\');\n  agendarBackupLocal();')],
+  ['exclusão de obra agenda backup', source.includes("toast('Obra removida.');\n  agendarBackupLocal();")],
+  ['exclusão de atividade agenda backup', source.includes('toast(qtdLans>0?`Atividade removida e atualizada em ${qtdLans} RDO(s).`:\'Atividade removida.\');\n  agendarBackupLocal();')],
+  ['M³ negativo é rejeitado', source.includes('M³ por viagem não pode ser negativo!')],
 ];
 for (const [name, ok] of checks) {
   if (!ok) throw new Error(`FAIL ${name}`);

@@ -2617,6 +2617,10 @@ function cadastrar(){
   const emp=document.getElementById('eq-emp').value.trim()||'CTM – Construtora Triângulo Mineiro';
   const obra=document.getElementById('eq-obra').value.trim();
   if(!mod){toast('Informe o modelo do equipamento!','err');return;}
+  const duplicado=DB.eqs.find(e=>e.mod.trim().toLowerCase()===mod.toLowerCase()&&
+    (e.emp||'').trim().toLowerCase()===emp.toLowerCase()&&
+    (e.obra||'').trim().toLowerCase()===obra.toLowerCase());
+  if(duplicado){toast('Equipamento já cadastrado para esta empresa e obra!','err');return;}
   DB.eqs=[...DB.eqs,{id:uid(),mod,emp,obra}];
   document.getElementById('eq-mod').value='';document.getElementById('eq-emp').value='';document.getElementById('eq-obra').value='';
   renderEqList();toast('Equipamento cadastrado!');
@@ -2633,6 +2637,7 @@ function deletarEq(id){
   DB.lans=DB.lans.filter(l=>l.eqId!==id);
   renderEqList();
   toast(qtdLans>0?`Equipamento e ${qtdLans} lançamento(s) removidos.`:'Equipamento removido.');
+  agendarBackupLocal();
 }
 function abrirEditEq(id){
   const e=DB.eqs.find(x=>x.id===id);if(!e)return;
@@ -2707,6 +2712,7 @@ function deletarObra(id){
   DB.obras=DB.obras.filter(x=>x.id!==id);
   renderObraList();popularSelectsObra();
   toast('Obra removida.');
+  agendarBackupLocal();
 }
 function renderObraList(){
   const obras=DB.obras;updateDBStatus();
@@ -4794,6 +4800,7 @@ function cadastrarAtividade(){
   const duplicado=DB.rdoAtv.find(a=>a.nome.toLowerCase()===nome.toLowerCase());
   if(duplicado){toast('Atividade já cadastrada!','err');return;}
   const m3=parseFloat(document.getElementById('rdo-atv-m3').value)||0;
+  if(m3<0){toast('M³ por viagem não pode ser negativo!','err');return;}
   DB.rdoAtv=[...DB.rdoAtv,{id:uid(),nome,m3:m3||null}];
   document.getElementById('rdo-atv-nome').value='';
   document.getElementById('rdo-atv-m3').value='';
@@ -4812,6 +4819,7 @@ function deletarAtividade(id){
   DB.rdoLans=DB.rdoLans.map(l=>({...l,atividades:(l.atividades||[]).filter(a=>a.atvId!==id)}));
   renderRdoAtvList();
   toast(qtdLans>0?`Atividade removida e atualizada em ${qtdLans} RDO(s).`:'Atividade removida.');
+  agendarBackupLocal();
 }
 function abrirEditAtividade(id){
   const a=DB.rdoAtv.find(x=>x.id===id);if(!a)return;
@@ -4828,6 +4836,7 @@ function salvarEdicaoAtividade(){
   const duplicado=DB.rdoAtv.find(a=>a.id!==id&&a.nome.toLowerCase()===nome.toLowerCase());
   if(duplicado){toast('Já existe uma atividade com esse nome!','err');return;}
   const m3=parseFloat(document.getElementById('edt-atv-m3').value)||0;
+  if(m3<0){toast('M³ por viagem não pode ser negativo!','err');return;}
   const atvAntiga=DB.rdoAtv.find(a=>a.id===id);
   const nomeAntigo=atvAntiga?.nome;
   DB.rdoAtv=DB.rdoAtv.map(a=>a.id===id?{...a,nome,m3:m3||null}:a);
