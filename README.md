@@ -20,13 +20,25 @@ Base funcional restaurada a partir da **tag `build-62` do CTMGESTAO**, escolhida
 
 O APK pode coexistir com o CTM Gestão atual sem exigir desinstalação.
 
+## Interface desktop
+
+O desktop usa uma navegação própria, sem a página inicial empilhada do celular:
+
+- menu superior estilo Windows com **Arquivo**, **Módulos** e **Ajuda**;
+- atalhos para os módulos e para exportar/importar backup;
+- grade responsiva de módulos na tela inicial;
+- conteúdo com largura fluida, limites e espaçamentos adaptáveis ao tamanho da janela;
+- janela Electron redimensionável, inicialmente em `1440 × 900`, com mínimo de `960 × 640`.
+
+O menu superior fica oculto no APK móvel, que mantém a navegação inferior e os controles próprios para tela pequena. O teste `npm run test:desktop-ui` protege essa separação.
+
 ## Dados e backup
 
 Ao iniciar, o aplicativo consulta primeiro o Firebase e somente depois renderiza os registros no aparelho. Se a conexão estiver indisponível, aguarda um limite curto e segue com os dados locais. Após cada alteração, uma cópia local é agendada; ao fechar pelo botão do aplicativo, o backup local é gravado no armazenamento externo específico do app e o aplicativo é encerrado. Não há mais envio de backup para GitHub.
 
 ## Pipeline
 
-O repositório possui somente `.github/workflows/build-apk.yml`. Os workflows de Desktop e Firebase Hosting não são executados nesta variante. O pipeline gera `assembleRelease` e publica `app-release.apk`.
+O workflow automático de alterações continua sendo `.github/workflows/build-apk.yml`, que gera `assembleRelease` e publica `app-release.apk`. O desktop possui um workflow separado, `.github/workflows/build-desktop.yml`, acionado manualmente em **Actions → Build CTM Manus Desktop → Run workflow**, para gerar o instalador Windows sem dispará-lo em cada atualização do APK.
 
 Durante o desenvolvimento, o release usa temporariamente o keystore debug já existente para que o APK seja instalável. Antes da distribuição definitiva, deve ser configurado um keystore de produção em secret do GitHub.
 

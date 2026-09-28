@@ -3,10 +3,15 @@ const path = require('path');
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    minWidth: 900,
-    minHeight: 600,
+    width: 1440,
+    height: 900,
+    minWidth: 960,
+    minHeight: 640,
+    useContentSize: true,
+    resizable: true,
+    center: true,
+    show: false,
+    title: 'CTM Manus',
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,
@@ -16,6 +21,7 @@ function createWindow() {
 
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, '..', 'www', 'index.html'));
+  win.once('ready-to-show', () => win.show());
 }
 
 app.whenReady().then(() => {
