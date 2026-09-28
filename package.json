@@ -7,7 +7,7 @@
   "scripts": {
     "sync": "cap sync android",
     "electron:start": "electron .",
-    "electron:build": "electron-builder --win",
+    "electron:build": "electron-builder --win --publish never",
     "build:html": "node scripts/build.js",
     "test:baseline": "node scripts/verify-baseline.js",
     "test:transporte": "node scripts/test-transporte.js && node scripts/test-transporte-duplicidade.js && node scripts/test-transporte-resumo.js && node scripts/test-transporte-csv.js",
