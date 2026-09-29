@@ -52,6 +52,15 @@ Durante o desenvolvimento, o release usa temporariamente o keystore debug já ex
 
 O `versionCode` do APK é alimentado pelo número da execução do GitHub Actions. Assim, cada nova Release terá versionCode maior e poderá atualizar a anterior sem desinstalação, desde que o `applicationId` e a chave de assinatura permaneçam os mesmos.
 
+## Atualização pelo botão
+
+O botão **Atualizar** consulta o manifesto público em `https://ctm-gestao.web.app/updates/manifest.json`.
+
+- No APK, uma nova APK é baixada e encaminhada ao instalador do Android; a confirmação final de instalação continua sendo exigida pelo sistema.
+- No desktop, o instalador Windows é baixado automaticamente e aberto pelo Electron.
+- O manifesto e os arquivos `ctm-manus.apk` e `ctm-manus-desktop.exe` são publicados no Firebase Hosting pelos workflows de APK e desktop.
+- Os workflows precisam do secret `FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO`, com uma conta de serviço autorizada a publicar no projeto Firebase `ctm-gestao`.
+
 ## Controle de versão
 
 A versão visível do aplicativo fica no arquivo `VERSION_NAME` e segue o formato `1.0`, `1.1`, `1.2` etc. Para uma nova etapa, altere esse arquivo e publique; o workflow usa essa versão no APK e mantém o `versionCode` crescente da execução. A build 9 possui `versionCode` 9; se o aparelho já tiver uma build posterior, o Android rejeita a instalação por downgrade. Nesse caso, use a Release mais recente ou desinstale apenas se for necessário testar uma versão antiga.

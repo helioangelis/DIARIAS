@@ -1,5 +1,43 @@
-const { app, BrowserWindow, Menu } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, shell } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const https = require('https');
+
+function baixarInstalador(url, destino) {
+  return new Promise((resolve, reject) => {
+    let request;
+    try { request = new URL(url); } catch { reject(new Error('URL de atualização inválida')); return; }
+    if (!['ctm-gestao.web.app', 'ctm-gestao.firebaseapp.com', 'github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com'].includes(request.hostname)) {
+      reject(new Error('Origem do instalador não autorizada')); return;
+    }
+    const arquivo = fs.createWriteStream(destino);
+    const seguir = (res) => {
+      if ([301, 302, 307, 308].includes(res.statusCode) && res.headers.location) {
+        arquivo.close(); fs.unlink(destino, () => {});
+        baixarInstalador(res.headers.location, destino).then(resolve, reject);
+        return;
+      }
+      if (res.statusCode !== 200) {
+        arquivo.close(); fs.unlink(destino, () => {});
+        reject(new Error(`Download falhou (${res.statusCode})`));
+        return;
+      }
+      res.pipe(arquivo);
+      arquivo.once('finish', () => arquivo.close(resolve));
+    };
+    request = https.get(request, { headers: { 'User-Agent': 'CTM-Manus-Updater' } }, seguir);
+    request.on('error', (err) => { arquivo.close(); fs.unlink(destino, () => {}); reject(err); });
+  });
+}
+
+ipcMain.handle('download-and-open-update', async (_event, payload = {}) => {
+  if (!payload.url) throw new Error('Arquivo de atualização não informado');
+  const destino = path.join(app.getPath('temp'), `CTM-Manus-update-${Date.now()}.exe`);
+  await baixarInstalador(payload.url, destino);
+  const erro = await shell.openPath(destino);
+  if (erro) throw new Error(`Download concluído, mas não foi possível abrir o instalador: ${erro}`);
+  return { path: destino };
+});
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -15,7 +53,8 @@ function createWindow() {
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,
-      contextIsolation: true
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js')
     }
   });
 

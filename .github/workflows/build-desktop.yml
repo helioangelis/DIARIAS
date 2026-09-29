@@ -23,6 +23,8 @@ jobs:
         run: npm ci
 
       - name: Build HTML from src/
+        env:
+          CTM_APP_BUILD: ${{ github.run_number }}
         run: npm run build:html
 
       - name: Verify baseline and modules
@@ -33,10 +35,27 @@ jobs:
           npm run test:cadastros
           npm run test:rdo
           npm run test:backup-local
+          npm run test:update
           npm run test:desktop-ui
 
       - name: Build Windows installer
         run: npm run electron:build
+
+      - name: Preparar canal público de atualização Firebase
+        shell: bash
+        run: |
+          mkdir -p www/updates
+          curl -fsSL https://ctm-gestao.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
+          cp dist-electron/*.exe www/updates/ctm-manus-desktop.exe
+          node scripts/write-update-manifest.js desktop "$(tr -d '[:space:]' < VERSION_NAME)" "${{ github.run_number }}" ctm-manus-desktop.exe https://ctm-gestao.web.app/updates/ctm-manus-desktop.exe
+
+      - name: Publicar desktop e manifesto no Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: '${{ secrets.GITHUB_TOKEN }}'
+          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO }}'
+          projectId: ctm-gestao
+          channelId: live
 
       - name: Publish desktop Release
         uses: softprops/action-gh-release@v2

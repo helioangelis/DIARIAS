@@ -18,6 +18,11 @@ arquivos.forEach(function(nome){
   saida += conteudo;
 });
 
+const versionFile = path.join(__dirname, '..', 'VERSION_NAME');
+const appVersion = process.env.CTM_APP_VERSION || (fs.existsSync(versionFile) ? fs.readFileSync(versionFile, 'utf8').trim() : '0.0');
+const appBuild = process.env.CTM_APP_BUILD || '0';
+saida = saida.replaceAll('__CTM_APP_VERSION__', appVersion).replaceAll('__CTM_APP_BUILD__', appBuild);
+
 fs.mkdirSync(path.dirname(outFile), {recursive:true});
 fs.writeFileSync(outFile, saida, 'utf8');
 console.log('Build OK: ' + arquivos.length + ' arquivo(s) -> www/index.html (' + saida.length + ' chars)');

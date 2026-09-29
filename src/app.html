@@ -44,6 +44,10 @@ button:focus-visible,.btn:focus-visible,.tnb:focus-visible,.nbt:focus-visible,.m
 .hdr-sub{font-size:10px;color:var(--mu);letter-spacing:.8px;text-transform:uppercase;margin-top:1px}
 .hsp{flex:1}
 .live{display:flex;align-items:center;gap:5px;color:var(--ok);font-size:11px;font-weight:600}
+.btn-update-app{display:flex;align-items:center;gap:5px;background:var(--bluL);color:var(--bluB);border:1.5px solid rgba(37,80,204,.3);border-radius:8px;padding:6px 11px;font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;cursor:pointer;transition:all .18s;flex-shrink:0}
+.btn-update-app:active{background:var(--bluB);color:#fff}
+.btn-update-app.busy{opacity:.65;pointer-events:none}
+@media(max-width:430px){.btn-update-app{padding:6px 8px}.btn-update-app{font-size:0}.btn-update-app span{font-size:18px}}
 .dot{width:7px;height:7px;background:var(--ok);border-radius:50%;animation:blink 2s infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
 .btn-back{background:none;border:none;color:var(--red);cursor:pointer;display:flex;align-items:center;gap:4px;font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:6px 2px;flex-shrink:0}
@@ -433,6 +437,9 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
   </div>
   <div class="hsp"></div>
   <div class="live"><span class="dot"></span><span id="live-txt">DB</span></div>
+  <button class="btn-update-app" onclick="verificarAtualizacao()" title="Verificar e baixar atualização">
+    <span aria-hidden="true">↻</span> Atualizar
+  </button>
   <button class="btn-close-app" onclick="fecharApp()" title="Fazer backup local e fechar">
     <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
     Fechar
@@ -2115,6 +2122,19 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script>
+const CTM_APP_VERSION='__CTM_APP_VERSION__';
+const CTM_APP_BUILD=Number('__CTM_APP_BUILD__')||0;
+const CTM_UPDATE_MANIFEST='https://ctm-gestao.web.app/updates/manifest.json';
+let _updateBusy=false;
+function _versaoNumerica(v){return String(v||'0').split('.').map(n=>parseInt(n)||0).slice(0,3).reduce((n,x)=>n*1000+x,0);}
+function _atualizacaoDisponivel(info){return info.build>CTM_APP_BUILD||(_versaoNumerica(info.version)>_versaoNumerica(CTM_APP_VERSION));}
+async function verificarAtualizacao(){
+  if(_updateBusy)return;_updateBusy=true;const btn=document.querySelector('.btn-update-app');
+  if(btn){btn.classList.add('busy');btn.querySelector('span').textContent='…';}
+  try{const desktop=!!window.ctmDesktop;const resp=await fetch(CTM_UPDATE_MANIFEST,{cache:'no-store'});if(!resp.ok)throw new Error(`Servidor de atualização indisponível (${resp.status})`);const manifest=await resp.json();const asset=desktop?manifest.desktop:manifest.apk;if(!asset?.url)throw new Error('Nenhum instalador disponível para esta plataforma.');const info={version:String(asset.version||'0.0'),build:Number(asset.build)||0};if(!_atualizacaoDisponivel(info)){toast(`Você já está na versão ${CTM_APP_VERSION} (build ${CTM_APP_BUILD||'local'}).`,'ok');return;}if(desktop&&window.ctmDesktop.downloadAndInstall){toast(`Baixando CTM Manus ${info.version}…`,'ok');await window.ctmDesktop.downloadAndInstall({url:asset.url,version:info.version,build:info.build});return;}toast(`Nova versão ${info.version} encontrada. O download será iniciado.`,'ok');const link=document.createElement('a');link.href=asset.url;link.download=asset.fileName||'CTM-Manus.apk';link.target='_system';link.rel='noopener';document.body.appendChild(link);link.click();link.remove();if(window.Capacitor)window.open(asset.url,'_system');}
+  catch(e){console.warn('Atualização:',e);toast(e.message||'Não foi possível verificar atualizações.','err');}
+  finally{_updateBusy=false;if(btn){btn.classList.remove('busy');btn.querySelector('span').textContent='↻';}}
+}
 /* ══ FIREBASE / FIRESTORE — sync online/offline ══ */
 let fsOnlineReadyResolve;
 const fsOnlineReady=new Promise(resolve=>{fsOnlineReadyResolve=resolve;});

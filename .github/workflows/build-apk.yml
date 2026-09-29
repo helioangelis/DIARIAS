@@ -35,6 +35,8 @@ jobs:
         run: npm install
 
       - name: Build HTML from src/
+        env:
+          CTM_APP_BUILD: ${{ github.run_number }}
         run: npm run build:html
 
       - name: Verify build-62 baseline
@@ -52,6 +54,9 @@ jobs:
       - name: Test Firebase e backup local
         run: npm run test:backup-local
 
+      - name: Test Atualização
+        run: npm run test:update
+
       - name: Sync Capacitor (copia www/ para o projeto Android)
         run: npx cap sync android
 
@@ -68,6 +73,20 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "package: name='br.com.ctm.manus' versionCode='${{ github.run_number }}' versionName='${{ steps.app_version.outputs.version }}'"
+
+      - name: Preparar canal público de atualização Firebase
+        run: |
+          mkdir -p www/updates
+          cp android/app/build/outputs/apk/release/app-release.apk www/updates/ctm-manus.apk
+          node scripts/write-update-manifest.js apk "${{ steps.app_version.outputs.version }}" "${{ github.run_number }}" ctm-manus.apk https://ctm-gestao.web.app/updates/ctm-manus.apk
+
+      - name: Publicar APK e manifesto no Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: '${{ secrets.GITHUB_TOKEN }}'
+          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO }}'
+          projectId: ctm-gestao
+          channelId: live
 
       - name: Create GitHub Release with APK
         uses: softprops/action-gh-release@v2
