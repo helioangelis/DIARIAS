@@ -12,6 +12,7 @@
     "test:baseline": "node scripts/verify-baseline.js",
     "test:transporte": "node scripts/test-transporte.js && node scripts/test-transporte-duplicidade.js && node scripts/test-transporte-resumo.js && node scripts/test-transporte-csv.js",
     "test:cadastros": "node scripts/test-cadastros.js",
+    "test:rdo": "node scripts/test-rdo.js",
     "test:backup-local": "node scripts/test-backup-local.js",
     "test:desktop-ui": "node scripts/test-desktop-ui.js"
   },

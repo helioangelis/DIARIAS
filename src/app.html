@@ -1515,8 +1515,8 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
 
       <div class="card">
         <div class="ct">🏗 Identificação</div>
-        <div class="fg"><label for="rdo-lan-obra">Obra / Local *</label><select id="rdo-lan-obra"><option value="">— Selecione a obra —</option></select></div>
-        <div class="fg" style="margin-bottom:0"><label for="rdo-lan-dt">Data *</label><input type="date" id="rdo-lan-dt"></div>
+        <div class="fg"><label for="rdo-lan-obra">Obra / Local *</label><select id="rdo-lan-obra" onchange="renderRdoMaqChecklist();atualizarViagensAtividadeRdo()"><option value="">— Selecione a obra —</option></select></div>
+        <div class="fg" style="margin-bottom:0"><label for="rdo-lan-dt">Data *</label><input type="date" id="rdo-lan-dt" onchange="atualizarViagensAtividadeRdo()"></div>
         <div class="g2" style="margin:12px 0 0">
           <div class="fg" style="margin-bottom:0"><label for="rdo-lan-tempo-manha">🌤 Clima — Manhã</label>
             <select id="rdo-lan-tempo-manha">
@@ -1544,7 +1544,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
       <div class="card">
         <div class="ct rdo-sec-head" id="rdo-sec-head-maq" onclick="toggleRdoSecao('maq')">🔧 Máquinas na Obra <span class="rdo-sec-badge" id="rdo-sec-badge-maq">nenhuma</span><span class="rdo-sec-chev" id="rdo-sec-chev-maq">▾</span></div>
         <div class="rdo-sec-body" id="rdo-sec-maq">
-          <div class="ss" style="margin:-6px 0 10px">Marque os equipamentos que estiveram na obra neste dia</div>
+          <div class="ss" style="margin:-6px 0 10px">Somente equipamentos cadastrados na obra selecionada. Use a observação para registrar parada ou manutenção da máquina.</div>
           <div id="rdo-lan-maq-list"></div>
         </div>
       </div>
@@ -1564,14 +1564,8 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
       <div class="card">
         <div class="ct rdo-sec-head" id="rdo-sec-head-atv" onclick="toggleRdoSecao('atv')">🚛 Atividades do Dia <span class="rdo-sec-badge" id="rdo-sec-badge-atv">nenhuma</span><span class="rdo-sec-chev" id="rdo-sec-chev-atv">▾</span></div>
         <div class="rdo-sec-body" id="rdo-sec-atv">
-          <div class="fg"><label for="rdo-lan-atv">Atividade</label><select id="rdo-lan-atv"><option value="">— Selecione a atividade —</option></select></div>
-          <div class="g2" style="margin-bottom:12px">
-            <div class="fg" style="margin-bottom:0"><label for="rdo-lan-qtd">Qtd. Viagens</label><input type="number" id="rdo-lan-qtd" placeholder="0" min="1" step="1" inputmode="numeric" onkeydown="if(event.key==='Enter')addAtividadeRdo()"></div>
-            <div class="fg" style="margin-bottom:0"><label for="rdo-lan-atv-material">Tipo de Material</label>
-              <input type="text" id="rdo-lan-atv-material" list="rdo-atv-material-opts" placeholder="Ex: Terra, Brita, Areia..." autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" onkeydown="if(event.key==='Enter')addAtividadeRdo()">
-              <datalist id="rdo-atv-material-opts"></datalist>
-            </div>
-          </div>
+          <div class="fg"><label for="rdo-lan-atv">Atividade</label><select id="rdo-lan-atv" onchange="atualizarViagensAtividadeRdo()"><option value="">— Selecione a atividade —</option></select></div>
+          <div class="fg" style="margin-bottom:12px"><label for="rdo-lan-qtd">Viagens da atividade no dia (automático)</label><input type="number" id="rdo-lan-qtd" placeholder="Nenhuma viagem registrada" min="0" step="1" inputmode="numeric" readonly onkeydown="if(event.key==='Enter')addAtividadeRdo()"><div id="rdo-lan-viagens-hint" class="ss" style="margin-top:5px">Selecione a atividade e a data para consultar os transportes do dia.</div></div>
           <div class="btn-row" style="margin-bottom:0">
             <button class="btn btn-ok" onclick="addAtividadeRdo()">➕ Adicionar à lista</button>
           </div>
@@ -5055,6 +5049,7 @@ function fillRdoSels(){
   renderRdoMaqChecklist();
   renderRdoLanList();
   popularMateriaisRdoAtv();
+  atualizarViagensAtividadeRdo();
 }
 function fillRdoRelSel(){
   const sel=document.getElementById('rdorel-obra');
@@ -5079,6 +5074,26 @@ function fillRdoRelAtvSel(lansObra){
 /* ══ RDO – ESTADO TEMPORÁRIO DO LANÇAMENTO EM EDIÇÃO ═══════ */
 let rdoTempAtividades=[];
 let rdoTempEfetivo=[];
+let rdoTempMaqObs={};
+let rdoTempMaqSel=[];
+
+/* Viagens reais registradas no módulo Transporte para a obra, atividade e data. */
+function calcularViagensAtividadeDia(obra,atvId,dt){
+  if(!obra||!atvId||!dt)return 0;
+  const simples=DB.transpSimples.filter(t=>t.dt===dt&&t.atvId===atvId&&(t.obra||t.destino||DB.eqs.find(e=>e.id===t.eqId)?.obra||'')===obra);
+  const tickets=DB.transpLans.filter(t=>t.dt===dt&&t.atvId===atvId&&(t.destino||'')===obra);
+  return simples.reduce((s,t)=>s+(parseInt(t.qtd)||0),0)+tickets.length;
+}
+function atualizarViagensAtividadeRdo(){
+  const atvId=document.getElementById('rdo-lan-atv')?.value||'';
+  const obra=document.getElementById('rdo-lan-obra')?.value||'';
+  const dt=document.getElementById('rdo-lan-dt')?.value||'';
+  const qtd=calcularViagensAtividadeDia(obra,atvId,dt);
+  const input=document.getElementById('rdo-lan-qtd');
+  const hint=document.getElementById('rdo-lan-viagens-hint');
+  if(input)input.value=qtd||'';
+  if(hint)hint.textContent=!atvId||!dt?'Selecione a atividade e a data para consultar os transportes do dia.':qtd?`${qtd} viagem(ns) encontrada(s) para esta atividade nesta obra e data.`:'Nenhuma viagem registrada para esta atividade nesta obra e data.';
+}
 
 /* ══ RDO – FILTRO DE MÁQUINAS NO RELATÓRIO ══════════════════ */
 let _rdoRelMaqUltimaObra='';
@@ -5129,15 +5144,20 @@ function rdoRelMaqDesmarcarTodas(){
 function renderRdoMaqChecklist(){
   const el=document.getElementById('rdo-lan-maq-list');
   if(!el)return;
-  const eqs=DB.eqs;
-  if(!eqs.length){el.innerHTML='<p style="color:var(--mu);font-size:12.5px">Nenhum equipamento cadastrado ainda.</p>';atualizarRdoBadge('maq','nenhuma',false);return;}
+  const obra=document.getElementById('rdo-lan-obra')?.value||'';
+  const eqs=obra?DB.eqs.filter(e=>(e.obra||'')===obra):[];
+  if(!obra){el.innerHTML='<p style="color:var(--mu);font-size:12.5px">Selecione a obra para ver suas máquinas.</p>';atualizarRdoBadge('maq','nenhuma',false);return;}
+  if(!eqs.length){el.innerHTML='<p style="color:var(--mu);font-size:12.5px">Nenhuma máquina cadastrada nesta obra.</p>';atualizarRdoBadge('maq','nenhuma',false);return;}
   el.innerHTML=eqs.map(e=>`
     <label style="display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--br);cursor:pointer">
-      <input type="checkbox" class="rdo-maq-chk" value="${e.id}" style="width:18px;height:18px;flex-shrink:0;accent-color:#15803d" onchange="atualizarBadgeMaq()">
-      <span style="flex:1;min-width:0;font-size:13.5px">
-        <strong>${esc(e.mod)}</strong>${e.obra?` <span style="color:var(--mu);font-size:11.5px">— ${esc(e.obra)}</span>`:''}
-      </span>
+      <input type="checkbox" class="rdo-maq-chk" value="${e.id}" ${rdoTempMaqSel.includes(e.id)?'checked':''} style="width:18px;height:18px;flex-shrink:0;accent-color:#15803d" onchange="atualizarSelecaoMaqRdo(this)">
+      <span style="flex:1;min-width:0;font-size:13.5px"><strong>${esc(e.mod)}</strong><span style="display:block;margin-top:5px"><input class="rdo-maq-obs" data-eqid="${e.id}" value="${esc(rdoTempMaqObs[e.id]||'')}" placeholder="Observação: parada / manutenção" onclick="event.stopPropagation()" oninput="atualizarObsMaqRdo('${e.id}',this.value)" style="width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--inp);color:var(--tx);font-size:12px"></span></span>
     </label>`).join('');
+  atualizarBadgeMaq();
+}
+function atualizarObsMaqRdo(id,obs){rdoTempMaqObs[id]=obs;}
+function atualizarSelecaoMaqRdo(chk){
+  rdoTempMaqSel=pegarMaquinasMarcadas();
   atualizarBadgeMaq();
 }
 function atualizarBadgeMaq(){
@@ -5155,15 +5175,13 @@ function pegarMaquinasMarcadas(){
 function addAtividadeRdo(){
   const atvId=document.getElementById('rdo-lan-atv').value;
   const qtd=parseInt(document.getElementById('rdo-lan-qtd').value)||0;
-  const material=document.getElementById('rdo-lan-atv-material').value.trim();
   if(!atvId){toast('Selecione a atividade!','err');return;}
-  if(qtd<1){toast('Informe a quantidade de viagens!','err');return;}
   const atv=DB.rdoAtv.find(a=>a.id===atvId)||{nome:'—'};
-  const existente=rdoTempAtividades.find(a=>a.atvId===atvId&&(a.material||'')===material);
-  if(existente){existente.qtd+=qtd;}
-  else{rdoTempAtividades.push({atvId,nomeAtv:atv.nome,qtd,material});}
+  const existente=rdoTempAtividades.find(a=>a.atvId===atvId);
+  if(existente)existente.qtd=qtd;
+  else rdoTempAtividades.push({atvId,nomeAtv:atv.nome,qtd});
   document.getElementById('rdo-lan-qtd').value='';
-  document.getElementById('rdo-lan-atv-material').value='';
+  atualizarViagensAtividadeRdo();
   renderRdoAtividadesTemp();
 }
 function removerAtividadeTemp(idx){
@@ -5187,7 +5205,7 @@ function renderRdoAtividadesTemp(){
     const m3unit=atvDef?.m3||0;
     const m3total=m3unit?` · <span style="color:#0f766e;font-weight:700">${(a.qtd*m3unit).toFixed(1)} m³</span>`:'';
     return`<div class="eqitem" style="padding:8px 10px">
-      <div style="flex:1;min-width:0;font-size:13px"><strong>${esc(a.nomeAtv)}</strong>${a.material?` <span style="color:var(--mu)">(${esc(a.material)})</span>`:''} — <span style="color:#15803d;font-weight:700">${a.qtd} viagem(ns)</span>${m3total}</div>
+      <div style="flex:1;min-width:0;font-size:13px"><strong>${esc(a.nomeAtv)}</strong>${a.qtd?` — <span style="color:#15803d;font-weight:700">${a.qtd} viagem(ns)</span>${m3total}`:' — <span style="color:var(--mu)">sem viagens registradas</span>'}</div>
       <button class="btn btn-er btn-sm" onclick="removerAtividadeTemp(${idx})">✕</button>
     </div>`;}).join('');
 }
@@ -5232,6 +5250,7 @@ function salvarRdoLan(){
   if(!dt){toast('Informe a data!','err');return;}
   if(!rdoTempAtividades.length&&!rdoTempEfetivo.length){toast('Adicione ao menos uma atividade ou efetivo!','err');return;}
   const maquinas=pegarMaquinasMarcadas();
+  const maquinasObs=Object.fromEntries(maquinas.map(id=>[id,(rdoTempMaqObs[id]||'').trim()]).filter(([,obs])=>obs));
   const obs=document.getElementById('rdo-lan-obs').value.trim();
   const desc=[...rdoTempDesc];
   const tempo={
@@ -5244,7 +5263,7 @@ function salvarRdoLan(){
     obra,dt,tempo,
     atividades:[...rdoTempAtividades],
     efetivo:[...rdoTempEfetivo],
-    maquinas,
+    maquinas,maquinasObs,
     desc,
     obs,
     ts:new Date().toISOString()
@@ -5276,6 +5295,8 @@ function limparRdoLan(){
   atualizarTempoBtns({manha:'',tarde:''});
   rdoTempAtividades=[];
   rdoTempEfetivo=[];
+  rdoTempMaqObs={};
+  rdoTempMaqSel=[];
   renderRdoAtividadesTemp();
   renderRdoEfetivoTemp();
   renderRdoMaqChecklist();
@@ -5297,10 +5318,13 @@ function editarRdoLan(id){
   atualizarTempoBtns(tempoCarregar);
   rdoTempAtividades=[...(l.atividades||[])];
   rdoTempEfetivo=[...(l.efetivo||[])];
+  rdoTempMaqObs={...(l.maquinasObs||{})};
+  rdoTempMaqSel=[...(l.maquinas||[])];
   renderRdoAtividadesTemp();
   renderRdoEfetivoTemp();
   renderRdoMaqChecklist();
   marcarMaquinasChecklist(l.maquinas||[]);
+  atualizarViagensAtividadeRdo();
   atualizarBadgeMaq();
   abrirTodasRdoSecoes();
   const btn=document.getElementById('rdo-lan-save-btn');
@@ -5329,7 +5353,7 @@ function renderRdoLanList(){
     const nMaq=(l.maquinas||[]).length;
     const atvTxt=(l.atividades||[]).map(a=>`${esc(a.nomeAtv)}${a.material?` (${esc(a.material)})`:''} (${a.qtd})`).join(', ')||'—';
     const efeTxt=(l.efetivo||[]).map(e=>`${esc(e.funcao)} (${e.qtd})`).join(', ')||'—';
-    const maqNomes=(l.maquinas||[]).map(id=>{const eq=DB.eqs.find(e=>e.id===id);return eq?esc(eq.mod):null;}).filter(Boolean).join(', ')||'—';
+    const maqNomes=(l.maquinas||[]).map(id=>{const eq=DB.eqs.find(e=>e.id===id);if(!eq)return null;const obs=l.maquinasObs?.[id];return `${esc(eq.mod)}${obs?` <span style="color:#b45309">— ${esc(obs)}</span>`:''}`;}).filter(Boolean).join(', ')||'—';
     return`
     <div class="eqitem" style="flex-direction:column;gap:6px;align-items:stretch">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">

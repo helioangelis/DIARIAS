@@ -32,6 +32,14 @@ O desktop usa uma navegação própria, sem a página inicial empilhada do celul
 
 O menu superior fica oculto no APK móvel, que mantém a navegação inferior e os controles próprios para tela pequena. O teste `npm run test:desktop-ui` protege essa separação.
 
+## RDO — regras atuais
+
+- **Máquinas na obra:** o lançamento mostra somente equipamentos cadastrados na obra selecionada.
+- **Parada/manutenção:** cada máquina selecionada possui uma observação própria para registrar parada, manutenção ou outra ocorrência do dia.
+- **Atividades do dia:** ao selecionar uma atividade, o RDO consulta os transportes da mesma obra, atividade e data e preenche automaticamente o total de viagens.
+- **Sem viagem:** a atividade pode ser registrada sem quantidade; nesse caso o RDO não informa viagens nem material.
+- **Material:** o material manual foi retirado desta etapa do RDO; os registros de transporte continuam mantendo seus próprios dados de material.
+
 ## Dados e backup
 
 Ao iniciar, o aplicativo consulta primeiro o Firebase e somente depois renderiza os registros no aparelho. Se a conexão estiver indisponível, aguarda um limite curto e segue com os dados locais. Após cada alteração, uma cópia local é agendada; ao fechar pelo botão do aplicativo, o backup local é gravado no armazenamento externo específico do app e o aplicativo é encerrado. Não há mais envio de backup para GitHub.
