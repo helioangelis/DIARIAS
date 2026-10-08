@@ -1519,6 +1519,14 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
       <div class="sh"><div class="st">Lançamento <em>Diário de RDO</em></div><div class="ss">Atividades, efetivo e máquinas do dia, em um só lançamento</div></div>
 
       <input type="hidden" id="rdo-lan-edit-id" value="">
+      <div id="rdo-draft-banner" class="card" style="display:none;border-color:rgba(180,83,9,.45);background:rgba(180,83,9,.06);margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <strong style="color:#b45309">📝 Rascunho local encontrado</strong>
+          <span id="rdo-draft-info" class="ss" style="flex:1">Há um preenchimento não salvo neste aparelho.</span>
+          <button type="button" class="btn btn-ok btn-sm" onclick="restaurarRdoRascunho()">Continuar</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="descartarRdoRascunho()">Descartar</button>
+        </div>
+      </div>
 
       <div class="card">
         <div class="ct">🏗 Identificação</div>
@@ -2623,7 +2631,7 @@ function abrirModulo(id){
     renderRdoAtvList();fillRdoSels();
     if(!document.getElementById('rdo-lan-edit-id').value){
       if(!document.getElementById('rdo-lan-dt').value)document.getElementById('rdo-lan-dt').value=todayISO();
-      renderRdoAtividadesTemp();renderRdoEfetivoTemp();
+      renderRdoAtividadesTemp();renderRdoEfetivoTemp();verificarRdoRascunho();
     }
   }
   if(id==='transporte'){
@@ -5096,6 +5104,10 @@ let rdoTempAtividades=[];
 let rdoTempEfetivo=[];
 let rdoTempMaqObs={};
 let rdoTempMaqSel=[];
+let rdoTempMaqStatus={};
+let rdoDraftTimer=null;
+const RDO_DRAFT_KEY='ctm_rdo_draft';
+const RDO_MAQ_STATUS={trabalhando:'Trabalhando',parada:'Parada',manutencao:'Em manutenção',disposicao:'À disposição',fora:'Fora da obra'};
 
 /* Viagens reais registradas no módulo Transporte para a obra, atividade e data. */
 function calcularViagensAtividadeDia(obra,atvId,dt){
@@ -5161,6 +5173,10 @@ function rdoRelMaqDesmarcarTodas(){
   renderRdoRelatorio();
 }
 
+function rdoMaqStatusOptions(selected){
+  return Object.entries(RDO_MAQ_STATUS).map(([value,label])=>`<option value="${value}"${value===selected?' selected':''}>${label}</option>`).join('');
+}
+function atualizarStatusMaqRdo(id,status){rdoTempMaqStatus[id]=status||'trabalhando';salvarRdoRascunhoAgendado();}
 function renderRdoMaqChecklist(){
   const el=document.getElementById('rdo-lan-maq-list');
   if(!el)return;
@@ -5171,14 +5187,15 @@ function renderRdoMaqChecklist(){
   el.innerHTML=eqs.map(e=>`
     <label style="display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--br);cursor:pointer">
       <input type="checkbox" class="rdo-maq-chk" value="${e.id}" ${rdoTempMaqSel.includes(e.id)?'checked':''} style="width:18px;height:18px;flex-shrink:0;accent-color:#15803d" onchange="atualizarSelecaoMaqRdo(this)">
-      <span style="flex:1;min-width:0;font-size:13.5px"><strong>${esc(e.mod)}</strong><span style="display:block;margin-top:5px"><input class="rdo-maq-obs" data-eqid="${e.id}" value="${esc(rdoTempMaqObs[e.id]||'')}" placeholder="Observação: parada / manutenção" onclick="event.stopPropagation()" oninput="atualizarObsMaqRdo('${e.id}',this.value)" style="width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--inp);color:var(--tx);font-size:12px"></span></span>
+      <span style="flex:1;min-width:0;font-size:13.5px"><strong>${esc(e.mod)}</strong><select class="rdo-maq-status" data-eqid="${e.id}" onchange="atualizarStatusMaqRdo('${e.id}',this.value)" onclick="event.stopPropagation()" style="display:block;margin-top:5px;width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--inp);color:var(--tx);font-size:12px">${rdoMaqStatusOptions(rdoTempMaqStatus[e.id]||'trabalhando')}</select><input class="rdo-maq-obs" data-eqid="${e.id}" value="${esc(rdoTempMaqObs[e.id]||'')}" placeholder="Observação adicional" onclick="event.stopPropagation()" oninput="atualizarObsMaqRdo('${e.id}',this.value)" style="width:100%;box-sizing:border-box;margin-top:5px;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--inp);color:var(--tx);font-size:12px"></span>
     </label>`).join('');
   atualizarBadgeMaq();
 }
-function atualizarObsMaqRdo(id,obs){rdoTempMaqObs[id]=obs;}
+function atualizarObsMaqRdo(id,obs){rdoTempMaqObs[id]=obs;salvarRdoRascunhoAgendado();}
 function atualizarSelecaoMaqRdo(chk){
   rdoTempMaqSel=pegarMaquinasMarcadas();
   atualizarBadgeMaq();
+  salvarRdoRascunhoAgendado();
 }
 function atualizarBadgeMaq(){
   const n=pegarMaquinasMarcadas().length;
@@ -5271,6 +5288,7 @@ function salvarRdoLan(){
   if(!rdoTempAtividades.length&&!rdoTempEfetivo.length){toast('Adicione ao menos uma atividade ou efetivo!','err');return;}
   const maquinas=pegarMaquinasMarcadas();
   const maquinasObs=Object.fromEntries(maquinas.map(id=>[id,(rdoTempMaqObs[id]||'').trim()]).filter(([,obs])=>obs));
+  const maquinasStatus=Object.fromEntries(maquinas.map(id=>[id,rdoTempMaqStatus[id]||'trabalhando']));
   const obs=document.getElementById('rdo-lan-obs').value.trim();
   const desc=[...rdoTempDesc];
   const tempo={
@@ -5283,7 +5301,7 @@ function salvarRdoLan(){
     obra,dt,tempo,
     atividades:[...rdoTempAtividades],
     efetivo:[...rdoTempEfetivo],
-    maquinas,maquinasObs,
+    maquinas,maquinasObs,maquinasStatus,
     desc,
     obs,
     ts:new Date().toISOString()
@@ -5300,6 +5318,30 @@ function salvarRdoLan(){
   renderRdoLanList();
   agendarBackupLocal();
 }
+function salvarRdoRascunho(){
+  const obra=(document.getElementById('rdo-lan-obra')?.value||'').trim();
+  const dt=document.getElementById('rdo-lan-dt')?.value||'';
+  const temDados=obra||rdoTempAtividades.length||rdoTempEfetivo.length||rdoTempMaqSel.length||rdoTempDesc.length||(document.getElementById('rdo-lan-obs')?.value||'').trim();
+  if(!temDados){localStorage.removeItem(RDO_DRAFT_KEY);mostrarRdoRascunho(false);return;}
+  const draft={version:1,salvoEm:new Date().toISOString(),obra,dt,atvId:document.getElementById('rdo-lan-atv')?.value||'',obs:document.getElementById('rdo-lan-obs')?.value||'',desc:[...rdoTempDesc],tempo:{manha:document.getElementById('rdo-lan-tempo-manha')?.value||'',tarde:document.getElementById('rdo-lan-tempo-tarde')?.value||''},atividades:[...rdoTempAtividades],efetivo:[...rdoTempEfetivo],maquinas:[...rdoTempMaqSel],maquinasObs:{...rdoTempMaqObs},maquinasStatus:{...rdoTempMaqStatus}};
+  localStorage.setItem(RDO_DRAFT_KEY,JSON.stringify(draft));
+  mostrarRdoRascunho(true,draft);
+}
+function salvarRdoRascunhoAgendado(){clearTimeout(rdoDraftTimer);rdoDraftTimer=setTimeout(salvarRdoRascunho,250);}
+function mostrarRdoRascunho(exibir,draft){
+  const banner=document.getElementById('rdo-draft-banner');if(!banner)return;banner.style.display=exibir?'block':'none';
+  const info=document.getElementById('rdo-draft-info');if(info&&exibir){const d=draft||JSON.parse(localStorage.getItem(RDO_DRAFT_KEY)||'{}');info.textContent=(d.obra||'Sem obra')+' · '+(d.dt?fmtDate(d.dt):'sem data')+' · salvo localmente';}
+}
+function descartarRdoRascunho(){localStorage.removeItem(RDO_DRAFT_KEY);mostrarRdoRascunho(false);toast('Rascunho descartado.');}
+function restaurarRdoRascunho(){
+  let d;try{d=JSON.parse(localStorage.getItem(RDO_DRAFT_KEY)||'null');}catch{d=null;}
+  if(!d){mostrarRdoRascunho(false);return;}
+  setObraSelectValue('rdo-lan-obra',d.obra||'');document.getElementById('rdo-lan-dt').value=d.dt||todayISO();
+  document.getElementById('rdo-lan-atv').value=d.atvId||'';document.getElementById('rdo-lan-obs').value=d.obs||'';
+  rdoTempDesc=[...(d.desc||[])];rdoTempAtividades=[...(d.atividades||[])];rdoTempEfetivo=[...(d.efetivo||[])];rdoTempMaqObs={...(d.maquinasObs||{})};rdoTempMaqStatus={...(d.maquinasStatus||{})};rdoTempMaqSel=[...(d.maquinas||[])];
+  atualizarTempoBtns(d.tempo||{manha:'',tarde:''});renderDescList();renderRdoAtividadesTemp();renderRdoEfetivoTemp();renderRdoMaqChecklist();atualizarViagensAtividadeRdo();atualizarBadgeMaq();abrirTodasRdoSecoes();mostrarRdoRascunho(false);toast('Rascunho do RDO restaurado.');
+}
+function verificarRdoRascunho(){try{const d=JSON.parse(localStorage.getItem(RDO_DRAFT_KEY)||'null');mostrarRdoRascunho(!!d,d);}catch{localStorage.removeItem(RDO_DRAFT_KEY);}}
 function limparRdoLan(){
   document.getElementById('rdo-lan-edit-id').value='';
   document.getElementById('rdo-lan-obra').value='';
@@ -5317,6 +5359,9 @@ function limparRdoLan(){
   rdoTempEfetivo=[];
   rdoTempMaqObs={};
   rdoTempMaqSel=[];
+  rdoTempMaqStatus={};
+  localStorage.removeItem(RDO_DRAFT_KEY);
+  mostrarRdoRascunho(false);
   renderRdoAtividadesTemp();
   renderRdoEfetivoTemp();
   renderRdoMaqChecklist();
@@ -5339,6 +5384,7 @@ function editarRdoLan(id){
   rdoTempAtividades=[...(l.atividades||[])];
   rdoTempEfetivo=[...(l.efetivo||[])];
   rdoTempMaqObs={...(l.maquinasObs||{})};
+  rdoTempMaqStatus={...(l.maquinasStatus||{})};
   rdoTempMaqSel=[...(l.maquinas||[])];
   renderRdoAtividadesTemp();
   renderRdoEfetivoTemp();
@@ -5373,7 +5419,7 @@ function renderRdoLanList(){
     const nMaq=(l.maquinas||[]).length;
     const atvTxt=(l.atividades||[]).map(a=>`${esc(a.nomeAtv)}${a.material?` (${esc(a.material)})`:''} (${a.qtd})`).join(', ')||'—';
     const efeTxt=(l.efetivo||[]).map(e=>`${esc(e.funcao)} (${e.qtd})`).join(', ')||'—';
-    const maqNomes=(l.maquinas||[]).map(id=>{const eq=DB.eqs.find(e=>e.id===id);if(!eq)return null;const obs=l.maquinasObs?.[id];return `${esc(eq.mod)}${obs?` <span style="color:#b45309">— ${esc(obs)}</span>`:''}`;}).filter(Boolean).join(', ')||'—';
+    const maqNomes=(l.maquinas||[]).map(id=>{const eq=DB.eqs.find(e=>e.id===id);if(!eq)return null;const obs=l.maquinasObs?.[id];const status=RDO_MAQ_STATUS[l.maquinasStatus?.[id]||'trabalhando']||'Trabalhando';return `${esc(eq.mod)} <span style="color:#15803d">[${status}]</span>${obs?` <span style="color:#b45309">— ${esc(obs)}</span>`:''}`;}).filter(Boolean).join(', ')||'—';
     return`
     <div class="eqitem" style="flex-direction:column;gap:6px;align-items:stretch">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
@@ -7594,6 +7640,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
   // inicializar campo de data do RDO
   const rdoLanDt=document.getElementById('rdo-lan-dt');
   if(rdoLanDt)rdoLanDt.value=todayISO();
+  verificarRdoRascunho();
+  const rdoScreen=document.getElementById('screen-rdo');
+  if(rdoScreen){rdoScreen.addEventListener('input',salvarRdoRascunhoAgendado);rdoScreen.addEventListener('change',salvarRdoRascunhoAgendado);}
   // inicializar campo de data do Transporte
   const transpDt=document.getElementById('transp-dt');
   if(transpDt)transpDt.value=todayISO();

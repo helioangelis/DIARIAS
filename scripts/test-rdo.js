@@ -9,6 +9,9 @@ const checks = [
   ['viagens atualizadas por atividade e data', source.includes('atualizarViagensAtividadeRdo') && source.includes('onchange="atualizarViagensAtividadeRdo()"')],
   ['campo de viagens somente leitura', source.includes('id="rdo-lan-qtd"') && source.includes('readonly')],
   ['material manual removido do lançamento', !source.includes('id="rdo-lan-atv-material"')],
+  ['status estruturado das máquinas', source.includes('RDO_MAQ_STATUS') && source.includes('rdo-maq-status') && source.includes('maquinasStatus')],
+  ['rascunho local do RDO', source.includes('RDO_DRAFT_KEY') && source.includes('restaurarRdoRascunho') && source.includes('salvarRdoRascunhoAgendado')],
+  ['rascunho removido após salvar ou limpar', source.includes('localStorage.removeItem(RDO_DRAFT_KEY)')],
 ];
 for (const [name, ok] of checks) {
   if (!ok) throw new Error(`FAIL ${name}`);
