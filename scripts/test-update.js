@@ -13,7 +13,7 @@ const checks = [
   ['compara versão e build', source.includes('_atualizacaoDisponivel') && source.includes('CTM_APP_BUILD')],
   ['seleciona APK para download', source.includes('manifest.apk') && source.includes('asset.url')],
   ['ponte desktop exposta com contextBridge', preload.includes('contextBridge.exposeInMainWorld')],
-  ['download desktop restrito ao Firebase', main.includes('ctm-gestao.web.app')],
+  ['download desktop restrito ao Firebase', main.includes('ctm-gestao.web.app') && !main.includes("'github.com'") && !main.includes("'release-assets.githubusercontent.com'")],
   ['desktop abre o instalador baixado', main.includes('shell.openPath(destino)')],
   ['workflow APK injeta build', workflowApk.includes('CTM_APP_BUILD: ${{ github.run_number }}')],
   ['workflow desktop injeta build', workflowDesktop.includes('CTM_APP_BUILD: ${{ github.run_number }}')],

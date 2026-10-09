@@ -2139,8 +2139,27 @@ function _atualizacaoDisponivel(info){return info.build>CTM_APP_BUILD||(_versaoN
 async function verificarAtualizacao(){
   if(_updateBusy)return;_updateBusy=true;const btn=document.querySelector('.btn-update-app');
   if(btn){btn.classList.add('busy');btn.querySelector('span').textContent='…';}
-  try{const desktop=!!window.ctmDesktop;const resp=await fetch(CTM_UPDATE_MANIFEST,{cache:'no-store'});if(!resp.ok)throw new Error(`Servidor de atualização indisponível (${resp.status})`);const manifest=await resp.json();const asset=desktop?manifest.desktop:manifest.apk;if(!asset?.url)throw new Error('Nenhum instalador disponível para esta plataforma.');const info={version:String(asset.version||'0.0'),build:Number(asset.build)||0};if(!_atualizacaoDisponivel(info)){toast(`Você já está na versão ${CTM_APP_VERSION} (build ${CTM_APP_BUILD||'local'}).`,'ok');return;}if(desktop&&window.ctmDesktop.downloadAndInstall){toast(`Baixando CTM Manus ${info.version}…`,'ok');await window.ctmDesktop.downloadAndInstall({url:asset.url,version:info.version,build:info.build});return;}toast(`Nova versão ${info.version} encontrada. O download será iniciado.`,'ok');const link=document.createElement('a');link.href=asset.url;link.download=asset.fileName||'CTM-Manus.apk';link.target='_system';link.rel='noopener';document.body.appendChild(link);link.click();link.remove();if(window.Capacitor)window.open(asset.url,'_system');}
-  catch(e){console.warn('Atualização:',e);toast(e.message||'Não foi possível verificar atualizações.','err');}
+  try{
+    const desktop=!!window.ctmDesktop;
+    const resp=await fetch(CTM_UPDATE_MANIFEST,{cache:'no-store'});
+    if(!resp.ok)throw new Error(`Servidor de atualização indisponível (${resp.status})`);
+    const manifest=await resp.json();
+    const asset=desktop?manifest.desktop:manifest.apk;
+    if(!asset?.url)throw new Error('Nenhum instalador disponível para esta plataforma.');
+    const info={version:String(asset.version||'0.0'),build:Number(asset.build)||0};
+    if(!_atualizacaoDisponivel(info)){toast(`Você já está na versão ${CTM_APP_VERSION} (build ${CTM_APP_BUILD||'local'}).`,'ok');return;}
+    if(desktop&&window.ctmDesktop.downloadAndInstall){
+      toast(`Baixando CTM Manus ${info.version}…`,'ok');
+      await window.ctmDesktop.downloadAndInstall({url:asset.url,version:info.version,build:info.build});
+      return;
+    }
+    toast(`Nova versão ${info.version} encontrada. O download será iniciado.`,'ok');
+    if(window.Capacitor){
+      window.open(asset.url,'_system');
+    }else{
+      const link=document.createElement('a');link.href=asset.url;link.download=asset.fileName||'CTM-Manus.apk';link.target='_blank';link.rel='noopener';document.body.appendChild(link);link.click();link.remove();
+    }
+  }catch(e){console.warn('Atualização:',e);toast(e.message||'Não foi possível verificar atualizações.','err');}
   finally{_updateBusy=false;if(btn){btn.classList.remove('busy');btn.querySelector('span').textContent='↻';}}
 }
 /* ══ FIREBASE / FIRESTORE — sync online/offline ══ */

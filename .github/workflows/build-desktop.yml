@@ -49,6 +49,16 @@ jobs:
           cp dist-electron/*.exe www/updates/ctm-manus-desktop.exe
           node scripts/write-update-manifest.js desktop "$(tr -d '[:space:]' < VERSION_NAME)" "${{ github.run_number }}" ctm-manus-desktop.exe https://ctm-gestao.web.app/updates/ctm-manus-desktop.exe
 
+      - name: Verificar credencial de publicação Firebase
+        shell: bash
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Configure o secret FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO para publicar o canal de atualização Firebase."
+            exit 1
+          fi
+
       - name: Publicar desktop e manifesto no Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:

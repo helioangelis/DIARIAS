@@ -80,6 +80,15 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk www/updates/ctm-manus.apk
           node scripts/write-update-manifest.js apk "${{ steps.app_version.outputs.version }}" "${{ github.run_number }}" ctm-manus.apk https://ctm-gestao.web.app/updates/ctm-manus.apk
 
+      - name: Verificar credencial de publicação Firebase
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Configure o secret FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO para publicar o canal de atualização Firebase."
+            exit 1
+          fi
+
       - name: Publicar APK e manifesto no Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
