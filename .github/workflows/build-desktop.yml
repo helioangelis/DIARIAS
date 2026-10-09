@@ -45,9 +45,12 @@ jobs:
         shell: bash
         run: |
           mkdir -p www/updates
+          mkdir -p release-assets
+          installer=$(find dist-electron -maxdepth 1 -type f -name '*.exe' | head -n 1)
+          test -n "$installer"
+          cp "$installer" release-assets/ctm-manus-desktop.exe
           curl -fsSL https://ctm-gestao.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
-          cp dist-electron/*.exe www/updates/ctm-manus-desktop.exe
-          node scripts/write-update-manifest.js desktop "$(tr -d '[:space:]' < VERSION_NAME)" "${{ github.run_number }}" ctm-manus-desktop.exe https://ctm-gestao.web.app/updates/ctm-manus-desktop.exe
+          node scripts/write-update-manifest.js desktop "$(tr -d '[:space:]' < VERSION_NAME)" "${{ github.run_number }}" ctm-manus-desktop.exe "https://github.com/helioangelis/CTM-Manus-Releases/releases/download/desktop-build-${{ github.run_number }}/ctm-manus-desktop.exe"
 
       - name: Verificar credencial de publicação Firebase
         shell: bash
@@ -59,22 +62,20 @@ jobs:
             exit 1
           fi
 
-      - name: Publicar desktop e manifesto no Firebase Hosting
+      - name: Publicar Desktop no repositório público de instaladores
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: helioangelis/CTM-Manus-Releases
+          token: ${{ secrets.RELEASES_REPO_TOKEN }}
+          tag_name: desktop-build-${{ github.run_number }}
+          name: "CTM Manus Desktop — build ${{ github.run_number }}"
+          generate_release_notes: true
+          files: |
+            release-assets/ctm-manus-desktop.exe
+      - name: Publicar somente o manifesto no Firebase Hosting Spark
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'
           firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO }}'
           projectId: ctm-gestao
           channelId: live
-
-      - name: Publish desktop Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: desktop-build-${{ github.run_number }}
-          name: "CTM Manus Desktop — build ${{ github.run_number }}"
-          generate_release_notes: true
-          files: |
-            dist-electron/*.exe
-            dist-electron/*.blockmap
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

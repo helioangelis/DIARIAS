@@ -77,8 +77,10 @@ jobs:
       - name: Preparar canal público de atualização Firebase
         run: |
           mkdir -p www/updates
-          cp android/app/build/outputs/apk/release/app-release.apk www/updates/ctm-manus.apk
-          node scripts/write-update-manifest.js apk "${{ steps.app_version.outputs.version }}" "${{ github.run_number }}" ctm-manus.apk https://ctm-gestao.web.app/updates/ctm-manus.apk
+          mkdir -p release-assets
+          cp android/app/build/outputs/apk/release/app-release.apk release-assets/ctm-manus.apk
+          curl -fsSL https://ctm-gestao.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
+          node scripts/write-update-manifest.js apk "${{ steps.app_version.outputs.version }}" "${{ github.run_number }}" ctm-manus.apk "https://github.com/helioangelis/CTM-Manus-Releases/releases/download/build-${{ github.run_number }}/ctm-manus.apk"
 
       - name: Verificar credencial de publicação Firebase
         env:
@@ -89,19 +91,18 @@ jobs:
             exit 1
           fi
 
-      - name: Publicar APK e manifesto no Firebase Hosting
+      - name: Publicar APK no repositório público de instaladores
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: helioangelis/CTM-Manus-Releases
+          token: ${{ secrets.RELEASES_REPO_TOKEN }}
+          tag_name: build-${{ github.run_number }}
+          name: "CTM Manus v${{ steps.app_version.outputs.version }} — build ${{ github.run_number }}"
+          files: release-assets/ctm-manus.apk
+      - name: Publicar somente o manifesto no Firebase Hosting Spark
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'
           firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO }}'
           projectId: ctm-gestao
           channelId: live
-
-      - name: Create GitHub Release with APK
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: "CTM Manus v${{ steps.app_version.outputs.version }} — build ${{ github.run_number }}"
-          files: android/app/build/outputs/apk/release/app-release.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
