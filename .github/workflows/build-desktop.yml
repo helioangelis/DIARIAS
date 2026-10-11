@@ -34,6 +34,7 @@ jobs:
           npm run test:transporte
           npm run test:cadastros
           npm run test:rdo
+          npm run test:refeicoes
           npm run test:backup-local
           npm run test:update
           npm run test:desktop-ui

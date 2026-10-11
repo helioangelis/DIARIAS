@@ -1216,7 +1216,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
 
     <!-- TAB CADASTRO RESTAURANTE -->
     <div id="tab-rCadastro" class="tab active">
-      <div class="sh"><div class="st">Cadastro de <em>Restaurante</em></div><div class="ss">Dados do fornecedor de refeições</div></div>
+      <div class="sh"><div class="st">Cadastro de <em>Restaurante</em></div><div class="ss">Dados do fornecedor de refeições — o cadastro é salvo na nuvem e no aparelho</div></div>
       <div class="card">
         <div class="ct">🏪 Dados do Restaurante</div>
         <div class="fg"><label for="rest-nome">Nome do Restaurante *</label><input type="text" id="rest-nome" placeholder="Ex: Restaurante Bom Sabor" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
@@ -1233,7 +1233,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
           <div class="fg" style="margin-bottom:0"><label for="rest-vmarmjanta">Valor Marmitex Janta R$ (opc.)</label><input type="number" id="rest-vmarmjanta" placeholder="0,00" step="0.01" min="0" inputmode="decimal"></div>
         </div>
       </div>
-      <button class="btn btn-ok" onclick="salvarRestaurante()" style="margin-top:4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Salvar Restaurante</button>
+      <button class="btn btn-ok" onclick="salvarRestaurante()" style="margin-top:4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span id="rest-btn-label">Salvar Restaurante</span></button>
       <!-- Resumo salvo -->
       <div id="rest-salvo" style="display:none;margin-top:16px">
         <div class="card" style="border-color:rgba(22,163,74,.4);background:var(--okL)">
@@ -1268,9 +1268,10 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
           </div>
         </div>
         <div class="g2" style="margin-bottom:12px">
-          <div class="fg" style="margin-bottom:0"><label for="rlan-vunit">Valor Unitário R$ (auto)</label><input type="number" id="rlan-vunit" placeholder="0,00" step="0.01" min="0" inputmode="decimal" oninput="rlanCalcTotal()"></div>
+          <div class="fg" style="margin-bottom:0"><label for="rlan-vunit">Valor Unitário R$ (cadastro)</label><input type="number" id="rlan-vunit" placeholder="Cadastre o restaurante" step="0.01" min="0" inputmode="decimal" readonly class="obra-f" oninput="rlanCalcTotal()"></div>
           <div class="fg" style="margin-bottom:0"><label for="rlan-vtotal">Valor Total R$</label><input type="text" id="rlan-vtotal" readonly placeholder="R$ 0,00" class="obra-f"></div>
         </div>
+        <div class="fg"><label for="rlan-obra">Obra / Local *</label><select id="rlan-obra"><option value="">— Selecione a obra —</option></select></div>
         <div class="fg"><label for="rlan-obs">Observação</label><input type="text" id="rlan-obs" placeholder="Ex: Funcionários obra BR-050" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
         <button class="btn btn-ok" onclick="lancarRefeicao()" style="margin-top:4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Lançar Refeição</button>
       </div>
@@ -1311,6 +1312,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
           </div>
         </div>
       </div>
+      <div class="fg"><label for="rrel-obra">Obra / Local</label><select id="rrel-obra" onchange="renderRefRelatorio()"><option value="">Todas as obras</option></select></div>
       <!-- Cabeçalho restaurante -->
       <div id="rrel-rest-hd" style="display:none">
         <div class="card" style="border-color:rgba(22,163,74,.4)">
@@ -1394,6 +1396,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
       <div class="fg" style="margin-bottom:0"><label for="edt-reflan-vunit">Valor Unitário R$</label><input type="number" id="edt-reflan-vunit" step="0.01" min="0" inputmode="decimal" oninput="edtReflanCalcTotal()"></div>
       <div class="fg" style="margin-bottom:0"><label for="edt-reflan-vtotal">Valor Total R$</label><input type="text" id="edt-reflan-vtotal" readonly placeholder="R$ 0,00" class="obra-f"></div>
     </div>
+    <div class="fg"><label for="edt-reflan-obra">Obra / Local *</label><select id="edt-reflan-obra"><option value="">— Selecione a obra —</option></select></div>
     <div class="fg" style="margin-bottom:0"><label for="edt-reflan-obs">Observação</label><input type="text" id="edt-reflan-obs" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
     <div class="btn-row" style="margin-top:6px">
       <button class="btn btn-ok" onclick="salvarEdicaoRefLan()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Salvar Alterações</button>
@@ -2643,7 +2646,7 @@ function abrirModulo(id){
   if(id==='cadastros'){document.getElementById('cad-scroll').scrollTop=0;renderEqList();renderObraList();renderRdoAtvList();popularSelectsObra();}
   if(id==='maquinas'){document.getElementById('maq-scroll').scrollTop=0;popularSelectsObra();fillLanSel();renderEqList();}
   if(id==='funcctrl'){document.getElementById('funcctrl-scroll').scrollTop=0;popularSelectsObra();renderFuncList();fillDiaSel();renderDiaList();fillDiaMaqSel();renderDiaMaqList();}
-  if(id==='refeicao'){document.getElementById('ref-scroll').scrollTop=0;carregarRestauranteForm();renderRefLanList();renderRefRelatorio();}
+  if(id==='refeicao'){document.getElementById('ref-scroll').scrollTop=0;popularSelectsObra();carregarRestauranteForm();renderRefLanList();renderRefRelatorio();}
   if(id==='rdo'){
     document.getElementById('rdo-scroll').scrollTop=0;
     popularSelectsObra();
@@ -2879,12 +2882,12 @@ function salvarEdicaoObra(){
    preservando o valor atualmente selecionado em cada um. */
 function popularSelectsObra(){
   const obras=[...DB.obras].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-  ['eq-obra','edt-eq-obra','dia-obra','edt-dia-obra','rdo-lan-obra','transp-destino','trel-destino','matmov-obra','matmov-fil-obra'].forEach(id=>{
+  ['eq-obra','edt-eq-obra','dia-obra','edt-dia-obra','rdo-lan-obra','rlan-obra','edt-reflan-obra','rrel-obra','transp-destino','trel-destino','matmov-obra','matmov-fil-obra'].forEach(id=>{
     const sel=document.getElementById(id);if(!sel)return;
     const cur=sel.value;
     let opts=obras.map(o=>`<option value="${esc(o.nome)}">${esc(o.nome)}</option>`).join('');
     if(cur&&!obras.some(o=>o.nome===cur))opts+=`<option value="${esc(cur)}">${esc(cur)} (não cadastrada)</option>`;
-    const placeholder=(id.startsWith('trel')||id==='matmov-fil-obra')?'Todas as obras':'— Selecione a obra —';
+    const placeholder=(id.startsWith('trel')||id==='matmov-fil-obra'||id==='rrel-obra')?'Todas as obras':'— Selecione a obra —';
     sel.innerHTML=`<option value="">${placeholder}</option>`+opts;
     sel.value=cur||'';
   });
@@ -4499,20 +4502,34 @@ function showTabR(id,btn){
 }
 
 /* --- RESTAURANTE --- */
+function normalizarRestaurante(rest){
+  if(!rest||typeof rest!=='object'||Array.isArray(rest))return null;
+  return {nome:String(rest.nome||'').trim(),tel:String(rest.tel||'').trim(),
+    vref:Math.max(0,Number(rest.vref)||0),vmarm:Math.max(0,Number(rest.vmarm)||0),
+    vjanta:Math.max(0,Number(rest.vjanta)||0),vmarmjanta:Math.max(0,Number(rest.vmarmjanta)||0),updatedAt:rest.updatedAt||null};
+}
+function precoRestaurante(rest,tipo,servico){
+  if(!rest||!tipo)return 0;
+  return tipo==='almoco'?(servico==='marmitex'?rest.vmarm:rest.vref):(servico==='marmitex'?rest.vmarmjanta:rest.vjanta);
+}
 function salvarRestaurante(){
   const nome=document.getElementById('rest-nome').value.trim();
+  const vref=Math.max(0,Number(document.getElementById('rest-vref').value)||0);
+  const vmarm=Math.max(0,Number(document.getElementById('rest-vmarm').value)||0);
+  const vjanta=Math.max(0,Number(document.getElementById('rest-vjanta').value)||0);
+  const vmarmjanta=Math.max(0,Number(document.getElementById('rest-vmarmjanta').value)||0);
   if(!nome){toast('Informe o nome do restaurante!','err');return;}
+  if(vref<=0&&vjanta<=0){toast('Informe pelo menos o valor do almoço ou da janta!','err');return;}
+  const anterior=DB.restaurante;
+  if(anterior&&!confirm(`Atualizar o cadastro de "${anterior.nome}"? Os valores novos serão usados nos próximos lançamentos.`))return;
   const rest={
     nome,
     tel:document.getElementById('rest-tel').value.trim(),
-    vref:parseFloat(document.getElementById('rest-vref').value)||0,
-    vmarm:parseFloat(document.getElementById('rest-vmarm').value)||0,
-    vjanta:parseFloat(document.getElementById('rest-vjanta').value)||0,
-    vmarmjanta:parseFloat(document.getElementById('rest-vmarmjanta').value)||0,
+    vref,vmarm,vjanta,vmarmjanta,updatedAt:new Date().toISOString()
   };
   DB.restaurante=rest;
-  exibirRestSalvo(rest);
-  toast(`✓ Restaurante "${rest.nome}" salvo!`);
+  exibirRestSalvo(rest);carregarRestauranteForm();
+  toast(`✓ Cadastro do restaurante "${rest.nome}" salvo na nuvem e no aparelho!`);
   agendarBackupLocal();
 }
 
@@ -4530,8 +4547,10 @@ function exibirRestSalvo(rest){
 }
 
 function carregarRestauranteForm(){
-  const rest=DB.restaurante;
-  if(!rest)return;
+  const rest=normalizarRestaurante(DB.restaurante);
+  const label=document.getElementById('rest-btn-label');
+  if(label)label.textContent=rest?'Atualizar Cadastro':'Salvar Restaurante';
+  if(!rest){document.getElementById('rest-salvo').style.display='none';return;}
   document.getElementById('rest-nome').value=rest.nome||'';
   document.getElementById('rest-tel').value=rest.tel||'';
   document.getElementById('rest-vref').value=rest.vref||'';
@@ -4543,13 +4562,12 @@ function carregarRestauranteForm(){
 
 /* --- LANÇAMENTO --- */
 function rlanAtualizarValor(){
-  const rest=DB.restaurante;
-  if(!rest){rlanCalcTotal();return;}
+  const rest=normalizarRestaurante(DB.restaurante);
+  if(!rest){document.getElementById('rlan-vunit').value='';rlanCalcTotal();return;}
   const tipo=document.getElementById('rlan-tipo').value;
   const servico=document.getElementById('rlan-servico').value;
   let vunit=0;
-  if(tipo==='almoco')  vunit=servico==='marmitex'?(rest.vmarm||0):(rest.vref||0);
-  if(tipo==='janta')   vunit=servico==='marmitex'?(rest.vmarmjanta||0):(rest.vjanta||0);
+  vunit=precoRestaurante(rest,tipo,servico)||0;
   document.getElementById('rlan-vunit').value=vunit||'';
   rlanCalcTotal();
 }
@@ -4566,17 +4584,21 @@ function lancarRefeicao(){
   const tipo=document.getElementById('rlan-tipo').value;
   const qtd=parseInt(document.getElementById('rlan-qtd').value)||0;
   const servico=document.getElementById('rlan-servico').value;
+  const obra=document.getElementById('rlan-obra').value.trim();
   const vunit=parseFloat(document.getElementById('rlan-vunit').value)||0;
   if(!dt){toast('Informe a data!','err');return;}
   if(!tipo){toast('Selecione o tipo (Almoço ou Janta)!','err');return;}
   if(qtd<1){toast('Informe a quantidade!','err');return;}
+  if(!obra){toast('Selecione a obra / local!','err');return;}
+  if(vunit<=0){toast('Cadastre um valor válido para este tipo de refeição!','err');return;}
   const vtotal=qtd*vunit;
-  const lan={id:uid(),dt,tipo,servico,qtd,vunit,vtotal,obs:document.getElementById('rlan-obs').value.trim()};
+  const lan={id:uid(),dt,tipo,servico,qtd,vunit,vtotal,obra,obs:document.getElementById('rlan-obs').value.trim()};
   const arr=DB.refLans;arr.unshift(lan);DB.refLans=arr;
   // reset
   document.getElementById('rlan-qtd').value='';
   document.getElementById('rlan-vunit').value='';
   document.getElementById('rlan-vtotal').value='R$ 0,00';
+  document.getElementById('rlan-obra').value='';
   document.getElementById('rlan-obs').value='';
   renderRefLanList();
   toast(`✓ ${tipo==='almoco'?'Almoço':'Janta'} — ${qtd} refeição(ões) — R$ ${fmt2(vtotal)}`);
@@ -4588,6 +4610,7 @@ function deletarRefLan(id){
   DB.refLans=DB.refLans.filter(r=>r.id!==id);
   renderRefLanList();
   toast('Lançamento excluído','err');
+  agendarBackupLocal();
 }
 function abrirEditRefLan(id){
   const l=DB.refLans.find(r=>r.id===id);if(!l)return;
@@ -4597,6 +4620,7 @@ function abrirEditRefLan(id){
   document.getElementById('edt-reflan-servico').value=l.servico||'refeicao';
   document.getElementById('edt-reflan-qtd').value=l.qtd||'';
   document.getElementById('edt-reflan-vunit').value=l.vunit||'';
+  setObraSelectValue('edt-reflan-obra',l.obra||'');
   document.getElementById('edt-reflan-vtotal').value=`R$ ${fmt2(l.vtotal||0)}`;
   document.getElementById('edt-reflan-obs').value=l.obs||'';
   abrirModalA11y('modal-reflan');
@@ -4614,12 +4638,15 @@ function salvarEdicaoRefLan(){
   const qtd=parseInt(document.getElementById('edt-reflan-qtd').value)||0;
   const servico=document.getElementById('edt-reflan-servico').value;
   const vunit=parseFloat(document.getElementById('edt-reflan-vunit').value)||0;
+  const obra=document.getElementById('edt-reflan-obra').value.trim();
   if(!dt){toast('Informe a data!','err');return;}
   if(!tipo){toast('Selecione o tipo (Almoço ou Janta)!','err');return;}
   if(qtd<1){toast('Informe a quantidade!','err');return;}
+  if(!obra){toast('Selecione a obra / local!','err');return;}
+  if(vunit<=0){toast('Informe um valor unitário válido!','err');return;}
   const vtotal=qtd*vunit;
   const obs=document.getElementById('edt-reflan-obs').value.trim();
-  DB.refLans=DB.refLans.map(r=>r.id===id?{...r,dt,tipo,servico,qtd,vunit,vtotal,obs}:r);
+  DB.refLans=DB.refLans.map(r=>r.id===id?{...r,dt,tipo,servico,qtd,vunit,vtotal,obra,obs}:r);
   fecharModalRefLan();renderRefLanList();
   toast('Lançamento atualizado!');
   agendarBackupLocal();
@@ -4640,7 +4667,7 @@ function renderRefLanList(){
       <div class="ref-lan-tipo ${l.tipo}">${l.tipo==='almoco'?'☀️ Almoço':'🌙 Janta'}</div>
       <div class="ref-lan-info">
         <div class="ref-lan-qtd">${l.qtd} ${l.servico==='marmitex'?'marmitex':'refeição(ões)'}</div>
-        <div class="ref-lan-val">R$ ${fmt2(l.vunit)} un. ${l.obs?'· '+esc(l.obs):''}</div>
+        <div class="ref-lan-val">${esc(l.obra||'Sem obra/local')} · R$ ${fmt2(l.vunit)} un. ${l.obs?'· '+esc(l.obs):''}</div>
       </div>
       <div class="ref-lan-total">R$ ${fmt2(l.vtotal)}</div>
       <div style="display:flex;gap:6px;flex-shrink:0">
@@ -4693,8 +4720,10 @@ function renderRefRelatorio(){
     return;
   }
   let lans=DB.refLans.filter(l=>l.dt&&l.dt>=dtIni&&l.dt<=dtFim);
+  const obraFiltro=document.getElementById('rrel-obra')?.value||'';
+  if(obraFiltro)lans=lans.filter(l=>(l.obra||'')===obraFiltro);
   // restaurante
-  const rest=DB.restaurante;
+  const rest=normalizarRestaurante(DB.restaurante);
   const restInfoEl=document.getElementById('rrel-rest-info');
   if(rest&&restHd){
     restHd.style.display='block';
@@ -4734,7 +4763,7 @@ function renderRefRelatorio(){
     <div class="rel-row">
       <div>
         <div class="rel-date" style="font-size:13px">${fmtDate(l.dt)}</div>
-        <div style="font-size:11px;color:var(--mu)">${l.tipo==='almoco'?'☀️ Almoço':'🌙 Janta'} · ${l.qtd} ${l.servico==='marmitex'?'marmitex':'refeiç.'} · R$ ${fmt2(l.vunit)} un.${l.obs?' · '+esc(l.obs):''}</div>
+        <div style="font-size:11px;color:var(--mu)">${l.tipo==='almoco'?'☀️ Almoço':'🌙 Janta'} · ${l.qtd} ${l.servico==='marmitex'?'marmitex':'refeiç.'} · ${esc(l.obra||'Sem obra/local')} · R$ ${fmt2(l.vunit)} un.${l.obs?' · '+esc(l.obs):''}</div>
       </div>
       <div class="ref-lan-total" style="font-size:14px">R$ ${fmt2(l.vtotal)}</div>
     </div>
@@ -4745,8 +4774,10 @@ function imprimirRelatorioRef(){
   const dtIni=document.getElementById('rrel-dt-ini').value;
   const dtFim=document.getElementById('rrel-dt-fim').value;
   if(!dtIni||!dtFim){toast('Selecione a data início e fim primeiro!','err');return;}
-  const rest=DB.restaurante;
+  const rest=normalizarRestaurante(DB.restaurante);
   let lans=DB.refLans.filter(l=>l.dt&&l.dt>=dtIni&&l.dt<=dtFim);
+  const obraFiltro=document.getElementById('rrel-obra')?.value||'';
+  if(obraFiltro)lans=lans.filter(l=>(l.obra||'')===obraFiltro);
   lans.sort((a,b)=>a.dt.localeCompare(b.dt));
   if(!lans.length){toast('Nenhum lançamento neste período!','err');return;}
   let almocoQtd=0,almocoVal=0,jantaQtd=0,jantaVal=0;
@@ -4754,8 +4785,8 @@ function imprimirRelatorioRef(){
   const mesFmt=`${fmtDate(dtIni)} a ${fmtDate(dtFim)}`;
   const almLans=lans.filter(l=>l.tipo==='almoco');
   const janLans=lans.filter(l=>l.tipo==='janta');
-  const colAlm=almLans.map(l=>`<tr><td>${fmtDate(l.dt)}</td><td>${l.qtd}</td><td>R$ ${fmt2(l.vunit)}</td><td><strong>R$ ${fmt2(l.vtotal)}</strong></td></tr>`).join('');
-  const colJan=janLans.map(l=>`<tr><td>${fmtDate(l.dt)}</td><td>${l.qtd}</td><td>R$ ${fmt2(l.vunit)}</td><td><strong>R$ ${fmt2(l.vtotal)}</strong></td></tr>`).join('');
+  const colAlm=almLans.map(l=>`<tr><td>${fmtDate(l.dt)}</td><td>${esc(l.obra||'Sem obra/local')}</td><td>${l.qtd}</td><td>R$ ${fmt2(l.vunit)}</td><td><strong>R$ ${fmt2(l.vtotal)}</strong></td></tr>`).join('');
+  const colJan=janLans.map(l=>`<tr><td>${fmtDate(l.dt)}</td><td>${esc(l.obra||'Sem obra/local')}</td><td>${l.qtd}</td><td>R$ ${fmt2(l.vunit)}</td><td><strong>R$ ${fmt2(l.vtotal)}</strong></td></tr>`).join('');
   const logoEl=document.querySelector('#app-header img');
   const logoSrc=logoEl?logoEl.src:'';
   const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
@@ -4809,15 +4840,15 @@ function imprimirRelatorioRef(){
   <div class="cols">
     <div>
       <div class="col-title alm">☀️ Almoços</div>
-      ${almLans.length?`<table><thead><tr><th>Data</th><th>Qtd</th><th>Unit.</th><th>Total</th></tr></thead>
+      ${almLans.length?`<table><thead><tr><th>Data</th><th>Obra / Local</th><th>Qtd</th><th>Unit.</th><th>Total</th></tr></thead>
       <tbody>${colAlm}</tbody>
-      <tfoot><tr><td colspan="3">Total Almoços</td><td>R$ ${fmt2(almocoVal)}</td></tr></tfoot></table>`:'<p style="color:#888;font-size:11px;padding:8px 0">Sem almoços no período</p>'}
+      <tfoot><tr><td colspan="4">Total Almoços</td><td>R$ ${fmt2(almocoVal)}</td></tr></tfoot></table>`:'<p style="color:#888;font-size:11px;padding:8px 0">Sem almoços no período</p>'}
     </div>
     <div>
       <div class="col-title jan">🌙 Jantas</div>
-      ${janLans.length?`<table><thead><tr><th>Data</th><th>Qtd</th><th>Unit.</th><th>Total</th></tr></thead>
+      ${janLans.length?`<table><thead><tr><th>Data</th><th>Obra / Local</th><th>Qtd</th><th>Unit.</th><th>Total</th></tr></thead>
       <tbody>${colJan}</tbody>
-      <tfoot><tr><td colspan="3">Total Jantas</td><td>R$ ${fmt2(jantaVal)}</td></tr></tfoot></table>`:'<p style="color:#888;font-size:11px;padding:8px 0">Sem jantas no período</p>'}
+      <tfoot><tr><td colspan="4">Total Jantas</td><td>R$ ${fmt2(jantaVal)}</td></tr></tfoot></table>`:'<p style="color:#888;font-size:11px;padding:8px 0">Sem jantas no período</p>'}
     </div>
   </div>
   <div class="total-geral"><span>TOTAL A PAGAR NO MÊS</span><strong>R$ ${fmt2(almocoVal+jantaVal)}</strong></div>

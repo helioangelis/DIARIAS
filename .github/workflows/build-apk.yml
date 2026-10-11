@@ -51,6 +51,9 @@ jobs:
       - name: Test RDO
         run: npm run test:rdo
 
+      - name: Test Controle de Refeições
+        run: npm run test:refeicoes
+
       - name: Test Firebase e backup local
         run: npm run test:backup-local
 
