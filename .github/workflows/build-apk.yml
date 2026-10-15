@@ -3,6 +3,10 @@ name: Build CTM Manus APK
 permissions:
   contents: write
 
+concurrency:
+  group: ctm-manus-update-channel
+  cancel-in-progress: false
+
 on:
   push:
     branches: [ main ]

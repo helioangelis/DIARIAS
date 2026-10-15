@@ -3,6 +3,10 @@ name: Build CTM Manus Desktop
 permissions:
   contents: write
 
+concurrency:
+  group: ctm-manus-update-channel
+  cancel-in-progress: false
+
 on:
   workflow_dispatch:
 
