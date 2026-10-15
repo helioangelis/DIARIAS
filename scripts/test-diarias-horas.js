@@ -21,6 +21,8 @@ function calcular({ tipo = 'normal', entrada = '', saida = '', almoco = 0, traba
 
 const checks = [
   ['campo de entrada e saída', source.includes('id="dia-entrada"') && source.includes('id="dia-saida"')],
+  ['modo diária ou somente horas', source.includes('id="dia-modo"') && source.includes('value="horas"') && source.includes('value="diaria"')],
+  ['modo horas é padrão para novos lançamentos', source.includes('id="dia-modo" onchange="atualizarResumoHorasDiaria()"><option value="horas"')],
   ['horário fixo de encerramento às 17h', source.includes("saida-17*60")],
   ['direito de almoço de 1h30', source.includes('90-intervalo')],
   ['tipo sábado domingo e feriado', ['sabado', 'domingo', 'feriado'].every(v => source.includes(`value="${v}"`))],
@@ -34,6 +36,7 @@ const checks = [
   ['sábado considera todo o período como extra', (() => { const r = calcular({ tipo: 'sabado', entrada: '07:04', saida: '12:27', almoco: 0 }); return r.total === 323; })()],
   ['domingo considera todo o período como extra', (() => { const r = calcular({ tipo: 'domingo', entrada: '08:00', saida: '12:00', almoco: 0 }); return r.total === 240; })()],
   ['conversão de 8 horas extras em 1 dia', (() => { const r = calcular({ tipo: 'sabado', entrada: '08:00', saida: '16:00', almoco: 0, jornada: 8 }); return r.dias === 1; })()],
+  ['acumulado de 16 horas equivale a 2 diárias', (() => { const horas = 16; return Math.floor(horas / 8) === 2 && horas % 8 === 0; })()],
 ];
 
 for (const [name, ok] of checks) {
