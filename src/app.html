@@ -179,6 +179,8 @@ textarea{resize:vertical;line-height:1.5;min-height:80px}
 input:not([type=checkbox]):focus,select:focus,textarea:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px var(--redL)}
 input[readonly]{background:var(--redL);color:var(--red);font-weight:700;border-color:rgba(26,58,138,.3);cursor:default}
 input[readonly].obra-f{background:rgba(37,80,204,.07);color:var(--bluB);border-color:rgba(37,80,204,.28)}
+ .field-hint{display:block;color:var(--mu);font-size:10px;line-height:1.3;margin-top:3px}
+ .field-summary{min-height:48px;display:flex;align-items:center;padding:10px 12px;background:var(--okL);border:1.5px solid rgba(22,163,74,.3);border-radius:8px;color:var(--ok);font-weight:700;font-size:14px}
 /* readonly verde para "à disposição" */
 input[readonly].dis-f{background:var(--okL);color:var(--ok);border-color:rgba(34,197,94,.3)}
 select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a6480' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
@@ -1057,6 +1059,18 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
     <input type="hidden" id="edt-dia-id">
     <div class="fg"><label for="edt-dia-func">Funcionário *</label><select id="edt-dia-func"></select></div>
     <div class="fg"><label for="edt-dia-dt">Data *</label><input type="date" id="edt-dia-dt"></div>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="fg" style="margin-bottom:0"><label for="edt-dia-jornada">Jornada do dia *</label><select id="edt-dia-jornada" onchange="atualizarResumoHorasDiaria('edt-')"><option value="8">8 horas</option><option value="9">9 horas</option></select></div>
+      <div class="fg" style="margin-bottom:0"><label for="edt-dia-horas">Horas trabalhadas *</label><input type="number" id="edt-dia-horas" min="0" max="24" step="0.25" value="8" oninput="atualizarResumoHorasDiaria('edt-')"></div>
+    </div>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="fg" style="margin-bottom:0"><label for="edt-dia-almoco-ini">Início do almoço</label><input type="time" id="edt-dia-almoco-ini" onchange="atualizarResumoHorasDiaria('edt-')"></div>
+      <div class="fg" style="margin-bottom:0"><label for="edt-dia-almoco-fim">Fim do almoço</label><input type="time" id="edt-dia-almoco-fim" onchange="atualizarResumoHorasDiaria('edt-')"></div>
+    </div>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="fg" style="margin-bottom:0"><label for="edt-dia-trabalhou-almoco">Trabalhou durante o almoço?</label><select id="edt-dia-trabalhou-almoco" onchange="atualizarResumoHorasDiaria('edt-')"><option value="nao">Não — descontar intervalo</option><option value="sim">Sim — contar intervalo</option></select></div>
+      <div class="fg" style="margin-bottom:0"><label>Resultado</label><div id="edt-dia-horas-resumo" class="field-summary">8h trabalhadas · 1,00 dia</div></div>
+    </div>
     <div class="fg"><label for="edt-dia-obra">Obra / Local</label><select id="edt-dia-obra"><option value="">— Selecione a obra —</option></select></div>
     <div class="fg" style="margin-bottom:0"><label for="edt-dia-obs">Observações</label><input type="text" id="edt-dia-obs" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
     <div class="btn-row" style="margin-top:6px">
@@ -1131,6 +1145,21 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
         </div>
       </div>
       <div class="card">
+        <div class="ct">⏱️ Jornada e horas</div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="dia-jornada">Jornada do dia *</label><select id="dia-jornada" onchange="atualizarResumoHorasDiaria()"><option value="8">8 horas</option><option value="9">9 horas</option></select></div>
+          <div class="fg" style="margin-bottom:0"><label for="dia-horas">Horas trabalhadas *</label><input type="number" id="dia-horas" min="0" max="24" step="0.25" value="8" oninput="atualizarResumoHorasDiaria()"><small class="field-hint">Informe as horas antes do desconto do almoço.</small></div>
+        </div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="dia-almoco-ini">Início do almoço</label><input type="time" id="dia-almoco-ini" onchange="atualizarResumoHorasDiaria()"></div>
+          <div class="fg" style="margin-bottom:0"><label for="dia-almoco-fim">Fim do almoço</label><input type="time" id="dia-almoco-fim" onchange="atualizarResumoHorasDiaria()"></div>
+        </div>
+        <div class="g2" style="margin-bottom:0">
+          <div class="fg" style="margin-bottom:0"><label for="dia-trabalhou-almoco">Trabalhou durante o almoço?</label><select id="dia-trabalhou-almoco" onchange="atualizarResumoHorasDiaria()"><option value="nao">Não — descontar intervalo</option><option value="sim">Sim — contar intervalo</option></select></div>
+          <div class="fg" style="margin-bottom:0"><label>Resultado</label><div id="dia-horas-resumo" class="field-summary">8h trabalhadas · 1,00 dia</div></div>
+        </div>
+      </div>
+      <div class="card">
         <div class="ct">📝 Detalhes</div>
         <div class="fg"><label for="dia-obra">Obra / Local</label><select id="dia-obra"><option value="">— Selecione a obra —</option></select></div>
         <div class="fg" style="margin-bottom:0"><label for="dia-obs">Observações</label><input type="text" id="dia-obs" placeholder="Opcional" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
@@ -1194,6 +1223,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
           Imprimir Relatório
         </button>
       </div>
+      <div id="relfc-summary" class="card" style="display:none;margin-bottom:14px"></div>
       <div id="relfc-empty" class="empty" style="display:none"><div class="ei">📄</div><p>Nenhuma diária encontrada</p></div>
       <div id="relfc-list"></div>
     </div>
@@ -3321,6 +3351,37 @@ function limparDiaria(){
   ['dia-funcao','dia-obra','dia-obs'].forEach(id=>{document.getElementById(id).value='';});
   document.getElementById('dia-func').value='';
   document.getElementById('dia-dt').value=todayISO();
+  document.getElementById('dia-jornada').value='8';
+  document.getElementById('dia-horas').value='8';
+  document.getElementById('dia-almoco-ini').value='';
+  document.getElementById('dia-almoco-fim').value='';
+  document.getElementById('dia-trabalhou-almoco').value='nao';
+  atualizarResumoHorasDiaria();
+}
+function minutosHorario(valor){
+  if(!/^\d{2}:\d{2}$/.test(valor||''))return null;
+  const [h,m]=valor.split(':').map(Number);
+  return h*60+m;
+}
+function calcularHorasDiaria(prefix=''){
+  const jornada=Math.max(1,Number(document.getElementById(prefix+'dia-jornada')?.value)||8);
+  const horasRegistradas=Math.max(0,Number(document.getElementById(prefix+'dia-horas')?.value)||0);
+  const ini=minutosHorario(document.getElementById(prefix+'dia-almoco-ini')?.value);
+  const fim=minutosHorario(document.getElementById(prefix+'dia-almoco-fim')?.value);
+  const trabalhou=document.getElementById(prefix+'dia-trabalhou-almoco')?.value==='sim';
+  const intervalo=ini!==null&&fim!==null&&fim>ini?fim-ini:0;
+  const horasEfetivas=Math.max(0,horasRegistradas-(trabalhou?0:intervalo/60));
+  return {jornada,horasRegistradas,almocoInicio:document.getElementById(prefix+'dia-almoco-ini')?.value||'',almocoFim:document.getElementById(prefix+'dia-almoco-fim')?.value||'',trabalhouAlmoco:trabalhou,intervaloAlmocoMin:intervalo,horasEfetivas,diasEquivalentes:horasEfetivas/jornada};
+}
+function formatarHorasDiaria(horas){
+  const total=Math.max(0,Math.round((Number(horas)||0)*60));
+  return `${Math.floor(total/60)}h ${String(total%60).padStart(2,'0')}m`;
+}
+function atualizarResumoHorasDiaria(prefix=''){
+  const dados=calcularHorasDiaria(prefix);
+  const resumo=document.getElementById(prefix+'dia-horas-resumo');
+  if(resumo)resumo.textContent=`${formatarHorasDiaria(dados.horasEfetivas)} efetivas · ${dados.diasEquivalentes.toFixed(2).replace('.',',')} dia(s) de ${dados.jornada}h`;
+  return dados;
 }
 function salvarDiaria(){
   const funcId=document.getElementById('dia-func').value;
@@ -3329,9 +3390,12 @@ function salvarDiaria(){
   if(!dt){toast('Informe a data!','err');return;}
   const f=DB.func.find(x=>x.id===funcId);
   if(!f){toast('Funcionário não encontrado. Atualize a lista e tente novamente!','err');return;}
+  const horas=atualizarResumoHorasDiaria();
+  if((horas.almocoInicio&&!horas.almocoFim)||(!horas.almocoInicio&&horas.almocoFim)){toast('Informe início e fim do horário de almoço!','err');return;}
+  if(horas.horasRegistradas<=0){toast('Informe as horas trabalhadas!','err');return;}
   const obra=document.getElementById('dia-obra').value.trim();
   const obs=document.getElementById('dia-obs').value.trim();
-  DB.diarias=[...DB.diarias,{id:uid(),tipo:'func',funcId,nome:f.nome,funcao:f.funcao,valor:f.valor||0,dt,obra,status:'pendente',obs,ts:new Date().toISOString()}];
+  DB.diarias=[...DB.diarias,{id:uid(),tipo:'func',funcId,nome:f.nome,funcao:f.funcao,valor:f.valor||0,dt,obra,status:'pendente',obs,ts:new Date().toISOString(),...horas}];
   limparDiaria();renderDiaList();toast('Diária salva!');
   agendarBackupLocal();
 }
@@ -3348,6 +3412,8 @@ function renderDiaList(){
   const cntEl=document.getElementById('dia-list-cnt');if(cntEl)cntEl.textContent=dias.length;
   if(!dias.length){el.innerHTML='<div class="empty"><div class="ei">📄</div><p>Nenhuma diária registrada</p></div>';return;}
   el.innerHTML=dias.map(d=>{
+    const horas=Number(d.horasEfetivas??d.horasRegistradas??8)||0;
+    const jornada=Number(d.jornada)||8;
     return `<div class="dia-card">
       <div class="dia-avatar">${iniciaisDia(d.nome)}</div>
       <div class="dia-info">
@@ -3356,6 +3422,8 @@ function renderDiaList(){
           <span>📅 ${fmtDate(d.dt)}</span>
           <span>🔧 ${esc(d.funcao)}</span>
           ${d.obra?`<span>🏗 ${esc(d.obra)}</span>`:''}
+          <span>⏱ ${formatarHorasDiaria(horas)} · ${(horas/jornada).toFixed(2).replace('.',',')} dia(s)</span>
+          ${d.trabalhouAlmoco?'<span>🍽 Trabalhou no almoço</span>':(d.almocoInicio&&d.almocoFim?'<span>🍽 Intervalo descontado</span>':'')}
         </div>
       </div>
       <div class="dia-actions">
@@ -3380,6 +3448,12 @@ function abrirEditDia(id){
   document.getElementById('edt-dia-id').value=d.id;
   sel.value=d.funcId;
   document.getElementById('edt-dia-dt').value=d.dt;
+  document.getElementById('edt-dia-jornada').value=String(d.jornada||8);
+  document.getElementById('edt-dia-horas').value=d.horasRegistradas??d.horasEfetivas??8;
+  document.getElementById('edt-dia-almoco-ini').value=d.almocoInicio||'';
+  document.getElementById('edt-dia-almoco-fim').value=d.almocoFim||'';
+  document.getElementById('edt-dia-trabalhou-almoco').value=d.trabalhouAlmoco?'sim':'nao';
+  atualizarResumoHorasDiaria('edt-');
   setObraSelectValue('edt-dia-obra',d.obra||'');
   document.getElementById('edt-dia-obs').value=d.obs||'';
   abrirModalA11y('modal-dia');
@@ -3391,8 +3465,12 @@ function salvarEdicaoDia(){
   const dt=document.getElementById('edt-dia-dt').value;
   if(!funcId||!dt){toast('Selecione funcionário e data!','err');return;}
   const f=DB.func.find(x=>x.id===funcId)||{nome:'—',funcao:'—'};
+  const horas=atualizarResumoHorasDiaria('edt-');
+  if((horas.almocoInicio&&!horas.almocoFim)||(!horas.almocoInicio&&horas.almocoFim)){toast('Informe início e fim do horário de almoço!','err');return;}
+  if(horas.horasRegistradas<=0){toast('Informe as horas trabalhadas!','err');return;}
   DB.diarias=DB.diarias.map(d=>d.id===id?{
     ...d,funcId,nome:f.nome,funcao:f.funcao,dt,
+    ...horas,
     obra:document.getElementById('edt-dia-obra').value.trim(),
     obs:document.getElementById('edt-dia-obs').value.trim()
   }:d);
@@ -3508,6 +3586,10 @@ function renderRelFunc(){
   if(fFunc)dias=dias.filter(function(d){return d.funcId===fFunc;});
   if(fIni)dias=dias.filter(function(d){return d.dt>=fIni;});
   if(fFim)dias=dias.filter(function(d){return d.dt<=fFim;});
+  const totalHoras=dias.reduce(function(s,d){return s+Number(d.horasEfetivas??d.horasRegistradas??8)||s;},0);
+  const totalDias=dias.reduce(function(s,d){return s+(Number(d.horasEfetivas??d.horasRegistradas??8)||0)/(Number(d.jornada)||8);},0);
+  const summaryEl=document.getElementById('relfc-summary');
+  if(summaryEl){summaryEl.style.display=dias.length?'block':'none';summaryEl.innerHTML=dias.length?`<div class="ct">📊 Total do período</div><div class="g3" style="margin-bottom:0"><div class="field-summary"><strong>${formatarHorasDiaria(totalHoras)}</strong><small>Horas efetivas</small></div><div class="field-summary"><strong>${totalDias.toFixed(2).replace('.',',')}</strong><small>Dias equivalentes</small></div><div class="field-summary"><strong>${dias.length}</strong><small>Registros</small></div></div>`:'';}
   const porFunc={};
   dias.forEach(function(d){
     if(!porFunc[d.funcId])porFunc[d.funcId]={nome:d.nome,funcao:d.funcao,itens:[]};
@@ -3527,6 +3609,8 @@ function renderRelFunc(){
     const g=porFunc[key];
     const itens=[...g.itens].sort(function(a,b){return b.dt.localeCompare(a.dt);});
     const linhas=itens.map(function(d){
+      const horas=Number(d.horasEfetivas??d.horasRegistradas??8)||0;
+      const jornada=Number(d.jornada)||8;
       return `<div class="dia-card">
         <div class="dia-avatar">${iniciaisDia(d.nome)}</div>
         <div class="dia-info">
@@ -3534,6 +3618,7 @@ function renderRelFunc(){
           <div class="dia-meta">
             ${d.obra?`<span>🏗 ${esc(d.obra)}</span>`:''}
             ${d.obs?`<span>📝 ${esc(d.obs)}</span>`:''}
+            <span>⏱ ${formatarHorasDiaria(horas)} · ${(horas/jornada).toFixed(2).replace('.',',')} dia(s)</span>
           </div>
         </div>
       </div>`;
@@ -3569,15 +3654,18 @@ function printRelatorioFunc(){
     const g=porFunc[key];
     const itens=[...g.itens].sort(function(a,b){return a.dt.localeCompare(b.dt);});
     const linhas=itens.map(function(d,i){
+      const horas=Number(d.horasEfetivas??d.horasRegistradas??8)||0;
+      const jornada=Number(d.jornada)||8;
+      const almoço=d.trabalhouAlmoco?'Sim':(d.almocoInicio&&d.almocoFim?'Não':'—');
       return `<tr class="${i%2===0?'ev':''}">
-      <td>${fd(d.dt)}</td><td>${d.obra?esc(d.obra):'—'}</td><td>${d.obs?esc(d.obs):'—'}</td>
+      <td>${fd(d.dt)}</td><td>${d.obra?esc(d.obra):'—'}</td><td>${formatarHorasDiaria(horas)}</td><td>${(horas/jornada).toFixed(2).replace('.',',')}</td><td>${almoço}</td><td>${d.obs?esc(d.obs):'—'}</td>
     </tr>`;
     }).join('');
     return `<div class="stitle">${icone} ${esc(g.nome)} — ${esc(g.funcao)}</div>
     <table>
-      <thead><tr><th>Data</th><th>Obra</th><th>Observações</th></tr></thead>
+      <thead><tr><th>Data</th><th>Obra</th><th>Horas efetivas</th><th>Dias equiv.</th><th>Almoço</th><th>Observações</th></tr></thead>
       <tbody>${linhas}</tbody>
-      <tfoot><tr class="tf"><td colspan="3"><strong>TOTAL — ${itens.length} diária(s)</strong></td></tr></tfoot>
+      <tfoot><tr class="tf"><td colspan="6"><strong>TOTAL — ${itens.length} diária(s) · ${formatarHorasDiaria(itens.reduce((s,d)=>s+(Number(d.horasEfetivas??d.horasRegistradas??8)||0),0))} efetivas · ${itens.reduce((s,d)=>s+(Number(d.horasEfetivas??d.horasRegistradas??8)||0)/(Number(d.jornada)||8),0).toFixed(2).replace('.',',')} dia(s)</strong></td></tr></tfoot>
     </table>`;
   }).join('');
   const html=`<!DOCTYPE html><html lang="pt-BR"><head>

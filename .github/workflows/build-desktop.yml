@@ -37,6 +37,7 @@ jobs:
           npm run test:baseline
           npm run test:transporte
           npm run test:cadastros
+          npm run test:diarias-horas
           npm run test:rdo
           npm run test:refeicoes
           npm run test:backup-local
