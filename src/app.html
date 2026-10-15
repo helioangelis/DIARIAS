@@ -2154,11 +2154,12 @@ async function verificarAtualizacao(){
   if(btn){btn.classList.add('busy');btn.querySelector('span').textContent='…';}
   try{
     const desktop=!!window.ctmDesktop;
-    const resp=await fetch(CTM_UPDATE_MANIFEST,{cache:'no-store'});
+    const resp=await fetch(`${CTM_UPDATE_MANIFEST}?t=${Date.now()}`,{cache:'no-store',mode:'cors',headers:{Accept:'application/json'}});
     if(!resp.ok)throw new Error(`Servidor de atualização indisponível (${resp.status})`);
     const manifest=await resp.json();
     const asset=desktop?manifest.desktop:manifest.apk;
     if(!asset?.url)throw new Error('Nenhum instalador disponível para esta plataforma.');
+    if(!/^https:\/\/(github\.com|release-assets\.githubusercontent\.com|ctm-gestao\.web\.app)\//i.test(String(asset.url)))throw new Error('Link de atualização não autorizado.');
     const info={version:String(asset.version||'0.0'),build:Number(asset.build)||0};
     if(!_atualizacaoDisponivel(info)){toast(`Você já está na versão ${CTM_APP_VERSION} (build ${CTM_APP_BUILD||'local'}).`,'ok');return;}
     if(desktop&&window.ctmDesktop.downloadAndInstall){
@@ -2172,7 +2173,7 @@ async function verificarAtualizacao(){
     }else{
       const link=document.createElement('a');link.href=asset.url;link.download=asset.fileName||'CTM-Manus.apk';link.target='_blank';link.rel='noopener';document.body.appendChild(link);link.click();link.remove();
     }
-  }catch(e){console.warn('Atualização:',e);toast(e.message||'Não foi possível verificar atualizações.','err');}
+  }catch(e){console.warn('Atualização:',e);const msg=e?.name==='TypeError'?'Não foi possível acessar o canal de atualização. Verifique a internet e tente novamente.':(e.message||'Não foi possível verificar atualizações.');toast(msg,'err');}
   finally{_updateBusy=false;if(btn){btn.classList.remove('busy');btn.querySelector('span').textContent='↻';}}
 }
 /* ══ FIREBASE / FIRESTORE — sync online/offline ══ */
@@ -3325,9 +3326,9 @@ function salvarDiaria(){
   const funcId=document.getElementById('dia-func').value;
   const dt=document.getElementById('dia-dt').value;
   if(!funcId){toast('Selecione o funcionário!','err');return;}
-  if(!restauranteId||!restaurante){toast('Selecione o restaurante / fornecedor!','err');return;}
   if(!dt){toast('Informe a data!','err');return;}
   const f=DB.func.find(x=>x.id===funcId);
+  if(!f){toast('Funcionário não encontrado. Atualize a lista e tente novamente!','err');return;}
   const obra=document.getElementById('dia-obra').value.trim();
   const obs=document.getElementById('dia-obs').value.trim();
   DB.diarias=[...DB.diarias,{id:uid(),tipo:'func',funcId,nome:f.nome,funcao:f.funcao,valor:f.valor||0,dt,obra,status:'pendente',obs,ts:new Date().toISOString()}];
@@ -7720,7 +7721,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   // Limpa diárias órfãs (de funcionários já excluídos anteriormente)
   const funcIds=new Set(DB.func.map(f=>f.id));
   const diasAtuais=DB.diarias;
-  const diasLimpas=diasAtuais.filter(d=>funcIds.has(d.funcId));
+  const diasLimpas=diasAtuais.filter(d=>(d.tipo||'func')==='maq'||funcIds.has(d.funcId));
   if(diasLimpas.length!==diasAtuais.length)DB.diarias=diasLimpas;
 
   document.getElementById('lan-dt').value=todayISO();

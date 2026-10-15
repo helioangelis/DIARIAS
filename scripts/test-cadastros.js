@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.html'), 'utf8').replace(/\r\n/g, '\n');
+const salvarDiariaBlock = source.slice(source.indexOf('function salvarDiaria(){'), source.indexOf('function iniciaisDia('));
 const checks = [
   ['card Cadastros Gerais ativo na home', source.includes("abrirModulo('cadastros')") && source.includes('Cadastros Gerais') && source.includes('>Ativo</div>')],
   ['tela de Cadastros Gerais presente', source.includes('id="screen-cadastros"')],
@@ -15,6 +16,10 @@ const checks = [
   ['persistência de equipamentos', source.includes("get eqs()") && source.includes("set eqs(v)" ) && source.includes("'ctm_eqs'")],
   ['persistência de obras', source.includes("get obras()") && source.includes("set obras(v)") && source.includes("'ctm_obras'")],
   ['persistência de atividades', source.includes("get rdoAtv()") && source.includes("set rdoAtv(v)") && source.includes("'ctm_rdoatv'")],
+  ['salvamento de diária de funcionário não depende de refeição', salvarDiariaBlock.includes('function salvarDiaria(){') && !salvarDiariaBlock.includes('restauranteId') && !salvarDiariaBlock.includes('restaurante')],
+  ['salvamento de diária valida funcionário existente', source.includes('Funcionário não encontrado. Atualize a lista e tente novamente!')],
+  ['inicialização preserva diárias de máquinas', source.includes("(d.tipo||'func')==='maq'||funcIds.has(d.funcId)")],
+  ['diárias usam persistência Firebase/local', source.includes("get diarias()") && source.includes("set diarias(v)") && source.includes("'ctm_diarias'")],
   ['cadastros indexados na busca', source.includes('Cadastro de Equipamentos') && source.includes('Cadastro de Obras') && source.includes('Cadastro de Atividades')],
   ['equipamentos duplicados são bloqueados', source.includes('Equipamento já cadastrado para esta empresa e obra!') && source.includes('duplicado=DB.eqs.find')],
   ['exclusão de equipamento agenda backup', source.includes('toast(qtdLans>0?`Equipamento e ${qtdLans} lançamento(s) removidos.`:\'Equipamento removido.\');\n  agendarBackupLocal();')],

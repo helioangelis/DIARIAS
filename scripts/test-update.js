@@ -7,11 +7,14 @@ const main = fs.readFileSync(path.join(root, 'electron', 'main.js'), 'utf8').rep
 const preload = fs.readFileSync(path.join(root, 'electron', 'preload.js'), 'utf8').replace(/\r\n/g, '\n');
 const workflowApk = fs.readFileSync(path.join(root, '.github', 'workflows', 'build-apk.yml'), 'utf8');
 const workflowDesktop = fs.readFileSync(path.join(root, '.github', 'workflows', 'build-desktop.yml'), 'utf8');
+const firebaseConfig = fs.readFileSync(path.join(root, 'firebase.json'), 'utf8');
 const checks = [
   ['botão Atualizar presente', source.includes('onclick="verificarAtualizacao()"')],
   ['consulta o manifesto público Firebase', source.includes('ctm-gestao.web.app/updates/manifest.json')],
   ['compara versão e build', source.includes('_atualizacaoDisponivel') && source.includes('CTM_APP_BUILD')],
   ['seleciona APK para download', source.includes('manifest.apk') && source.includes('asset.url')],
+  ['consulta manifesto com CORS e cache busting', source.includes("mode:'cors'") && source.includes("?t=${Date.now()}")],
+  ['valida origem do link antes do download', source.includes('Link de atualização não autorizado') && source.includes('github\\.com')],
   ['ponte desktop exposta com contextBridge', preload.includes('contextBridge.exposeInMainWorld')],
   ['download desktop restrito ao Firebase e GitHub Releases', main.includes('ctm-gestao.web.app') && main.includes("'github.com'") && main.includes("'release-assets.githubusercontent.com'") && main.includes("request.protocol !== 'https:'")],
   ['desktop abre o instalador baixado', main.includes('shell.openPath(destino)')],
@@ -26,6 +29,7 @@ const checks = [
   ['asset APK tem nome estável', workflowApk.includes('release-assets/ctm-manus.apk') && workflowApk.includes('ctm-manus.apk')],
   ['asset Desktop tem nome estável', workflowDesktop.includes('release-assets/ctm-manus-desktop.exe') && workflowDesktop.includes('ctm-manus-desktop.exe')],
   ['bundle recebeu versão real', !bundle.includes('__CTM_APP_VERSION__') && !bundle.includes('__CTM_APP_BUILD__')],
+  ['Hosting libera CORS do manifesto', firebaseConfig.includes('Access-Control-Allow-Origin') && firebaseConfig.includes('application/json; charset=utf-8')],
 ];
 for (const [name, ok] of checks) {
   if (!ok) throw new Error(`FAIL ${name}`);
