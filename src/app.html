@@ -1060,10 +1060,10 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
     <div class="fg"><label for="edt-dia-func">Funcionário *</label><select id="edt-dia-func"></select></div>
     <div class="fg"><label for="edt-dia-dt">Data *</label><input type="date" id="edt-dia-dt" onchange="atualizarTipoDiaPorData('edt-');atualizarResumoHorasDiaria('edt-')"></div>
     <div class="g2" style="margin-bottom:12px">
-      <div class="fg" style="margin-bottom:0"><label for="edt-dia-jornada">Jornada do dia *</label><select id="edt-dia-jornada" onchange="atualizarResumoHorasDiaria('edt-')"><option value="8">8 horas</option><option value="9">9 horas</option></select></div>
+      <div class="fg" id="edt-dia-jornada-wrap" style="margin-bottom:0"><label for="edt-dia-jornada">Jornada do dia</label><select id="edt-dia-jornada" onchange="atualizarResumoHorasDiaria('edt-')"><option value="8">8 horas</option><option value="9">9 horas</option></select></div>
       <div class="fg" style="margin-bottom:0"><label for="edt-dia-tipo">Tipo de dia *</label><select id="edt-dia-tipo" onchange="atualizarResumoHorasDiaria('edt-')"><option value="normal">Dia normal</option><option value="sabado">Sábado</option><option value="domingo">Domingo</option><option value="feriado">Feriado</option></select></div>
     </div>
-    <div class="fg" style="margin-bottom:12px"><label for="edt-dia-modo">Como computar este lançamento? *</label><select id="edt-dia-modo" onchange="atualizarResumoHorasDiaria('edt-')"><option value="horas">Somente horas extras — acumular até completar uma diária</option><option value="diaria">Considerar como diária</option></select></div>
+    <div class="fg" style="margin-bottom:12px"><label for="edt-dia-modo">Como computar este lançamento? *</label><select id="edt-dia-modo" onchange="atualizarModoDiaria('edt-');atualizarResumoHorasDiaria('edt-')"><option value="horas">Somente horas extras — acumular até completar uma diária</option><option value="diaria">Diária completa</option></select></div>
     <div class="g2" style="margin-bottom:12px">
       <div class="fg" style="margin-bottom:0"><label for="edt-dia-entrada">Entrada</label><input type="time" id="edt-dia-entrada" onchange="atualizarResumoHorasDiaria('edt-')"></div>
       <div class="fg" style="margin-bottom:0"><label for="edt-dia-saida">Saída *</label><input type="time" id="edt-dia-saida" onchange="atualizarResumoHorasDiaria('edt-')"></div>
@@ -1152,10 +1152,10 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
       <div class="card">
         <div class="ct">⏱️ Jornada e horas</div>
         <div class="g2" style="margin-bottom:12px">
-          <div class="fg" style="margin-bottom:0"><label for="dia-jornada">Jornada do dia *</label><select id="dia-jornada" onchange="atualizarResumoHorasDiaria()"><option value="8">8 horas</option><option value="9">9 horas</option></select></div>
+          <div class="fg" id="dia-jornada-wrap" style="margin-bottom:0"><label for="dia-jornada">Jornada do dia</label><select id="dia-jornada" onchange="atualizarResumoHorasDiaria()"><option value="8">8 horas</option><option value="9">9 horas</option></select></div>
           <div class="fg" style="margin-bottom:0"><label for="dia-tipo">Tipo de dia *</label><select id="dia-tipo" onchange="atualizarResumoHorasDiaria()"><option value="normal">Dia normal</option><option value="sabado">Sábado</option><option value="domingo">Domingo</option><option value="feriado">Feriado</option></select></div>
         </div>
-        <div class="fg" style="margin-bottom:12px"><label for="dia-modo">Como computar este lançamento? *</label><select id="dia-modo" onchange="atualizarResumoHorasDiaria()"><option value="horas">Somente horas extras — acumular até completar uma diária</option><option value="diaria">Considerar como diária</option></select><small class="field-hint">No modo horas, a diária só aparece quando o acumulado atingir 8h ou 9h.</small></div>
+        <div class="fg" style="margin-bottom:12px"><label for="dia-modo">Como computar este lançamento? *</label><select id="dia-modo" onchange="atualizarModoDiaria();atualizarResumoHorasDiaria()"><option value="horas">Somente horas extras — acumular até completar uma diária</option><option value="diaria">Diária completa</option></select><small class="field-hint">No modo horas, a diária só aparece quando o acumulado atingir o bloco configurado.</small></div>
         <div class="g2" style="margin-bottom:12px">
           <div class="fg" style="margin-bottom:0"><label for="dia-entrada">Entrada</label><input type="time" id="dia-entrada" onchange="atualizarResumoHorasDiaria()"></div>
           <div class="fg" style="margin-bottom:0"><label for="dia-saida">Saída *</label><input type="time" id="dia-saida" onchange="atualizarResumoHorasDiaria()"><small class="field-hint">Após 17:00 vira hora extra em dia normal.</small></div>
@@ -3352,6 +3352,7 @@ function fillDiaSel(){
   if(cur)sel.value=cur;
   if(!document.getElementById('dia-dt').value)document.getElementById('dia-dt').value=todayISO();
   atualizarTipoDiaPorData();
+  atualizarModoDiaria();
   atualizarResumoHorasDiaria();
 }
 function autoValor(){
@@ -3368,6 +3369,11 @@ function atualizarTipoDiaPorData(prefix=''){
   else if(semana===0)sel.value='domingo';
   else if(sel.value==='sabado'||sel.value==='domingo')sel.value='normal';
 }
+function atualizarModoDiaria(prefix=''){
+  const modo=document.getElementById(prefix+'dia-modo')?.value||'horas';
+  const jornada=document.getElementById(prefix+'dia-jornada-wrap');
+  if(jornada)jornada.style.display=modo==='diaria'?'none':'';
+}
 function limparDiaria(){
   ['dia-funcao','dia-obra','dia-obs'].forEach(id=>{document.getElementById(id).value='';});
   document.getElementById('dia-func').value='';
@@ -3375,6 +3381,7 @@ function limparDiaria(){
   document.getElementById('dia-jornada').value='8';
   document.getElementById('dia-tipo').value='normal';
   document.getElementById('dia-modo').value='horas';
+  atualizarModoDiaria();
   document.getElementById('dia-entrada').value='';
   document.getElementById('dia-saida').value='';
   document.getElementById('dia-almoco-ini').value='';
@@ -3427,10 +3434,12 @@ function salvarDiaria(){
   const f=DB.func.find(x=>x.id===funcId);
   if(!f){toast('Funcionário não encontrado. Atualize a lista e tente novamente!','err');return;}
   const horas=atualizarResumoHorasDiaria();
-  if(!horas.saida){toast('Informe o horário de saída!','err');return;}
-  if(horas.tipoDia!=='normal'&&!horas.entrada){toast('Informe a entrada em sábado, domingo ou feriado!','err');return;}
-  if(horas.entrada&&minutosHorario(horas.saida)<minutosHorario(horas.entrada)){toast('A saída não pode ser anterior à entrada!','err');return;}
-  if((horas.almocoInicio&&!horas.almocoFim)||(!horas.almocoInicio&&horas.almocoFim)){toast('Informe início e fim do horário de almoço!','err');return;}
+  if(horas.modoCalculo==='horas'){
+    if(!horas.saida){toast('Informe o horário de saída!','err');return;}
+    if(horas.tipoDia!=='normal'&&!horas.entrada){toast('Informe a entrada em sábado, domingo ou feriado!','err');return;}
+    if(horas.entrada&&minutosHorario(horas.saida)<minutosHorario(horas.entrada)){toast('A saída não pode ser anterior à entrada!','err');return;}
+    if((horas.almocoInicio&&!horas.almocoFim)||(!horas.almocoInicio&&horas.almocoFim)){toast('Informe início e fim do horário de almoço!','err');return;}
+  }
   const obra=document.getElementById('dia-obra').value.trim();
   const obs=document.getElementById('dia-obs').value.trim();
   DB.diarias=[...DB.diarias,{id:uid(),tipo:'func',funcId,nome:f.nome,funcao:f.funcao,valor:f.valor||0,dt,obra,status:'pendente',obs,ts:new Date().toISOString(),...horas}];
@@ -3460,7 +3469,7 @@ function renderDiaList(){
           <span>📅 ${fmtDate(d.dt)}</span>
           <span>🔧 ${esc(d.funcao)}</span>
           ${d.obra?`<span>🏗 ${esc(d.obra)}</span>`:''}
-          <span>🕒 ${d.entrada||'—'} às ${d.saida||'—'} · jornada ${Number(d.jornada)||8}h · trabalhadas ${formatarHorasDiaria(d.horasEfetivas||0)}</span>
+          <span>🕒 ${d.entrada||'—'} às ${d.saida||'—'} · ${(d.modoCalculo||'diaria')==='diaria'?'Diária completa':'jornada '+(Number(d.jornada)||8)+'h · trabalhadas '+formatarHorasDiaria(d.horasEfetivas||0)}</span>
           <span>⏱ Extra almoço: ${formatarHorasDiaria((Number(d.extraAlmocoMin)||0)/60)}</span>
           <span>⌛ Após 17h: ${formatarHorasDiaria((Number(d.extraApos17Min)||0)/60)}</span>
           <span><strong>${(d.modoCalculo||'diaria')==='diaria'?'📅 Diária computada':'⏳ Somente horas'} · Total extra: ${formatarHorasDiaria(extras)}</strong></span>
@@ -3491,6 +3500,7 @@ function abrirEditDia(id){
   document.getElementById('edt-dia-jornada').value=String(d.jornada||8);
   document.getElementById('edt-dia-tipo').value=d.tipoDia||'normal';
   document.getElementById('edt-dia-modo').value=d.modoCalculo||'diaria';
+  atualizarModoDiaria('edt-');
   document.getElementById('edt-dia-entrada').value=d.entrada||'';
   document.getElementById('edt-dia-saida').value=d.saida||'';
   document.getElementById('edt-dia-almoco-ini').value=d.almocoInicio||'';
@@ -3509,10 +3519,12 @@ function salvarEdicaoDia(){
   if(!funcId||!dt){toast('Selecione funcionário e data!','err');return;}
   const f=DB.func.find(x=>x.id===funcId)||{nome:'—',funcao:'—'};
   const horas=atualizarResumoHorasDiaria('edt-');
-  if(!horas.saida){toast('Informe o horário de saída!','err');return;}
-  if(horas.tipoDia!=='normal'&&!horas.entrada){toast('Informe a entrada em sábado, domingo ou feriado!','err');return;}
-  if(horas.entrada&&minutosHorario(horas.saida)<minutosHorario(horas.entrada)){toast('A saída não pode ser anterior à entrada!','err');return;}
-  if((horas.almocoInicio&&!horas.almocoFim)||(!horas.almocoInicio&&horas.almocoFim)){toast('Informe início e fim do horário de almoço!','err');return;}
+  if(horas.modoCalculo==='horas'){
+    if(!horas.saida){toast('Informe o horário de saída!','err');return;}
+    if(horas.tipoDia!=='normal'&&!horas.entrada){toast('Informe a entrada em sábado, domingo ou feriado!','err');return;}
+    if(horas.entrada&&minutosHorario(horas.saida)<minutosHorario(horas.entrada)){toast('A saída não pode ser anterior à entrada!','err');return;}
+    if((horas.almocoInicio&&!horas.almocoFim)||(!horas.almocoInicio&&horas.almocoFim)){toast('Informe início e fim do horário de almoço!','err');return;}
+  }
   DB.diarias=DB.diarias.map(d=>d.id===id?{
     ...d,funcId,nome:f.nome,funcao:f.funcao,dt,
     ...horas,
@@ -3714,7 +3726,7 @@ function printRelatorioFunc(){
       const extraApos17=formatarHorasDiaria(((Number(d.extraApos17Min)||0)+(Number(d.extraFimSemanaMin)||0))/60);
       const modo=(d.modoCalculo||'diaria')==='diaria'?'Diária':'Somente horas';
       return `<tr class="${i%2===0?'ev':''}">
-      <td>${fd(d.dt)}</td><td>${d.obra?esc(d.obra):'—'}</td><td>${modo}</td><td>${d.entrada||'—'}</td><td>${d.saida||'—'}</td><td>${Number(d.jornada)||8}h</td><td>${formatarHorasDiaria(d.horasEfetivas||0)}</td><td>${extraAlmoco}</td><td>${extraApos17}</td><td>${formatarHorasDiaria(horas)}</td><td>${almoço}</td><td>${d.obs?esc(d.obs):'—'}</td>
+      <td>${fd(d.dt)}</td><td>${d.obra?esc(d.obra):'—'}</td><td>${modo}</td><td>${d.entrada||'—'}</td><td>${d.saida||'—'}</td><td>${modo==='Diária'?'—':(Number(d.jornada)||8)+'h'}</td><td>${modo==='Diária'?'—':formatarHorasDiaria(d.horasEfetivas||0)}</td><td>${extraAlmoco}</td><td>${extraApos17}</td><td>${formatarHorasDiaria(horas)}</td><td>${almoço}</td><td>${d.obs?esc(d.obs):'—'}</td>
     </tr>`;
     }).join('');
     return `<div class="stitle">${icone} ${esc(g.nome)} — ${esc(g.funcao)}</div>

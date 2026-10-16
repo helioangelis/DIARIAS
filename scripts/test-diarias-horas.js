@@ -22,7 +22,7 @@ function calcular({ tipo = 'normal', entrada = '', saida = '', almoco = 0, traba
 const checks = [
   ['campo de entrada e saída', source.includes('id="dia-entrada"') && source.includes('id="dia-saida"')],
   ['modo diária ou somente horas', source.includes('id="dia-modo"') && source.includes('value="horas"') && source.includes('value="diaria"')],
-  ['modo horas é padrão para novos lançamentos', source.includes('id="dia-modo" onchange="atualizarResumoHorasDiaria()"><option value="horas"')],
+  ['modo horas é padrão para novos lançamentos', source.includes('id="dia-modo" onchange="atualizarModoDiaria();atualizarResumoHorasDiaria()"><option value="horas"')],
   ['horário fixo de encerramento às 17h', source.includes("saida-17*60")],
   ['direito de almoço de 1h30', source.includes('90-intervalo')],
   ['tipo sábado domingo e feriado', ['sabado', 'domingo', 'feriado'].every(v => source.includes(`value="${v}"`))],
