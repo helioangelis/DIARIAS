@@ -30,6 +30,8 @@ const checks = [
   ['extra do almoço e após 17h persistidos', source.includes('extraAlmocoMin') && source.includes('extraApos17Min')],
   ['relatório separado por origem da extra', source.includes('Extra almoço') && source.includes('Após 17h / fim de semana')],
   ['relatório exibe entrada e saída', source.includes('d.entrada||') && source.includes('d.saida||')],
+  ['relatório oferece detalhado ou resumo', source.includes('id="filf-formato"') && source.includes('value="detalhado"') && source.includes('value="resumo"')],
+  ['resumo mostra nome e total de diárias', source.includes('totalDiariasFuncionario') && source.includes('Total de diárias')],
   ['horas extras são o excedente da jornada efetiva', source.includes('horasTrabalhadasMin-jornada*60')],
   ['fim de semana converte em blocos de 8 horas', source.includes("jornadaConversao=tipo==='normal'?jornada:8")],
   ['45 minutos após 17h com almoço descontado', (() => { const r = calcular({ entrada: '08:00', saida: '17:45', almoco: 90, trabalhouAlmoco: true }); return r.extraApos17 === 45 && r.total === 15; })()],

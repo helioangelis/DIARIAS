@@ -1222,6 +1222,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
           <div class="fg" style="margin-bottom:0"><label for="filf-ini">Data Inicial</label><input type="date" id="filf-ini"></div>
           <div class="fg" style="margin-bottom:0"><label for="filf-fim">Data Final</label><input type="date" id="filf-fim"></div>
         </div>
+        <div class="fg"><label for="filf-formato">Formato do relatório</label><select id="filf-formato" onchange="renderRelFunc()"><option value="detalhado">Relatório detalhado</option><option value="resumo">Resumo por funcionário</option></select><small class="field-hint">O resumo mostra somente o nome e o total de diárias.</small></div>
         <div class="btn-row">
           <button class="btn btn-red" onclick="renderRelFunc()">🔎 Filtrar</button>
           <button class="btn btn-ghost" onclick="clearFilFunc()">✕ Limpar</button>
@@ -3634,6 +3635,12 @@ function clearFilFunc(){
   ['filf-func','filf-ini','filf-fim'].forEach(function(id){document.getElementById(id).value='';});
   renderRelFunc();
 }
+function totalDiariasFuncionario(itens){
+  const completas=itens.filter(function(d){return(d.modoCalculo||'diaria')==='diaria';}).length;
+  const horas=itens.filter(function(d){return(d.modoCalculo||'diaria')==='horas';}).reduce(function(s,d){return s+(Number(d.horasExtras??((Number(d.extraTotalMin)||0)/60))||0);},0);
+  const jornada=Number((itens.find(function(d){return(d.modoCalculo||'diaria')==='horas'&&(d.tipoDia||'normal')==='normal';})||{}).jornada)||8;
+  return completas+Math.floor(horas/jornada);
+}
 function renderRelFunc(){
   const tipo=document.getElementById('filf-tipo')?.value||'func';
   let dias=[...DB.diarias].filter(function(d){return(d.tipo||'func')===tipo;});
@@ -3668,6 +3675,15 @@ function renderRelFunc(){
     return;
   }
   if(emptyEl)emptyEl.style.display='none';
+  const formato=document.getElementById('filf-formato')?.value||'detalhado';
+  if(tipo==='func'&&formato==='resumo'){
+    if(summaryEl)summaryEl.style.display='none';
+    if(listEl)listEl.innerHTML=funcKeys.map(function(key){
+      const g=porFunc[key];
+      return `<div class="card" style="margin-bottom:10px"><div class="dia-card" style="margin:0"><div class="dia-avatar">${iniciaisDia(g.nome)}</div><div class="dia-info"><div class="dia-name">${esc(g.nome)}</div><div class="dia-meta"><span>👷 ${esc(g.funcao||'—')}</span></div></div><strong style="font-size:18px;color:var(--red)">${totalDiariasFuncionario(g.itens)}</strong><span style="font-size:11px;color:var(--mu)">diária(s)</span></div></div>`;
+    }).join('');
+    return;
+  }
   const icone=tipo==='maq'?'🚜':'👷';
   if(listEl)listEl.innerHTML=funcKeys.map(function(key){
     const g=porFunc[key];
@@ -3709,6 +3725,14 @@ function printRelatorioFunc(){
   const periodo=(fIni&&fFim)?`${fd(fIni)} a ${fd(fFim)}`:(fIni?`A partir de ${fd(fIni)}`:(fFim?`Até ${fd(fFim)}`:'Todo o período'));
   const icone=tipo==='maq'?'🚜':'👷';
   const tituloTipo=tipo==='maq'?'Máquinas e Equipamentos':'Funcionários';
+  const formato=document.getElementById('filf-formato')?.value||'detalhado';
+  if(tipo==='func'&&formato==='resumo'){
+    const agrupado={};
+    dias.forEach(function(d){if(!agrupado[d.funcId])agrupado[d.funcId]={nome:d.nome,funcao:d.funcao,itens:[]};agrupado[d.funcId].itens.push(d);});
+    const linhas=Object.keys(agrupado).sort(function(a,b){return agrupado[a].nome.localeCompare(agrupado[b].nome,'pt-BR');}).map(function(id){const g=agrupado[id];return `<tr><td>${esc(g.nome)}</td><td>${esc(g.funcao||'—')}</td><td><strong>${totalDiariasFuncionario(g.itens)}</strong></td></tr>`;}).join('');
+    abrirRelatorio(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Resumo de Diárias</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{color:#1a3a8a;font-size:20px}p{color:#666;font-size:12px}table{border-collapse:collapse;width:100%;margin-top:20px}th{background:#1a3a8a;color:#fff;text-align:left;padding:9px}td{padding:9px;border-bottom:1px solid #ddd}td:last-child{text-align:center} @media print{body{padding:8px}}</style></head><body><h1>Resumo de Diárias — Funcionários</h1><p>Período: ${periodo} · Emitido em: ${now}</p><table><thead><tr><th>Funcionário</th><th>Função</th><th>Total de diárias</th></tr></thead><tbody>${linhas}</tbody></table></body></html>`);
+    return;
+  }
   const porFunc={};
   dias.forEach(function(d){
     if(!porFunc[d.funcId])porFunc[d.funcId]={nome:d.nome,funcao:d.funcao,itens:[]};
