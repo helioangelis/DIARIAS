@@ -3403,9 +3403,11 @@ function calcularHorasDiaria(prefix=''){
   const extraApos17Min=tipo==='normal'&&saida!==null?Math.max(0,saida-17*60):0;
   const periodoMin=entrada!==null&&saida!==null&&saida>=entrada?saida-entrada:0;
   const horasEfetivas=periodoMin>0?Math.max(0,periodoMin-intervalo):0;
-  const extraFimSemanaMin=tipo!=='normal'?Math.max(0,horasEfetivas*60):0;
-  const extraTotalMin=tipo==='normal'?extraAlmocoMin+extraApos17Min:extraFimSemanaMin;
-  return {jornada,tipoDia:tipo,modoCalculo,entrada:entradaValor,saida:saidaValor,almocoInicio:document.getElementById(prefix+'dia-almoco-ini')?.value||'',almocoFim:document.getElementById(prefix+'dia-almoco-fim')?.value||'',trabalhouAlmoco:trabalhou,intervaloAlmocoMin:intervalo,extraAlmocoMin,extraApos17Min,extraFimSemanaMin,extraTotalMin,horasExtras:extraTotalMin/60,horasEfetivas,diasEquivalentes:modoCalculo==='diaria'?1:extraTotalMin/60/jornada};
+  const horasTrabalhadasMin=Math.round(horasEfetivas*60);
+  const extraFimSemanaMin=tipo!=='normal'?horasTrabalhadasMin:0;
+  const extraTotalMin=tipo==='normal'?Math.max(0,horasTrabalhadasMin-jornada*60):extraFimSemanaMin;
+  const jornadaConversao=tipo==='normal'?jornada:8;
+  return {jornada,tipoDia:tipo,modoCalculo,entrada:entradaValor,saida:saidaValor,almocoInicio:document.getElementById(prefix+'dia-almoco-ini')?.value||'',almocoFim:document.getElementById(prefix+'dia-almoco-fim')?.value||'',trabalhouAlmoco:trabalhou,intervaloAlmocoMin:intervalo,extraAlmocoMin,extraApos17Min,extraFimSemanaMin,extraTotalMin,horasExtras:extraTotalMin/60,horasEfetivas,jornadaConversao,diasEquivalentes:modoCalculo==='diaria'?1:extraTotalMin/60/jornadaConversao};
 }
 function formatarHorasDiaria(horas){
   const total=Math.max(0,Math.round((Number(horas)||0)*60));
@@ -3458,6 +3460,7 @@ function renderDiaList(){
           <span>📅 ${fmtDate(d.dt)}</span>
           <span>🔧 ${esc(d.funcao)}</span>
           ${d.obra?`<span>🏗 ${esc(d.obra)}</span>`:''}
+          <span>🕒 ${d.entrada||'—'} às ${d.saida||'—'} · jornada ${Number(d.jornada)||8}h · trabalhadas ${formatarHorasDiaria(d.horasEfetivas||0)}</span>
           <span>⏱ Extra almoço: ${formatarHorasDiaria((Number(d.extraAlmocoMin)||0)/60)}</span>
           <span>⌛ Após 17h: ${formatarHorasDiaria((Number(d.extraApos17Min)||0)/60)}</span>
           <span><strong>${(d.modoCalculo||'diaria')==='diaria'?'📅 Diária computada':'⏳ Somente horas'} · Total extra: ${formatarHorasDiaria(extras)}</strong></span>
@@ -3634,7 +3637,7 @@ function renderRelFunc(){
   const totalFimSemana=dias.reduce(function(s,d){return s+(Number(d.extraFimSemanaMin)||0)/60;},0);
   const totalDiarias=dias.filter(function(d){return(d.modoCalculo||'diaria')==='diaria';}).length;
   const horasAcumuladas=dias.filter(function(d){return(d.modoCalculo||'diaria')==='horas';}).reduce(function(s,d){return s+(Number(d.horasExtras??((Number(d.extraTotalMin)||0)/60))||0);},0);
-  const jornadaResumo=Number((dias.find(function(d){return(d.modoCalculo||'diaria')==='horas';})||{}).jornada)||8;
+  const jornadaResumo=Number((dias.find(function(d){return(d.modoCalculo||'diaria')==='horas'&&(d.tipoDia||'normal')==='normal';})||{}).jornada)||8;
   const diariasConvertidas=Math.floor(horasAcumuladas/jornadaResumo);
   const saldoHoras=horasAcumuladas-diariasConvertidas*jornadaResumo;
   const summaryEl=document.getElementById('relfc-summary');
@@ -3711,14 +3714,14 @@ function printRelatorioFunc(){
       const extraApos17=formatarHorasDiaria(((Number(d.extraApos17Min)||0)+(Number(d.extraFimSemanaMin)||0))/60);
       const modo=(d.modoCalculo||'diaria')==='diaria'?'Diária':'Somente horas';
       return `<tr class="${i%2===0?'ev':''}">
-      <td>${fd(d.dt)}</td><td>${d.obra?esc(d.obra):'—'}</td><td>${modo}</td><td>${extraAlmoco}</td><td>${extraApos17}</td><td>${formatarHorasDiaria(horas)}</td><td>${almoço}</td><td>${d.obs?esc(d.obs):'—'}</td>
+      <td>${fd(d.dt)}</td><td>${d.obra?esc(d.obra):'—'}</td><td>${modo}</td><td>${d.entrada||'—'}</td><td>${d.saida||'—'}</td><td>${Number(d.jornada)||8}h</td><td>${formatarHorasDiaria(d.horasEfetivas||0)}</td><td>${extraAlmoco}</td><td>${extraApos17}</td><td>${formatarHorasDiaria(horas)}</td><td>${almoço}</td><td>${d.obs?esc(d.obs):'—'}</td>
     </tr>`;
     }).join('');
     return `<div class="stitle">${icone} ${esc(g.nome)} — ${esc(g.funcao)}</div>
     <table>
-      <thead><tr><th>Data</th><th>Obra</th><th>Modo</th><th>Extra almoço</th><th>Após 17h / fim de semana</th><th>Total extra</th><th>Almoço</th><th>Observações</th></tr></thead>
+      <thead><tr><th>Data</th><th>Obra</th><th>Modo</th><th>Entrada</th><th>Saída</th><th>Jornada</th><th>Trabalhadas</th><th>Extra almoço</th><th>Após 17h / fim de semana</th><th>Total extra</th><th>Almoço</th><th>Observações</th></tr></thead>
       <tbody>${linhas}</tbody>
-      <tfoot><tr class="tf"><td colspan="8"><strong>TOTAL — ${itens.length} diária(s) · ${formatarHorasDiaria(itens.reduce((s,d)=>s+(Number(d.horasExtras??((Number(d.extraTotalMin)||0)/60))||0),0))} extras · ${itens.reduce((s,d)=>s+(Number(d.horasExtras??((Number(d.extraTotalMin)||0)/60))||0)/(Number(d.jornada)||8),0).toFixed(2).replace('.',',')} dia(s)</strong></td></tr></tfoot>
+      <tfoot><tr class="tf"><td colspan="12"><strong>TOTAL — ${itens.length} lançamento(s) · ${formatarHorasDiaria(itens.reduce((s,d)=>s+(Number(d.horasExtras??((Number(d.extraTotalMin)||0)/60))||0),0))} horas extras</strong></td></tr></tfoot>
     </table>`;
   }).join('');
   const html=`<!DOCTYPE html><html lang="pt-BR"><head>
