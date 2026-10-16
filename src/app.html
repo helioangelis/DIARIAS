@@ -3641,6 +3641,13 @@ function totalDiariasFuncionario(itens){
   const jornada=Number((itens.find(function(d){return(d.modoCalculo||'diaria')==='horas'&&(d.tipoDia||'normal')==='normal';})||{}).jornada)||8;
   return completas+Math.floor(horas/jornada);
 }
+function conversaoHorasFuncionario(itens){
+  const horasItens=itens.filter(function(d){return(d.modoCalculo||'diaria')==='horas';});
+  const horas=horasItens.reduce(function(s,d){return s+(Number(d.horasExtras??((Number(d.extraTotalMin)||0)/60))||0);},0);
+  const jornada=Number((horasItens.find(function(d){return(d.tipoDia||'normal')==='normal';})||horasItens[0]||{}).jornada)||8;
+  const convertidas=Math.floor(horas/jornada);
+  return {horas,jornada,convertidas,saldo:horas-convertidas*jornada};
+}
 function renderRelFunc(){
   const tipo=document.getElementById('filf-tipo')?.value||'func';
   let dias=[...DB.diarias].filter(function(d){return(d.tipo||'func')===tipo;});
@@ -3704,9 +3711,12 @@ function renderRelFunc(){
         </div>
       </div>`;
     }).join('');
+    const conversao=conversaoHorasFuncionario(itens);
+    const lancadas=itens.filter(function(d){return(d.modoCalculo||'diaria')==='diaria';}).length;
     return `<div class="card" style="margin-bottom:10px">
       <div class="ct" style="justify-content:space-between">${icone} ${esc(g.nome)}<span class="tag">${itens.length} diária(s)</span></div>
       ${linhas}
+      ${tipo==='func'?`<div class="field-summary" style="margin:10px 0 0;padding:10px;background:var(--s2);border-radius:8px"><strong>Conversão do acumulado</strong><small>${formatarHorasDiaria(conversao.horas)} acumuladas ÷ ${conversao.jornada}h = <b>${conversao.convertidas} diária(s) convertida(s)</b> · saldo: ${formatarHorasDiaria(conversao.saldo)}${lancadas?' · '+lancadas+' diária(s) completa(s) lançada(s)':''}</small></div>`:''}
     </div>`;
   }).join('');
 }
@@ -3753,12 +3763,15 @@ function printRelatorioFunc(){
       <td>${fd(d.dt)}</td><td>${d.obra?esc(d.obra):'—'}</td><td>${modo}</td><td>${d.entrada||'—'}</td><td>${d.saida||'—'}</td><td>${modo==='Diária'?'—':(Number(d.jornada)||8)+'h'}</td><td>${modo==='Diária'?'—':formatarHorasDiaria(d.horasEfetivas||0)}</td><td>${extraAlmoco}</td><td>${extraApos17}</td><td>${formatarHorasDiaria(horas)}</td><td>${almoço}</td><td>${d.obs?esc(d.obs):'—'}</td>
     </tr>`;
     }).join('');
+    const conversao=conversaoHorasFuncionario(itens);
+    const lancadas=itens.filter(function(d){return(d.modoCalculo||'diaria')==='diaria';}).length;
     return `<div class="stitle">${icone} ${esc(g.nome)} — ${esc(g.funcao)}</div>
     <table>
       <thead><tr><th>Data</th><th>Obra</th><th>Modo</th><th>Entrada</th><th>Saída</th><th>Jornada</th><th>Trabalhadas</th><th>Extra almoço</th><th>Após 17h / fim de semana</th><th>Total extra</th><th>Almoço</th><th>Observações</th></tr></thead>
       <tbody>${linhas}</tbody>
       <tfoot><tr class="tf"><td colspan="12"><strong>TOTAL — ${itens.length} lançamento(s) · ${formatarHorasDiaria(itens.reduce((s,d)=>s+(Number(d.horasExtras??((Number(d.extraTotalMin)||0)/60))||0),0))} horas extras</strong></td></tr></tfoot>
-    </table>`;
+    </table>
+    ${tipo==='func'?`<div class="conversion"><strong>CONVERSÃO DO ACUMULADO:</strong> ${formatarHorasDiaria(conversao.horas)} acumuladas ÷ ${conversao.jornada}h = <strong>${conversao.convertidas} diária(s) convertida(s)</strong> · saldo ${formatarHorasDiaria(conversao.saldo)}${lancadas?' · '+lancadas+' diária(s) completa(s) lançada(s)':''}</div>`:''}`;
   }).join('');
   const html=`<!DOCTYPE html><html lang="pt-BR"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -3776,6 +3789,7 @@ th{background:#1a3a8a;color:#fff;padding:7px 9px;text-align:left;font-size:9px;f
 td{padding:6px 9px;border-bottom:1px solid #efefef}
 tr.ev td{background:#f9f9ff}
 .tf td{background:#1a3a8a!important;color:#fff!important;font-weight:700;padding:9px}
+.conversion{border:1px solid #cbd3e5;background:#f4f6fb;padding:8px 10px;margin:-6px 0 16px;font-size:10.5px;color:#263354}
 @media print{body{padding:8px}@page{margin:12mm 8mm;size:A4 portrait}}
 </style></head><body>
 <div class="hdr">
