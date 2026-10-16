@@ -12,10 +12,10 @@ function calcular({ tipo = 'normal', entrada = '', saida = '', almoco = 0, traba
   const fim = minutos(saida);
   const periodo = inicio !== null && fim !== null && fim >= inicio ? fim - inicio : 0;
   const horasEfetivas = Math.max(0, periodo - almoco);
-  const extraAlmoco = trabalhouAlmoco ? Math.max(0, 90 - almoco) : 0;
+  const extraAlmoco = almoco > 0 ? Math.max(0, 90 - almoco) : (trabalhouAlmoco ? 90 : 0);
   const extraApos17 = tipo === 'normal' && fim !== null ? Math.max(0, fim - 17 * 60) : 0;
   const extraFimSemana = tipo !== 'normal' ? horasEfetivas : 0;
-  const total = tipo === 'normal' ? Math.max(0, horasEfetivas - jornada * 60) : extraFimSemana;
+  const total = tipo === 'normal' ? extraAlmoco + extraApos17 : extraFimSemana;
   return { extraAlmoco, extraApos17, extraFimSemana, total, dias: total / 60 / jornada };
 }
 
@@ -32,14 +32,14 @@ const checks = [
   ['relatório exibe entrada e saída', source.includes('d.entrada||') && source.includes('d.saida||')],
   ['relatório oferece detalhado ou resumo', source.includes('id="filf-formato"') && source.includes('value="detalhado"') && source.includes('value="resumo"')],
   ['resumo mostra nome e total de diárias', source.includes('totalDiariasFuncionario') && source.includes('Total de diárias')],
-  ['horas extras são o excedente da jornada efetiva', source.includes('horasTrabalhadasMin-jornada*60')],
+  ['horas extras seguem almoço, após 17h e fim de semana', source.includes('extraAlmocoMin+extraApos17Min') && source.includes('extraFimSemanaMin')],
   ['fim de semana converte em blocos de 8 horas', source.includes("jornadaConversao=tipo==='normal'?jornada:8")],
-  ['45 minutos após 17h com almoço descontado', (() => { const r = calcular({ entrada: '08:00', saida: '17:45', almoco: 90, trabalhouAlmoco: true }); return r.extraApos17 === 45 && r.total === 15; })()],
-  ['1 hora por almoço de 30 minutos', (() => { const r = calcular({ entrada: '08:00', saida: '17:00', almoco: 30, trabalhouAlmoco: true }); return r.extraAlmoco === 60 && r.total === 30; })()],
-  ['50 minutos por almoço de 40 minutos', (() => { const r = calcular({ entrada: '08:00', saida: '17:00', almoco: 40, trabalhouAlmoco: true }); return r.extraAlmoco === 50 && r.total === 20; })()],
-  ['jornada de 8 horas sem intervalo gera 1 hora extra', (() => { const r = calcular({ entrada: '08:00', saida: '17:00', almoco: 0, trabalhouAlmoco: true }); return r.extraAlmoco === 90 && r.total === 60; })()],
-  ['7h às 17h45 com 30 minutos gera 2h15 extras', (() => { const r = calcular({ entrada: '07:00', saida: '17:45', almoco: 30, jornada: 8 }); return r.total === 135; })()],
-  ['7h às 17h45 com jornada de 9 horas gera 1h15 extra', (() => { const r = calcular({ entrada: '07:00', saida: '17:45', almoco: 30, jornada: 9 }); return r.total === 75; })()],
+  ['45 minutos após 17h com almoço completo', (() => { const r = calcular({ entrada: '08:00', saida: '17:45', almoco: 90, trabalhouAlmoco: true }); return r.extraApos17 === 45 && r.total === 45; })()],
+  ['1 hora por almoço de 30 minutos', (() => { const r = calcular({ entrada: '08:00', saida: '17:00', almoco: 30, trabalhouAlmoco: true }); return r.extraAlmoco === 60 && r.total === 60; })()],
+  ['50 minutos por almoço de 40 minutos', (() => { const r = calcular({ entrada: '08:00', saida: '17:00', almoco: 40, trabalhouAlmoco: true }); return r.extraAlmoco === 50 && r.total === 50; })()],
+  ['1h30 quando não houve intervalo', (() => { const r = calcular({ entrada: '08:00', saida: '17:00', almoco: 0, trabalhouAlmoco: true }); return r.extraAlmoco === 90 && r.total === 90; })()],
+  ['7h às 17h45 com 30 minutos soma almoço e após 17h', (() => { const r = calcular({ entrada: '07:00', saida: '17:45', almoco: 30, jornada: 8 }); return r.total === 105; })()],
+  ['jornada de 9 horas não elimina extra após 17h', (() => { const r = calcular({ entrada: '07:00', saida: '17:45', almoco: 30, jornada: 9 }); return r.total === 105; })()],
   ['sábado considera todo o período como extra', (() => { const r = calcular({ tipo: 'sabado', entrada: '07:04', saida: '12:27', almoco: 0 }); return r.total === 323; })()],
   ['domingo considera todo o período como extra', (() => { const r = calcular({ tipo: 'domingo', entrada: '08:00', saida: '12:00', almoco: 0 }); return r.total === 240; })()],
   ['conversão de 8 horas extras em 1 dia', (() => { const r = calcular({ tipo: 'sabado', entrada: '08:00', saida: '16:00', almoco: 0, jornada: 8 }); return r.dias === 1; })()],
