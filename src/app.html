@@ -1832,6 +1832,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
             </div>
             <div class="fg" style="margin-bottom:0"><label for="transps-qtd">Qtd. Viagens *</label><input type="number" id="transps-qtd" placeholder="0" min="1" step="1" inputmode="numeric"></div>
           </div>
+          <div class="fg"><label for="transps-m3">M³ por viagem do basculante</label><input type="number" id="transps-m3" placeholder="Opcional" min="0" step="0.01" inputmode="decimal"></div>
           <div class="fg"><label for="transps-obs">Observações</label><input type="text" id="transps-obs" placeholder="Opcional" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
           <div class="btn-row" style="margin-top:4px">
             <button class="btn btn-ghost" style="flex:0 0 auto;width:auto;padding:14px 18px" onclick="limparFormTranspSimples()">✕ Limpar</button>
@@ -2072,6 +2073,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
           <div class="transp-tot-card"><div class="transp-tot-label">📋 Lançamentos</div><div class="transp-tot-val" id="transprels-cnt">—</div><div class="transp-tot-sub">no período</div></div>
           <div class="transp-tot-card"><div class="transp-tot-label">🎫 Total de Viagens</div><div class="transp-tot-val" id="transprels-viagens">—</div><div class="transp-tot-sub">viagens</div></div>
           <div class="transp-tot-card"><div class="transp-tot-label">🚚 Caminhões</div><div class="transp-tot-val" style="color:var(--bluB)" id="transprels-eq-cnt">—</div><div class="transp-tot-sub">diferentes</div></div>
+          <div class="transp-tot-card"><div class="transp-tot-label">📦 Volume total</div><div class="transp-tot-val" style="color:#0f766e" id="transprels-m3">—</div><div class="transp-tot-sub">m³ informados</div></div>
         </div>
         <button class="btn btn-ok" onclick="printRelatorioTranspSimples()" style="margin-bottom:14px">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -6692,6 +6694,8 @@ function salvarTranspSimples(){
   const material=document.getElementById('transps-material').value.trim();
   const atvId=document.getElementById('transps-atv').value;
   const qtd=parseInt(document.getElementById('transps-qtd').value)||0;
+  const m3Raw=document.getElementById('transps-m3').value.trim();
+  const m3PorViagem=m3Raw===''?null:Number(m3Raw);
   const obs=document.getElementById('transps-obs').value.trim();
   const editId=document.getElementById('transps-edit-id').value;
 
@@ -6699,6 +6703,8 @@ function salvarTranspSimples(){
   if(!eqId){toast('Selecione o caminhão!','err');return;}
   if(!material){toast('Informe o tipo de material!','err');return;}
   if(qtd<1){toast('Informe a quantidade de viagens!','err');return;}
+
+  if(m3PorViagem!==null&&(!Number.isFinite(m3PorViagem)||m3PorViagem<0)){toast('Informe um volume válido (zero ou maior)!','err');return;}
 
   const eq=DB.eqs.find(e=>e.id===eqId);
   const atv=atvId?DB.rdoAtv.find(a=>a.id===atvId):null;
@@ -6708,7 +6714,7 @@ function salvarTranspSimples(){
     dt,eqId,eqMod:eq?.mod||eqId,eqEmp:eq?.emp||'',
     material,
     atvId:atv?.id||'',atvNome:atv?.nome||'',
-    qtd,obs,
+    qtd,m3PorViagem,obs,
     ts:new Date().toISOString()
   };
 
@@ -6729,6 +6735,7 @@ function limparFormTranspSimples(){
   document.getElementById('transps-material').value='';
   document.getElementById('transps-atv').value='';
   document.getElementById('transps-qtd').value='';
+  document.getElementById('transps-m3').value='';
   document.getElementById('transps-obs').value='';
   document.getElementById('transps-edit-id').value='';
   const ind=document.getElementById('transps-edit-indicator');
@@ -6745,6 +6752,7 @@ function editarTranspSimples(id){
   document.getElementById('transps-material').value=t.material||'';
   document.getElementById('transps-atv').value=t.atvId||'';
   document.getElementById('transps-qtd').value=t.qtd||'';
+  document.getElementById('transps-m3').value=t.m3PorViagem??'';
   document.getElementById('transps-obs').value=t.obs||'';
   document.getElementById('transps-edit-id').value=t.id;
   const ind=document.getElementById('transps-edit-indicator');
@@ -6789,6 +6797,7 @@ function renderTranspSimplesList(){
       <div class="transp-material">${esc(t.material)}</div>
       ${t.atvNome?`<div style="font-size:12px;color:var(--ok);font-weight:600;margin-bottom:3px">🚛 Ativ.: ${esc(t.atvNome)}</div>`:''}
       <div style="font-size:12px;color:var(--mu);margin-bottom:4px">🚚 ${esc(t.eqMod)}${t.eqEmp?' — '+esc(t.eqEmp):''}</div>
+      ${_transpSimplesM3Informado(t)?`<div style="font-size:12px;color:#0f766e;font-weight:700;margin-bottom:4px">📦 ${fmtM3Transp(Number(t.m3PorViagem)*Number(t.qtd||0))} m³ (${fmtM3Transp(t.m3PorViagem)} m³/viagem)</div>`:''}
       ${t.obs?`<div style="font-size:11px;color:var(--mu);margin-top:6px;font-style:italic">📝 ${esc(t.obs)}</div>`:''}
       <div style="display:flex;gap:8px;margin-top:10px">
         <button class="btn btn-edit btn-sm" onclick="editarTranspSimples('${t.id}')">✎ Editar</button>
@@ -6853,54 +6862,78 @@ function transpSimplesFiltrarLans(){
   return lans;
 }
 
+function _transpSimplesM3Informado(t){
+  return t.m3PorViagem!==null&&t.m3PorViagem!==undefined&&t.m3PorViagem!==''&&Number.isFinite(Number(t.m3PorViagem))&&Number(t.m3PorViagem)>=0;
+}
+function fmtM3Transp(v){return(Number(v)||0).toFixed(2).replace('.',',');}
 function _transpSimplesResumos(lans){
   const porMaterial={},porAtv={},porEq={},porDia={};
+  const porMaterialM3={},porAtvM3={},porEqM3={},porDiaM3={};
+  let totalM3=0,temM3=false;
   lans.forEach(t=>{
+    const qtd=Number(t.qtd)||0;
+    const informouM3=_transpSimplesM3Informado(t);
+    const volume=informouM3?Number(t.m3PorViagem)*qtd:0;
+    if(informouM3){temM3=true;totalM3+=volume;}
     const km=t.material||'—';
     if(!porMaterial[km])porMaterial[km]=0;
-    porMaterial[km]+=t.qtd;
+    porMaterial[km]+=qtd;
     const ka=t.atvNome||'Sem atividade';
     if(!porAtv[ka])porAtv[ka]=0;
-    porAtv[ka]+=t.qtd;
+    porAtv[ka]+=qtd;
     const ke=t.eqMod||'—';
     if(!porEq[ke])porEq[ke]=0;
-    porEq[ke]+=t.qtd;
+    porEq[ke]+=qtd;
     const kd=t.dt||'—';
     if(!porDia[kd])porDia[kd]=0;
-    porDia[kd]+=t.qtd;
+    porDia[kd]+=qtd;
+    if(informouM3){
+      porMaterialM3[km]=(porMaterialM3[km]||0)+volume;
+      porAtvM3[ka]=(porAtvM3[ka]||0)+volume;
+      porEqM3[ke]=(porEqM3[ke]||0)+volume;
+      porDiaM3[kd]=(porDiaM3[kd]||0)+volume;
+    }
   });
-  return{porMaterial,porAtv,porEq,porDia};
+  return{porMaterial,porAtv,porEq,porDia,porMaterialM3,porAtvM3,porEqM3,porDiaM3,totalM3,temM3};
 }
-function _transpSimplesTabelaHTML(obj){
+function _transpSimplesTabelaHTML(obj,volumes={},temM3=false){
   const keys=Object.keys(obj).sort((a,b)=>obj[b]-obj[a]);
   if(!keys.length)return`<p style="color:var(--mu);font-size:12.5px">Nenhum dado no período.</p>`;
   const total=keys.reduce((s,k)=>s+obj[k],0);
+  const totalM3=keys.reduce((s,k)=>s+(Number(volumes[k])||0),0);
   return`<table style="width:100%;border-collapse:collapse">
+    ${temM3?'<thead><tr><th style="text-align:left;padding:7px 10px">Descrição</th><th style="text-align:right;padding:7px 10px">Viagens</th><th style="text-align:right;padding:7px 10px">M³</th></tr></thead>':''}
     <tbody>${keys.map((k,i)=>`<tr style="${i%2===0?'background:rgba(0,0,0,.02)':''}">
       <td style="padding:7px 10px;font-size:12.5px">${esc(k)}</td>
       <td style="padding:7px 10px;text-align:right;font-weight:700;color:#15803d;font-size:12.5px">${obj[k]} viagem(ns)</td>
+      ${temM3?`<td style="padding:7px 10px;text-align:right;font-weight:700;color:#0f766e;font-size:12.5px">${Object.prototype.hasOwnProperty.call(volumes,k)?fmtM3Transp(volumes[k])+' m³':'—'}</td>`:''}
     </tr>`).join('')}</tbody>
     <tfoot><tr style="border-top:2px solid #15803d">
       <td style="padding:8px 10px;font-weight:800;font-size:12px">TOTAL</td>
       <td style="padding:8px 10px;text-align:right;font-weight:900;color:#15803d;font-size:14px">${total}</td>
+      ${temM3?`<td style="padding:8px 10px;text-align:right;font-weight:900;color:#0f766e;font-size:14px">${fmtM3Transp(totalM3)} m³</td>`:''}
     </tr></tfoot>
   </table>`;
 }
 /* Igual à tabela genérica acima, mas ordenada cronologicamente (não por
    quantidade) e com as datas formatadas em dd/mm/aaaa — faz mais sentido
    para um resumo por dia do que ordenar por total de viagens. */
-function _transpSimplesTabelaDiaHTML(obj){
+function _transpSimplesTabelaDiaHTML(obj,volumes={},temM3=false){
   const keys=Object.keys(obj).sort((a,b)=>a.localeCompare(b));
   if(!keys.length)return`<p style="color:var(--mu);font-size:12.5px">Nenhum dado no período.</p>`;
   const total=keys.reduce((s,k)=>s+obj[k],0);
+  const totalM3=keys.reduce((s,k)=>s+(Number(volumes[k])||0),0);
   return`<table style="width:100%;border-collapse:collapse">
+    ${temM3?'<thead><tr><th style="text-align:left;padding:7px 10px">Data</th><th style="text-align:right;padding:7px 10px">Viagens</th><th style="text-align:right;padding:7px 10px">M³</th></tr></thead>':''}
     <tbody>${keys.map((k,i)=>`<tr style="${i%2===0?'background:rgba(0,0,0,.02)':''}">
       <td style="padding:7px 10px;font-size:12.5px">${fmtDate(k)}</td>
       <td style="padding:7px 10px;text-align:right;font-weight:700;color:#15803d;font-size:12.5px">${obj[k]} viagem(ns)</td>
+      ${temM3?`<td style="padding:7px 10px;text-align:right;font-weight:700;color:#0f766e;font-size:12.5px">${Object.prototype.hasOwnProperty.call(volumes,k)?fmtM3Transp(volumes[k])+' m³':'—'}</td>`:''}
     </tr>`).join('')}</tbody>
     <tfoot><tr style="border-top:2px solid #15803d">
       <td style="padding:8px 10px;font-weight:800;font-size:12px">TOTAL</td>
       <td style="padding:8px 10px;text-align:right;font-weight:900;color:#15803d;font-size:14px">${total}</td>
+      ${temM3?`<td style="padding:8px 10px;text-align:right;font-weight:900;color:#0f766e;font-size:14px">${fmtM3Transp(totalM3)} m³</td>`:''}
     </tr></tfoot>
   </table>`;
 }
@@ -6913,11 +6946,12 @@ function renderTranspSimplesRel(){
   const elCnt=document.getElementById('transprels-cnt');if(elCnt)elCnt.textContent=lans.length;
   const elViagens=document.getElementById('transprels-viagens');if(elViagens)elViagens.textContent=totViagens;
   const elEq=document.getElementById('transprels-eq-cnt');if(elEq)elEq.textContent=eqUnicos;
-  const{porMaterial,porAtv,porEq,porDia}=_transpSimplesResumos(lans);
-  const elMat=document.getElementById('transprels-por-material');if(elMat)elMat.innerHTML=_transpSimplesTabelaHTML(porMaterial);
-  const elAtv=document.getElementById('transprels-por-atv');if(elAtv)elAtv.innerHTML=_transpSimplesTabelaHTML(porAtv);
-  const elEqTab=document.getElementById('transprels-por-eq');if(elEqTab)elEqTab.innerHTML=_transpSimplesTabelaHTML(porEq);
-  const elDia=document.getElementById('transprels-por-dia');if(elDia)elDia.innerHTML=_transpSimplesTabelaDiaHTML(porDia);
+  const{porMaterial,porAtv,porEq,porDia,porMaterialM3,porAtvM3,porEqM3,porDiaM3,totalM3,temM3}=_transpSimplesResumos(lans);
+  const elM3=document.getElementById('transprels-m3');if(elM3)elM3.textContent=temM3?`${fmtM3Transp(totalM3)} m³`:'—';
+  const elMat=document.getElementById('transprels-por-material');if(elMat)elMat.innerHTML=_transpSimplesTabelaHTML(porMaterial,porMaterialM3,temM3);
+  const elAtv=document.getElementById('transprels-por-atv');if(elAtv)elAtv.innerHTML=_transpSimplesTabelaHTML(porAtv,porAtvM3,temM3);
+  const elEqTab=document.getElementById('transprels-por-eq');if(elEqTab)elEqTab.innerHTML=_transpSimplesTabelaHTML(porEq,porEqM3,temM3);
+  const elDia=document.getElementById('transprels-por-dia');if(elDia)elDia.innerHTML=_transpSimplesTabelaDiaHTML(porDia,porDiaM3,temM3);
 }
 
 function printRelatorioTranspSimples(){
@@ -6929,7 +6963,7 @@ function printRelatorioTranspSimples(){
   const atvFil=document.getElementById('transprels-atv')?.value||'';
   const matFil=document.getElementById('transprels-material')?.value||'';
   const totViagens=lans.reduce((s,t)=>s+t.qtd,0);
-  const{porMaterial,porAtv,porEq,porDia}=_transpSimplesResumos(lans);
+  const{porMaterial,porAtv,porEq,porDia,porMaterialM3,porAtvM3,porEqM3,porDiaM3,totalM3,temM3}=_transpSimplesResumos(lans);
 
   const showMaterial=document.getElementById('transprels-show-material')?.checked??true;
   const showAtividade=document.getElementById('transprels-show-atividade')?.checked??true;
@@ -6948,31 +6982,38 @@ function printRelatorioTranspSimples(){
   const matNomeFil=matFil||'Todos';
   const now=new Date().toLocaleString('pt-BR');
 
-  const tblResumo=(obj)=>{
+  const tblResumo=(obj,volumes)=>{
     const keys=Object.keys(obj).sort((a,b)=>obj[b]-obj[a]);
     const total=keys.reduce((s,k)=>s+obj[k],0);
-    const linhas=keys.map((k,i)=>`<tr class="${i%2===0?'ev':''}"><td>${esc(k)}</td><td class="num">${obj[k]}</td></tr>`).join('');
-    return`<table><tbody>${linhas}</tbody>
-    <tfoot><tr class="tf"><td>TOTAL — ${total} viagem(ns)</td><td class="num">${total}</td></tr></tfoot></table>`;
+    const totalM3Grupo=keys.reduce((s,k)=>s+(Number(volumes[k])||0),0);
+    const linhas=keys.map((k,i)=>`<tr class="${i%2===0?'ev':''}"><td>${esc(k)}</td><td class="num">${obj[k]}</td>${temM3?`<td class="num">${Object.prototype.hasOwnProperty.call(volumes,k)?fmtM3Transp(volumes[k])+' m³':'—'}</td>`:''}</tr>`).join('');
+    return`<table><thead><tr><th>Descrição</th><th>Viagens</th>${temM3?'<th>M³ total</th>':''}</tr></thead><tbody>${linhas}</tbody>
+    <tfoot><tr class="tf"><td>TOTAL — ${total} viagem(ns)</td><td class="num">${total}</td>${temM3?`<td class="num">${fmtM3Transp(totalM3Grupo)} m³</td>`:''}</tr></tfoot></table>`;
   };
-  const tblResumoDia=(obj)=>{
+  const tblResumoDia=(obj,volumes)=>{
     const keys=Object.keys(obj).sort((a,b)=>a.localeCompare(b));
     const total=keys.reduce((s,k)=>s+obj[k],0);
-    const linhas=keys.map((k,i)=>`<tr class="${i%2===0?'ev':''}"><td>${fmtDate(k)}</td><td class="num">${obj[k]}</td></tr>`).join('');
-    return`<table><tbody>${linhas}</tbody>
-    <tfoot><tr class="tf"><td>TOTAL — ${total} viagem(ns)</td><td class="num">${total}</td></tr></tfoot></table>`;
+    const totalM3Grupo=keys.reduce((s,k)=>s+(Number(volumes[k])||0),0);
+    const linhas=keys.map((k,i)=>`<tr class="${i%2===0?'ev':''}"><td>${fmtDate(k)}</td><td class="num">${obj[k]}</td>${temM3?`<td class="num">${Object.prototype.hasOwnProperty.call(volumes,k)?fmtM3Transp(volumes[k])+' m³':'—'}</td>`:''}</tr>`).join('');
+    return`<table><thead><tr><th>Data</th><th>Viagens</th>${temM3?'<th>M³ total</th>':''}</tr></thead><tbody>${linhas}</tbody>
+    <tfoot><tr class="tf"><td>TOTAL — ${total} viagem(ns)</td><td class="num">${total}</td>${temM3?`<td class="num">${fmtM3Transp(totalM3Grupo)} m³</td>`:''}</tr></tfoot></table>`;
   };
 
-  const linhasDetalhe=lans.map((t,i)=>`<tr class="${i%2===0?'ev':''}">
-    <td>${fmtDate(t.dt)}</td><td>${esc(t.eqMod)}</td><td>${esc(t.material)}</td><td>${esc(t.atvNome||'—')}</td><td class="num">${t.qtd}</td>
-  </tr>`).join('');
+  const linhasDetalhe=lans.map((t,i)=>{
+    const informouM3=_transpSimplesM3Informado(t);
+    const volumeM3=informouM3?Number(t.m3PorViagem)*Number(t.qtd||0):0;
+    return`<tr class="${i%2===0?'ev':''}">
+      <td>${fmtDate(t.dt)}</td><td>${esc(t.eqMod)}</td><td>${esc(t.material)}</td><td>${esc(t.atvNome||'—')}</td><td class="num">${t.qtd}</td>
+      ${temM3?`<td class="num">${informouM3?fmtM3Transp(t.m3PorViagem)+' m³':'—'}</td><td class="num">${informouM3?fmtM3Transp(volumeM3)+' m³':'—'}</td>`:''}
+    </tr>`;
+  }).join('');
 
-  const secMaterial=showMaterial?`<div class="stitle">📦 Resumo por Material</div>${tblResumo(porMaterial)}`:'';
-  const secAtividade=showAtividade?`<div class="stitle">🚛 Resumo por Atividade</div>${tblResumo(porAtv)}`:'';
-  const secCaminhao=showCaminhao?`<div class="stitle">🚚 Resumo por Caminhão</div>${tblResumo(porEq)}`:'';
-  const secDia=showDia?`<div class="stitle">🗓 Resumo por Dia</div>${tblResumoDia(porDia)}`:'';
+  const secMaterial=showMaterial?`<div class="stitle">📦 Resumo por Material</div>${tblResumo(porMaterial,porMaterialM3)}`:'';
+  const secAtividade=showAtividade?`<div class="stitle">🚛 Resumo por Atividade</div>${tblResumo(porAtv,porAtvM3)}`:'';
+  const secCaminhao=showCaminhao?`<div class="stitle">🚚 Resumo por Caminhão</div>${tblResumo(porEq,porEqM3)}`:'';
+  const secDia=showDia?`<div class="stitle">🗓 Resumo por Dia</div>${tblResumoDia(porDia,porDiaM3)}`:'';
   const secDetalhe=showDetalhe?`<div class="stitle">📋 Detalhe dos Lançamentos</div>
-<table><thead><tr><th>Data</th><th>Caminhão</th><th>Material</th><th>Atividade</th><th>Viagens</th></tr></thead>
+<table><thead><tr><th>Data</th><th>Caminhão</th><th>Material</th><th>Atividade</th><th>Viagens</th>${temM3?'<th>M³/viagem</th><th>Volume total</th>':''}</tr></thead>
 <tbody>${linhasDetalhe}</tbody></table>`:'';
 
   const logoEl=document.querySelector('#app-header img');
@@ -7026,6 +7067,7 @@ td.num{text-align:right;font-weight:700;font-family:'Arial Narrow',Arial,sans-se
 <div class="stitle">Resumo Geral</div>
 <div class="tgrid">
   <div class="tc"><label>🎫 Total de Viagens</label><span>${totViagens}</span></div>
+  ${temM3?`<div class="tc"><label>📦 Volume total</label><span class="g">${fmtM3Transp(totalM3)} m³</span></div>`:''}
 </div>
 ${secMaterial}
 ${secAtividade}
