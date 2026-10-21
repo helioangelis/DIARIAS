@@ -2,6 +2,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.html'), 'utf8').replace(/\r\n/g, '\n');
+const lancamentoInicio = source.indexOf('<div id="tab-transpLancamento"');
+const lancamentoFim = source.indexOf('<!-- MODO SIMPLES:', lancamentoInicio);
+const cabecalhoLancamento = lancamentoInicio >= 0 && lancamentoFim > lancamentoInicio ? source.slice(lancamentoInicio, lancamentoFim) : '';
 
 const start = source.indexOf('function _transpSimplesM3Informado(');
 const end = source.indexOf('function renderTranspSimplesRel(', start);
@@ -59,6 +62,8 @@ const checks = [
   ['impressão agrega m³ por material, atividade, caminhão e dia', source.includes('tblResumo(porMaterial,porMaterialM3)') && source.includes('tblResumo(porAtv,porAtvM3)') && source.includes('tblResumo(porEq,porEqM3)') && source.includes('tblResumoDia(porDia,porDiaM3)')],
   ['HTML impresso mostra totais calculados e detalhe por viagem', relatorioImpresso.includes('25,50 m³') && relatorioImpresso.includes('16,50 m³') && relatorioImpresso.includes('5,50 m³')],
   ['HTML impresso mantém traços para registros legados sem volume', relatorioImpresso.includes('<td class="num">—</td><td class="num">—</td>')],
+  ['modo Simples abre visível e selecionado por padrão', cabecalhoLancamento.includes('class="seg-btn active" data-v="simples"') && source.includes('<div id="transp-modo-simples">') && source.includes('<div id="transp-modo-avancado" style="display:none">') && !cabecalhoLancamento.includes('class="seg-btn active" data-v="avancado"')],
+  ['modo Avançado continua acessível pelo seletor', cabecalhoLancamento.includes("onclick=\"transpSetModoLan('avancado')\"")],
 ];
 
 for (const [name, ok] of checks) {
