@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'src', 'app.html'), 'utf8').replace(/\r\n/g, '\n');
 const bundle = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
@@ -8,9 +9,13 @@ const preload = fs.readFileSync(path.join(root, 'electron', 'preload.js'), 'utf8
 const workflowApk = fs.readFileSync(path.join(root, '.github', 'workflows', 'build-apk.yml'), 'utf8');
 const workflowDesktop = fs.readFileSync(path.join(root, '.github', 'workflows', 'build-desktop.yml'), 'utf8');
 const firebaseConfig = fs.readFileSync(path.join(root, 'firebase.json'), 'utf8');
+const deployScript = fs.readFileSync(path.join(root, 'scripts', 'deploy-firebase-manifest.js'), 'utf8');
 const checks = [
   ['botão Atualizar presente', source.includes('onclick="verificarAtualizacao()"')],
   ['consulta o manifesto público Firebase', source.includes('ctm-gestao.web.app/updates/manifest.json')],
+  ['consulta GitHub Releases como fallback público', source.includes('api.github.com/repos/helioangelis/CTM-Manus-Releases/releases?per_page=100') && source.includes('_releaseAssetFromGithub')],
+  ['consulta Firebase e GitHub em paralelo com timeout', source.includes('Promise.allSettled') && source.includes("setTimeout(function(){controller.abort();},7000)")],
+  ['deploy REST clona o live e altera somente manifest.json', deployScript.includes('/channels/live') && deployScript.includes('/versions:clone') && deployScript.includes("'/updates/manifest.json'") && deployScript.includes('finalize: false')],
   ['compara versão e build', source.includes('_atualizacaoDisponivel') && source.includes('CTM_APP_BUILD')],
   ['seleciona APK para download', source.includes('manifest.apk') && source.includes('asset.url')],
   ['consulta manifesto com CORS e cache busting', source.includes("mode:'cors'") && source.includes("?t=${Date.now()}")],
@@ -22,15 +27,32 @@ const checks = [
   ['workflow desktop injeta build', workflowDesktop.includes('CTM_APP_BUILD: ${{ github.run_number }}')],
   ['workflow APK publica Release externa', workflowApk.includes('CTM-Manus-Releases') && workflowApk.includes('RELEASES_REPO_TOKEN') && !workflowApk.includes('cp android/app/build/outputs/apk/release/app-release.apk www/updates')],
   ['workflow Desktop publica Release externa', workflowDesktop.includes('CTM-Manus-Releases') && workflowDesktop.includes('RELEASES_REPO_TOKEN') && !workflowDesktop.includes('cp dist-electron/*.exe www/updates')],
-  ['manifesto Firebase não recebe executáveis', workflowApk.includes('Publicar somente o manifesto') && workflowDesktop.includes('Publicar somente o manifesto')],
+  ['manifesto Firebase não recebe executáveis', workflowApk.includes('deploy-firebase-manifest.js') && workflowDesktop.includes('Publicar somente o manifesto')],
   ['APK preserva o manifesto existente', workflowApk.includes('curl -fsSL https://ctm-gestao.web.app/updates/manifest.json')],
-  ['Release ocorre antes do manifesto APK', workflowApk.indexOf('Publicar APK no repositório') < workflowApk.indexOf('Publicar somente o manifesto')],
+  ['Release ocorre antes do manifesto APK', workflowApk.indexOf('Publicar APK no repositório') < workflowApk.indexOf('Publicar manifesto Firebase via REST')],
   ['Release ocorre antes do manifesto Desktop', workflowDesktop.indexOf('Publicar Desktop no repositório') < workflowDesktop.indexOf('Publicar somente o manifesto')],
   ['asset APK tem nome estável', workflowApk.includes('release-assets/ctm-manus.apk') && workflowApk.includes('ctm-manus.apk')],
   ['asset Desktop tem nome estável', workflowDesktop.includes('release-assets/ctm-manus-desktop.exe') && workflowDesktop.includes('ctm-manus-desktop.exe')],
   ['bundle recebeu versão real', !bundle.includes('__CTM_APP_VERSION__') && !bundle.includes('__CTM_APP_BUILD__')],
   ['Hosting libera CORS do manifesto', firebaseConfig.includes('Access-Control-Allow-Origin') && firebaseConfig.includes('application/json; charset=utf-8')],
 ];
+
+const selectorStart = source.indexOf('function _releaseAssetFromGithub(');
+const selectorEnd = source.indexOf('\nasync function _buscarJSON', selectorStart);
+if (selectorStart < 0 || selectorEnd < 0) throw new Error('FAIL seletor testável de releases APK');
+const selectorContext = { CTM_APP_VERSION: '1.1.0' };
+vm.runInNewContext(`${source.slice(selectorStart, selectorEnd)}\nthis.selectRelease = _releaseAssetFromGithub;`, selectorContext);
+const selectedRelease = selectorContext.selectRelease([
+  { tag_name: 'build-49', name: 'CTM Manus v1.0.0 — build 49', assets: [{ name: 'ctm-manus.apk', browser_download_url: 'https://github.com/helioangelis/CTM-Manus-Releases/releases/download/build-49/ctm-manus.apk' }] },
+  { tag_name: 'build-52', name: 'CTM Manus v1.2.0 — build 52', assets: [{ name: 'ctm-manus.apk', browser_download_url: 'https://github.com/helioangelis/CTM-Manus-Releases/releases/download/build-52/ctm-manus.apk' }] },
+  { tag_name: 'desktop-build-90', name: 'CTM Manus Desktop', assets: [{ name: 'ctm-manus-desktop.exe', browser_download_url: 'https://github.com/helioangelis/CTM-Manus-Releases/releases/download/desktop-build-90/ctm-manus-desktop.exe' }] },
+  { tag_name: 'build-99', draft: true, assets: [{ name: 'ctm-manus.apk', browser_download_url: 'https://example.invalid/draft.apk' }] },
+], 'apk');
+if (selectedRelease.build !== 52 || selectedRelease.version !== '1.2.0' || !selectedRelease.url.endsWith('/build-52/ctm-manus.apk')) {
+  throw new Error('FAIL seleciona a Release APK publicada mais recente');
+}
+console.log('PASS seletor escolhe a Release APK mais recente e ignora Desktop/drafts');
+
 for (const [name, ok] of checks) {
   if (!ok) throw new Error(`FAIL ${name}`);
   console.log(`PASS ${name}`);

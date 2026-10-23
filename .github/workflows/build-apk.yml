@@ -109,10 +109,7 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: "CTM Manus v${{ steps.app_version.outputs.version }} — build ${{ github.run_number }}"
           files: release-assets/ctm-manus.apk
-      - name: Publicar somente o manifesto no Firebase Hosting Spark
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: '${{ secrets.GITHUB_TOKEN }}'
-          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO }}'
-          projectId: ctm-gestao
-          channelId: live
+      - name: Publicar manifesto Firebase via REST sem substituir o site
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO }}
+        run: node scripts/deploy-firebase-manifest.js www/updates/manifest.json ctm-gestao
