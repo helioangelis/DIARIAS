@@ -5,7 +5,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.html'), 'u
 const checks = [
   ['Firebase continua configurado', source.includes('projectId: "ctm-gestao"')],
   ['espera pela sincronização online antes da inicialização', source.includes('await Promise.race([fsOnlineReady')],
-  ['Firebase resolve a inicialização após o pull', source.includes('fsPullAll().finally(function(){if(fsOnlineReadyResolve)fsOnlineReadyResolve();})')],
+  ['Firebase hidrata, inicia listener e envia fila pendente', source.includes("fsPullAll().then(function(){fsHydrated=true;fsStartLiveSync();return fsFlushAll();}).then(function(){if(typeof updateDBStatus==='function')updateDBStatus();}).finally(function(){if(fsOnlineReadyResolve)fsOnlineReadyResolve();})") && source.includes('fsCollection().onSnapshot(function(snapshot)') && source.includes('FS_OUTBOX_KEY')],
   ['backup local nativo implementado', source.includes('async function salvarBackupNativo(') && source.includes("path:'CTM_Manus/backup_local.json'")],
   ['backup local agendado após salvamentos', source.includes('function agendarBackupLocal()') && !source.includes('autoSyncGitHub')],
   ['fechamento grava backup local', source.includes('async function fecharApp(){') && source.includes('salvarBackupNativo(montarBackupJSON())')],

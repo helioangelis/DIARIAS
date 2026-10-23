@@ -2223,7 +2223,14 @@ async function verificarAtualizacao(){
 let fsOnlineReadyResolve;
 const fsOnlineReady=new Promise(resolve=>{fsOnlineReadyResolve=resolve;});
 const FS_KEYS=['ctm_eqs','ctm_lans','ctm_func','ctm_diarias','ctm_restaurante','ctm_restaurantes','ctm_reflans','ctm_rdoatv','ctm_rdolans','ctm_obras','ctm_origens','ctm_transplane','ctm_transpsimples','ctm_manuts','ctm_movobra','ctm_abasts','ctm_matmov'];
-let fsDb=null, fsReady=false;
+const FS_OUTBOX_KEY='ctm_fs_outbox_v1';
+let fsDb=null, fsReady=false, fsHydrated=false, fsLiveUnsubscribe=null,fsAuthRetryTimer=null,fsAuthRetryDelay=1000,fsAuthInFlight=false;
+const fsLocalShadow=Object.create(null),fsSyncInFlight=Object.create(null),fsRetryTimers=Object.create(null),fsRetryDelay=Object.create(null);
+let fsRefreshQueued=false,fsFullRefreshQueued=false,fsRefreshListenerAdded=false;
+FS_KEYS.forEach(function(key){
+  try{const raw=localStorage.getItem(key);if(raw!==null)fsLocalShadow[key]=JSON.parse(raw);}
+  catch(e){console.warn('Cache local inválido ('+key+'):',e);}
+});
 try{
   firebase.initializeApp({
   apiKey: "AIzaSyCqvAExQYfvpI9sYc7lUDY8XskT9U9Fvag",
@@ -2238,59 +2245,268 @@ try{
 }catch(e){console.warn('Firebase init falhou',e);}
 
 function fsCollection(){return fsDb.collection('ctm_data');}
+function fsClone(value){if(value===undefined)return undefined;try{return JSON.parse(JSON.stringify(value));}catch(e){return value;}}
+function fsSame(a,b){try{return JSON.stringify(a)===JSON.stringify(b);}catch(e){return a===b;}}
+function fsLocalValue(key){try{const raw=localStorage.getItem(key);return raw===null?undefined:JSON.parse(raw);}catch(e){return undefined;}}
+function fsDefaultValue(value){return Array.isArray(value)?[]:null;}
+function fsOutboxRead(){try{const value=JSON.parse(localStorage.getItem(FS_OUTBOX_KEY)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}catch(e){return{};}}
+function fsOutboxWrite(value){try{localStorage.setItem(FS_OUTBOX_KEY,JSON.stringify(value));return true;}catch(e){console.warn('Não foi possível guardar a fila de sincronização:',e);return false;}}
+function fsRecordId(value){return value&&value.id!==undefined&&value.id!==null?String(value.id):null;}
+function fsDelta(base,next){
+  if(fsSame(base,next))return null;
+  if(Array.isArray(base)&&Array.isArray(next)&&base.every(function(v){return fsRecordId(v)!==null;})&&next.every(function(v){return fsRecordId(v)!==null;})){
+    const before=new Map(base.map(function(v){return[fsRecordId(v),v];}));
+    const after=new Map(next.map(function(v){return[fsRecordId(v),v];}));
+    const upserts=[];after.forEach(function(value,id){if(!before.has(id)||!fsSame(before.get(id),value))upserts.push(fsClone(value));});
+    const deletes=[];before.forEach(function(value,id){if(!after.has(id))deletes.push(id);});
+    if(!upserts.length&&!deletes.length)return null;
+    return{type:'array',upserts:upserts,deletes:deletes};
+  }
+  return{type:'replace',value:fsClone(next)};
+}
+function fsApplyDelta(base,delta){
+  if(!delta)return fsClone(base);
+  if(delta.type==='replace')return fsClone(delta.value);
+  let result=Array.isArray(base)?fsClone(base):[];
+  const removed=new Set(delta.deletes||[]);
+  if(removed.size)result=result.filter(function(item){return!removed.has(fsRecordId(item));});
+  (delta.upserts||[]).forEach(function(item){
+    const id=fsRecordId(item);if(id===null)return;
+    const index=result.findIndex(function(existing){return fsRecordId(existing)===id;});
+    if(index<0)result.push(fsClone(item));else result[index]=fsClone(item);
+  });
+  return result;
+}
+function fsQueueDelta(key,delta,now){
+  if(!delta)return false;
+  const outbox=fsOutboxRead(),existing=outbox[key];
+  if(existing){
+    if(existing.type==='replace')existing.value=fsApplyDelta(existing.value,delta);
+    else if(delta.type==='replace')outbox[key]=delta;
+    else{
+      const upserts=new Map((existing.upserts||[]).map(function(v){return[fsRecordId(v),v];}));
+      const deletes=new Set(existing.deletes||[]);
+      (delta.deletes||[]).forEach(function(id){upserts.delete(id);deletes.add(id);});
+      (delta.upserts||[]).forEach(function(value){const id=fsRecordId(value);if(id!==null){deletes.delete(id);upserts.set(id,fsClone(value));}});
+      existing.upserts=Array.from(upserts.values());existing.deletes=Array.from(deletes);
+    }
+    if(outbox[key]){outbox[key].seq=(existing.seq||0)+1;outbox[key].updatedAt=now;}
+  }else outbox[key]=Object.assign({seq:1,updatedAt:now},delta);
+  return fsOutboxWrite(outbox);
+}
+function fsScheduleDomRefresh(){
+  if(fsRefreshListenerAdded)return;
+  fsRefreshListenerAdded=true;
+  document.addEventListener('DOMContentLoaded',function(){
+    fsRefreshListenerAdded=false;
+    if(fsFullRefreshQueued){fsFullRefreshQueued=false;fsRefreshQueued=false;try{atualizarTudoPosRestauracao();}catch(e){console.warn('Atualização de telas após Firebase falhou:',e);}return;}
+    if(fsRefreshQueued){fsRefreshQueued=false;['ctm_eqs','ctm_func','ctm_rdoatv','ctm_obras','ctm_origens','ctm_restaurante','ctm_restaurantes'].forEach(fsRefreshLocalDependents);}
+  },{once:true});
+}
+function fsRefreshLocalDependents(key){
+  const refresh={
+    ctm_eqs:['fillLanSel','fillDiaMaqSel','transpPopularSelects','transpSimplesPopularSelects','fillManutSel','fillMovSel','fillAbastSel'],
+    ctm_func:['fillDiaSel','fillFilFunc'],
+    ctm_rdoatv:['fillRdoSels','fillRdoRelSel','transpPopularSelects','transpSimplesPopularSelects'],
+    ctm_obras:['popularSelectsObra'],
+    ctm_origens:['transpPopularSelects'],
+    ctm_restaurante:['preencherSelectRestaurantes'],
+    ctm_restaurantes:['preencherSelectRestaurantes']
+  }[key]||[];
+  if(typeof document==='undefined')return;
+  if(document.readyState==='loading'){
+    fsRefreshQueued=true;
+    fsScheduleDomRefresh();
+    return;
+  }
+  refresh.forEach(function(name){try{if(typeof window[name]==='function')window[name]();}catch(e){console.warn('Atualização de select '+name+' falhou:',e);}});
+}
+function fsRefreshAfterRemote(){
+  if(typeof document==='undefined')return;
+  if(document.readyState==='loading'){
+    fsRefreshQueued=true;fsFullRefreshQueued=true;fsScheduleDomRefresh();
+    return;
+  }
+  fsRefreshQueued=false;fsFullRefreshQueued=false;
+  try{if(typeof atualizarTudoPosRestauracao==='function')atualizarTudoPosRestauracao();else updateDBStatus();}
+  catch(e){console.warn('Atualização de telas após Firebase falhou:',e);}
+}
+function fsUpdatedAtMillis(value){if(value&&typeof value.toMillis==='function')return value.toMillis();if(value instanceof Date)return value.getTime();const n=Number(value||0);return Number.isFinite(n)?n:0;}
+function fsApplyCloudValue(key,remoteValue,remoteTs){
+  const outbox=fsOutboxRead(),pending=outbox[key],localValue=fsLocalValue(key),localTs=parseInt(localStorage.getItem(key+'_ts')||'0',10)||0;
+  if(pending){
+    const merged=fsApplyDelta(remoteValue,pending);
+    if(!fsSame(localValue,merged)){localStorage.setItem(key,JSON.stringify(merged));fsRefreshLocalDependents(key);}
+    localStorage.setItem(key+'_ts',String(Math.max(localTs,remoteTs||0)));
+    fsLocalShadow[key]=fsClone(merged);
+    return{changed:!fsSame(localValue,merged),flush:true};
+  }
+  if(localValue===undefined||remoteTs>=localTs){
+    const changed=!fsSame(localValue,remoteValue);
+    if(changed){localStorage.setItem(key,JSON.stringify(remoteValue));fsRefreshLocalDependents(key);}
+    localStorage.setItem(key+'_ts',String(remoteTs||Date.now()));
+    fsLocalShadow[key]=fsClone(remoteValue);
+    return{changed:changed,flush:false};
+  }
+  fsLocalShadow[key]=fsClone(remoteValue);
+  fsPush(key,localValue);
+  return{changed:false,flush:true};
+}
 function fsPush(key,value){
-  if(!fsReady||!fsDb)return;
-  const now=Date.now();
+  if(!FS_KEYS.includes(key))return Promise.resolve(false);
+  const now=Math.max(Date.now(),(parseInt(localStorage.getItem(key+'_ts')||'0',10)||0)+1);
+  const before=Object.prototype.hasOwnProperty.call(fsLocalShadow,key)?fsLocalShadow[key]:fsDefaultValue(value);
+  const delta=fsDelta(before,value);
   try{localStorage.setItem(key+'_ts',String(now));}catch(e){}
-  fsCollection().doc(key).set({value:value,updatedAt:now}).catch(function(e){console.warn('Firestore push falhou ('+key+'):',e.code||e);});
+  if(delta&&!fsQueueDelta(key,delta,now)){
+    console.warn('Alteração local não entrou na fila Firebase ('+key+').');
+    if(typeof toast==='function')toast('Dados salvos neste aparelho; não foi possível guardar a fila de sincronização. Libere espaço e tente novamente.','err');
+    return Promise.resolve(false);
+  }
+  fsLocalShadow[key]=fsClone(value);
+  fsRefreshLocalDependents(key);
+  return fsReady&&fsHydrated?fsFlushKey(key):Promise.resolve(true);
 }
 function fsPushTudo(){
   FS_KEYS.forEach(function(key){
-    const raw=localStorage.getItem(key);
-    if(raw!==null){try{fsPush(key,JSON.parse(raw));}catch(e){}}
+    const value=fsLocalValue(key);
+    if(value!==undefined){fsLocalShadow[key]=fsDefaultValue(value);fsPush(key,value);}
   });
 }
+function fsImportBatch(entries){
+  const previous=Object.create(null),serialized=[];
+  entries.forEach(function(entry){
+    const key=entry[0],value=entry[1];
+    if(!FS_KEYS.includes(key))throw new Error('Chave de backup não reconhecida: '+key);
+    previous[key]=localStorage.getItem(key);
+    serialized.push([key,JSON.stringify(value)]);
+  });
+  try{serialized.forEach(function(entry){localStorage.setItem(entry[0],entry[1]);});}
+  catch(error){serialized.forEach(function(entry){try{if(previous[entry[0]]===null)localStorage.removeItem(entry[0]);else localStorage.setItem(entry[0],previous[entry[0]]);}catch(rollbackError){}});throw error;}
+  const writes=entries.map(function(entry){return fsPush(entry[0],entry[1]);});
+  return Promise.all(writes).then(function(results){
+    updateDBStatus();fsRefreshAfterRemote();
+    if(typeof agendarBackupLocal==='function')agendarBackupLocal();
+    const outbox=fsOutboxRead();
+    return results.every(Boolean)&&fsReady&&fsHydrated&&entries.every(function(entry){return!outbox[entry[0]];});
+  });
+}
+function fsScheduleRetry(key){
+  if(fsRetryTimers[key])return;
+  const delay=fsRetryDelay[key]||1000;
+  fsRetryDelay[key]=Math.min(delay*2,60000);
+  fsRetryTimers[key]=setTimeout(function(){delete fsRetryTimers[key];fsFlushKey(key);},delay);
+}
+function fsFlushKey(key){
+  if(!fsDb||!fsReady||!fsHydrated)return Promise.resolve(false);
+  if(fsSyncInFlight[key])return fsSyncInFlight[key];
+  const pending=fsOutboxRead()[key];if(!pending)return Promise.resolve(true);
+  const ref=fsCollection().doc(key),writeAt=Date.now();
+  const task=fsDb.runTransaction(function(transaction){
+    return transaction.get(ref).then(function(doc){
+      const remote=doc.exists&&doc.data()&&Object.prototype.hasOwnProperty.call(doc.data(),'value')?doc.data().value:fsDefaultValue(pending.type==='array'?[]:pending.value);
+      const merged=fsApplyDelta(remote,pending);
+      const remoteTs=doc.exists&&doc.data()?fsUpdatedAtMillis(doc.data().updatedAt):0;
+      const updatedAt=Math.max(writeAt,remoteTs+1);
+      transaction.set(ref,{value:merged,updatedAt:updatedAt});
+      return{value:merged,updatedAt:updatedAt};
+    });
+  }).then(function(result){
+    const outbox=fsOutboxRead(),latest=outbox[key],before=fsLocalValue(key);
+    let localValue=result.value;
+    if(latest&&latest.seq!==pending.seq){
+      const nextDelta=fsDelta(result.value,before);
+      if(nextDelta){outbox[key]=Object.assign({seq:latest.seq,updatedAt:latest.updatedAt},nextDelta);localValue=fsApplyDelta(result.value,nextDelta);}
+      else delete outbox[key];
+    }else delete outbox[key];
+    fsOutboxWrite(outbox);
+    localStorage.setItem(key,JSON.stringify(localValue));
+    const localTs=Math.max(result.updatedAt,(parseInt(localStorage.getItem(key+'_ts')||'0',10)||0)+1);
+    localStorage.setItem(key+'_ts',String(localTs));
+    fsLocalShadow[key]=fsClone(localValue);
+    if(!fsSame(before,localValue))fsRefreshAfterRemote();
+    if(typeof updateDBStatus==='function')updateDBStatus();
+    return true;
+  }).catch(function(e){
+    console.warn('Firestore sync pendente ('+key+'):',e.code||e);
+    if(typeof updateDBStatus==='function')updateDBStatus();
+    return false;
+  });
+  fsSyncInFlight[key]=task;
+  task.then(function(ok){
+    if(fsSyncInFlight[key]===task)delete fsSyncInFlight[key];
+    if(ok){if(fsRetryTimers[key]){clearTimeout(fsRetryTimers[key]);delete fsRetryTimers[key];}delete fsRetryDelay[key];if(fsReady&&fsHydrated&&fsOutboxRead()[key])setTimeout(function(){fsFlushKey(key);},0);}
+    else if(fsReady&&fsHydrated&&fsOutboxRead()[key])fsScheduleRetry(key);
+  },function(){if(fsSyncInFlight[key]===task)delete fsSyncInFlight[key];});
+  return task;
+}
+function fsFlushAll(){return Promise.all(FS_KEYS.map(function(key){return fsFlushKey(key);}));}
 function fsPullAll(){
   if(!fsDb){if(fsOnlineReadyResolve)fsOnlineReadyResolve();return Promise.resolve();}
   return fsCollection().get().then(function(snap){
-    if(snap.empty){
-      fsPushTudo();
-      localStorage.setItem('ctm_fs_bootstrap_done','1');
-    }else{
-      let mudou=false;
-      snap.forEach(function(doc){
-        const data=doc.data();
-        if(data&&('value' in data)){
-          const cloudTs=data.updatedAt||0;
-          const localTs=parseInt(localStorage.getItem(doc.id+'_ts')||'0',10);
-          if(cloudTs>=localTs){
-            localStorage.setItem(doc.id,JSON.stringify(data.value));
-            localStorage.setItem(doc.id+'_ts',String(cloudTs));
-            mudou=true;
-          }
-        }
-      });
-      if(!localStorage.getItem('ctm_fs_bootstrap_done')){
-        localStorage.setItem('ctm_fs_bootstrap_done','1');
-        if(mudou){
-          toast('☁️ Dados baixados da nuvem! Atualizando...','ok');
-          setTimeout(function(){location.reload();},1200);
-          return;
-        }
-      }
-    }
+    const encontrados=new Set(),mudaram=[];
+    snap.forEach(function(doc){
+      if(!FS_KEYS.includes(doc.id))return;
+      const data=doc.data();if(!data||!Object.prototype.hasOwnProperty.call(data,'value'))return;
+      encontrados.add(doc.id);
+      const result=fsApplyCloudValue(doc.id,data.value,fsUpdatedAtMillis(data.updatedAt));
+      if(result.changed)mudaram.push(doc.id);
+    });
+    FS_KEYS.forEach(function(key){
+      if(encontrados.has(key))return;
+      const local=fsLocalValue(key);
+      if(local!==undefined){fsLocalShadow[key]=fsDefaultValue(local);fsPush(key,local);}
+    });
+    localStorage.setItem('ctm_fs_bootstrap_done','1');
+    if(mudaram.length)fsRefreshAfterRemote();
     if(typeof updateDBStatus==='function')updateDBStatus();
   }).catch(function(e){console.warn('Firestore pull falhou (offline?)',e.code||e);});
+}
+function fsStartLiveSync(){
+  if(!fsDb||fsLiveUnsubscribe)return;
+  fsLiveUnsubscribe=fsCollection().onSnapshot(function(snapshot){
+    const mudaram=[];
+    snapshot.docChanges().forEach(function(change){
+      const doc=change.doc,key=doc.id;if(!FS_KEYS.includes(key))return;
+      const data=doc.data();if(!data||!Object.prototype.hasOwnProperty.call(data,'value'))return;
+      const result=fsApplyCloudValue(key,data.value,fsUpdatedAtMillis(data.updatedAt));
+      if(result.changed)mudaram.push(key);
+      if(result.flush)fsFlushKey(key);
+    });
+    if(mudaram.length)fsRefreshAfterRemote();
+    if(typeof updateDBStatus==='function')updateDBStatus();
+  },function(e){console.warn('Listener Firebase falhou:',e.code||e);});
+}
+function fsSignInAnonymously(){
+  if(!fsDb||fsAuthInFlight||firebase.auth().currentUser)return;
+  fsAuthInFlight=true;
+  firebase.auth().signInAnonymously().then(function(){fsAuthRetryDelay=1000;}).catch(function(e){
+    console.warn('Login anonimo falhou',e.code||e);
+    if(fsOnlineReadyResolve)fsOnlineReadyResolve();
+    if(!fsAuthRetryTimer){
+      const wait=fsAuthRetryDelay;fsAuthRetryDelay=Math.min(fsAuthRetryDelay*2,60000);
+      fsAuthRetryTimer=setTimeout(function(){fsAuthRetryTimer=null;fsSignInAnonymously();},wait);
+    }
+  }).finally(function(){fsAuthInFlight=false;});
 }
 if(fsDb){
   firebase.auth().onAuthStateChanged(function(user){
     if(user){
+      if(fsAuthRetryTimer){clearTimeout(fsAuthRetryTimer);fsAuthRetryTimer=null;}
       fsReady=true;
-      fsPullAll().finally(function(){if(fsOnlineReadyResolve)fsOnlineReadyResolve();});
-    }
+      if(typeof updateDBStatus==='function')updateDBStatus();
+      fsPullAll().then(function(){fsHydrated=true;fsStartLiveSync();return fsFlushAll();}).then(function(){if(typeof updateDBStatus==='function')updateDBStatus();}).finally(function(){if(fsOnlineReadyResolve)fsOnlineReadyResolve();});
+    }else{fsReady=false;fsHydrated=false;fsSignInAnonymously();}
   });
-  firebase.auth().signInAnonymously().catch(function(e){console.warn('Login anonimo falhou',e.code||e);if(fsOnlineReadyResolve)fsOnlineReadyResolve();});
+  fsSignInAnonymously();
 }
+if(typeof window!=='undefined')window.addEventListener('online',function(){
+  if(!fsDb)return;
+  if(typeof updateDBStatus==='function')updateDBStatus();
+  if(!firebase.auth().currentUser){fsSignInAnonymously();return;}
+  fsPullAll().then(function(){fsHydrated=true;return fsFlushAll();}).then(function(){fsStartLiveSync();if(typeof updateDBStatus==='function')updateDBStatus();});
+});
+if(typeof window!=='undefined')window.addEventListener('offline',function(){if(typeof updateDBStatus==='function')updateDBStatus();});
 
 /* ══ DB ═══════════════════════════════════════════════════ */
 const DB={
@@ -2369,6 +2585,15 @@ function updateDBStatus(){
   // badge origens no módulo transporte
   const bOrig=document.getElementById('tnb-cnt-orig');
   if(bOrig)bOrig.textContent=nori;
+  const live=document.querySelector('.live'),dot=live&&live.querySelector('.dot');
+  if(live){
+    const pendentes=Object.keys(fsOutboxRead()).length;
+    const online=typeof navigator==='undefined'||navigator.onLine!==false;
+    const estado=!fsDb?'local':!online?'offline':(!fsReady||!fsHydrated?'connecting':(pendentes?'pending':'synced'));
+    const descricao=estado==='synced'?'Sincronizado com Firebase':estado==='pending'?`Sincronização pendente: ${pendentes} módulo(s)`:estado==='offline'?'Offline: alterações serão sincronizadas quando houver conexão':estado==='connecting'?'Conectando e sincronizando com Firebase':'Somente armazenamento local';
+    live.title=descricao;live.setAttribute('aria-label',descricao);
+    if(dot){const cor=estado==='synced'?'#18a66a':(estado==='pending'||estado==='connecting')?'#e6a700':estado==='offline'?'#d35400':'#7b8794';dot.style.background=cor;dot.style.boxShadow=`0 0 0 3px ${cor}22`;}
+  }
 }
 
 /* ══ EXPORT/IMPORT ════════════════════════════════════════ */
@@ -2386,31 +2611,26 @@ function importData(){
   input.onchange=(e)=>{
     const file=e.target.files[0];if(!file)return;
     const reader=new FileReader();
-    reader.onload=(ev)=>{
+    reader.onload=async(ev)=>{
       try{
         const d=JSON.parse(ev.target.result);
-        if(!d.equipamentos||!d.lancamentos){toast('Arquivo inválido!','err');return;}
+        if(!d||!Array.isArray(d.equipamentos)||!Array.isArray(d.lancamentos)){toast('Arquivo inválido!','err');return;}
+        const camposLista=['funcionarios','diarias','restaurantes','refLans','rdoAtv','rdoLans','obras','origens','transpLans','manuts','movObra','transpSimples','abasts','matMov'];
+        if(camposLista.some(function(key){return d[key]!==undefined&&d[key]!==null&&!Array.isArray(d[key]);})){toast('Arquivo inválido: uma ou mais listas têm formato incorreto.','err');return;}
+        if(d.restaurante!==undefined&&d.restaurante!==null&&(typeof d.restaurante!=='object'||Array.isArray(d.restaurante))){toast('Arquivo inválido: cadastro de restaurante com formato incorreto.','err');return;}
         const func=d.funcionarios||[],diarias=d.diarias||[],restaurantes=d.restaurantes||[],refLans=d.refLans||[],rdoAtv=d.rdoAtv||[],rdoLans=d.rdoLans||[],obras=d.obras||[],origens=d.origens||[],transpLans=d.transpLans||[],manuts=d.manuts||[],movObra=d.movObra||[],transpSimples=d.transpSimples||[],abasts=d.abasts||[],matMov=d.matMov||[];
         if(!confirm(`Importar backup?\n• ${d.equipamentos.length} equipamento(s)\n• ${d.lancamentos.length} lançamento(s)\n• ${func.length} funcionário(s)\n• ${diarias.length} diária(s)\n• ${refLans.length} refeição(ões)\n• ${rdoLans.length} viagem(ns)\n• ${obras.length} obra(s)\n• ${transpLans.length} ticket(s) de transporte\n• ${manuts.length} manutenção(ões)\n• ${movObra.length} movimentação(ões) de obra\n• ${transpSimples.length} transporte(s) simples\n• ${abasts.length} abastecimento(s)\n• ${matMov.length} mov. de material na obra\n\nOs dados atuais serão substituídos.`))return;
-        localStorage.setItem('ctm_eqs',JSON.stringify(d.equipamentos));
-        localStorage.setItem('ctm_lans',JSON.stringify(d.lancamentos));
-        localStorage.setItem('ctm_func',JSON.stringify(func));
-        localStorage.setItem('ctm_diarias',JSON.stringify(diarias));
-        localStorage.setItem('ctm_restaurante',JSON.stringify(d.restaurante||null));
-        localStorage.setItem('ctm_restaurantes',JSON.stringify(restaurantes));
-        localStorage.setItem('ctm_reflans',JSON.stringify(refLans));
-        localStorage.setItem('ctm_rdoatv',JSON.stringify(rdoAtv));
-        localStorage.setItem('ctm_rdolans',JSON.stringify(rdoLans));
-        localStorage.setItem('ctm_obras',JSON.stringify(obras));
-        localStorage.setItem('ctm_origens',JSON.stringify(origens));
-        localStorage.setItem('ctm_transplane',JSON.stringify(transpLans));
-        localStorage.setItem('ctm_manuts',JSON.stringify(manuts));
-        localStorage.setItem('ctm_movobra',JSON.stringify(movObra));
-        localStorage.setItem('ctm_transpsimples',JSON.stringify(transpSimples));
-        localStorage.setItem('ctm_abasts',JSON.stringify(abasts));
-        localStorage.setItem('ctm_matmov',JSON.stringify(matMov));
-        atualizarTudoPosRestauracao();
-        toast(`Backup carregado: ${d.equipamentos.length} equip. · ${d.lancamentos.length} lanç. · ${transpLans.length} transp. · ${manuts.length} manut. · ${movObra.length} mov. · ${transpSimples.length} transp.simples · ${abasts.length} abastec. · ${matMov.length} mat.cheg/saída`);
+        const firebaseConfirmado=await fsImportBatch([
+          ['ctm_eqs',d.equipamentos],['ctm_lans',d.lancamentos],['ctm_func',func],['ctm_diarias',diarias],
+          ['ctm_restaurante',d.restaurante||null],['ctm_restaurantes',restaurantes],['ctm_reflans',refLans],
+          ['ctm_rdoatv',rdoAtv],['ctm_rdolans',rdoLans],['ctm_obras',obras],['ctm_origens',origens],
+          ['ctm_transplane',transpLans],['ctm_transpsimples',transpSimples],['ctm_manuts',manuts],
+          ['ctm_movobra',movObra],['ctm_abasts',abasts],['ctm_matmov',matMov]
+        ]);
+        const mensagemImportacao=firebaseConfirmado
+          ?`Backup carregado e sincronizado com Firebase: ${d.equipamentos.length} equip. · ${d.lancamentos.length} lanç. · ${transpLans.length} transp. · ${manuts.length} manut. · ${movObra.length} mov. · ${transpSimples.length} transp.simples · ${abasts.length} abastec. · ${matMov.length} mat.cheg/saída`
+          :'Backup carregado neste aparelho; a sincronização Firebase está pendente e será repetida automaticamente.';
+        toast(mensagemImportacao,firebaseConfirmado?'ok':'err');
       }catch{toast('Erro ao ler o arquivo!','err');}
     };
     reader.readAsText(file);
@@ -2717,6 +2937,7 @@ function abrirModulo(id){
     document.getElementById('transp-scroll').scrollTop=0;
     renderOrigList();
     transpPopularSelects();
+    transpSimplesPopularSelects();
     renderTranspList();
     if(!document.getElementById('transp-dt').value)document.getElementById('transp-dt').value=todayISO();
   }
@@ -4651,6 +4872,7 @@ function atualizarTudoPosRestauracao(){
   fillManutSel();renderManutList();
   fillMovSel();renderMovList();
   fillAbastSel();renderAbastList();
+  matMovPopularSelects();renderMatMovList();
 }
 
 
