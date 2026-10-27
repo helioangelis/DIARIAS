@@ -1143,7 +1143,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
       <div class="sh"><div class="st">Lançamento de <em>Diária</em></div><div class="ss">Registre a diária trabalhada por funcionário</div></div>
       <div class="card">
         <div class="ct">👤 Funcionário</div>
-        <div class="fg"><label for="dia-func">Funcionário *</label><select id="dia-func" onchange="autoValor()"><option value="">— Selecione —</option></select></div>
+        <div class="fg"><label for="dia-func">Funcionário *</label><select id="dia-func" onchange="autoValor();renderDiaList()"><option value="">— Selecione —</option></select><small class="field-hint">A lista abaixo será filtrada por este funcionário; limpe a seleção para ver todos.</small></div>
         <div class="g2" style="margin-bottom:0">
           <div class="fg" style="margin-bottom:0"><label for="dia-funcao">Função</label><input type="text" id="dia-funcao" readonly class="obra-f" placeholder="— automático —"></div>
           <div class="fg" style="margin-bottom:0"><label for="dia-dt">Data *</label><input type="date" id="dia-dt" onchange="atualizarTipoDiaPorData();atualizarResumoHorasDiaria()"></div>
@@ -3608,6 +3608,7 @@ function fillDiaSel(){
   });
   sel.innerHTML=opts;
   if(cur)sel.value=cur;
+  autoValor();
   if(!document.getElementById('dia-dt').value)document.getElementById('dia-dt').value=todayISO();
   atualizarTipoDiaPorData();
   atualizarModoDiaria();
@@ -3632,9 +3633,11 @@ function atualizarModoDiaria(prefix=''){
   const jornada=document.getElementById(prefix+'dia-jornada-wrap');
   if(jornada)jornada.style.display=modo==='diaria'?'none':'';
 }
-function limparDiaria(){
+function limparDiaria(preservarFuncionario=false){
+  const funcionarioSelecionado=preservarFuncionario?document.getElementById('dia-func').value:'';
   ['dia-funcao','dia-obra','dia-obs'].forEach(id=>{document.getElementById(id).value='';});
-  document.getElementById('dia-func').value='';
+  document.getElementById('dia-func').value=funcionarioSelecionado;
+  autoValor();
   document.getElementById('dia-dt').value=todayISO();
   document.getElementById('dia-jornada').value='8';
   document.getElementById('dia-tipo').value='normal';
@@ -3646,6 +3649,7 @@ function limparDiaria(){
   document.getElementById('dia-almoco-fim').value='';
   document.getElementById('dia-trabalhou-almoco').value='nao';
   atualizarResumoHorasDiaria();
+  renderDiaList();
 }
 function minutosHorario(valor){
   if(!/^\d{2}:\d{2}$/.test(valor||''))return null;
@@ -3701,7 +3705,7 @@ function salvarDiaria(){
   const obra=document.getElementById('dia-obra').value.trim();
   const obs=document.getElementById('dia-obs').value.trim();
   DB.diarias=[...DB.diarias,{id:uid(),tipo:'func',funcId,nome:f.nome,funcao:f.funcao,valor:f.valor||0,dt,obra,status:'pendente',obs,ts:new Date().toISOString(),...horas}];
-  limparDiaria();renderDiaList();toast('Diária salva!');
+  limparDiaria(true);toast('Diária salva!');
   agendarBackupLocal();
 }
 function iniciaisDia(nome){
@@ -3711,11 +3715,15 @@ function iniciaisDia(nome){
   const b=partes.length>1?partes[partes.length-1][0]:'';
   return (a+b).toUpperCase();
 }
+function filtrarDiariasPorFuncionario(diarias,funcionarioId=''){
+  return (Array.isArray(diarias)?diarias:[]).filter(function(d){return(d.tipo||'func')==='func'&&(!funcionarioId||d.funcId===funcionarioId);});
+}
 function renderDiaList(){
   const el=document.getElementById('dia-list');if(!el)return;
-  const dias=[...DB.diarias].filter(function(d){return(d.tipo||'func')==='func';}).sort((a,b)=>b.dt.localeCompare(a.dt)||b.ts.localeCompare(a.ts));
+  const funcionarioId=document.getElementById('dia-func')?.value||'';
+  const dias=filtrarDiariasPorFuncionario(DB.diarias,funcionarioId).sort((a,b)=>b.dt.localeCompare(a.dt)||b.ts.localeCompare(a.ts));
   const cntEl=document.getElementById('dia-list-cnt');if(cntEl)cntEl.textContent=dias.length;
-  if(!dias.length){el.innerHTML='<div class="empty"><div class="ei">📄</div><p>Nenhuma diária registrada</p></div>';return;}
+  if(!dias.length){el.innerHTML=`<div class="empty"><div class="ei">📄</div><p>${funcionarioId?'Nenhuma diária registrada para este funcionário':'Nenhuma diária registrada'}</p></div>`;return;}
   el.innerHTML=dias.map(d=>{
     const extras=Number(d.horasExtras)||((Number(d.extraTotalMin)||0)/60);
     const jornada=Number(d.jornada)||8;

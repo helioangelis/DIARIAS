@@ -1,5 +1,7 @@
 const fs = require('fs');
 const path = require('path');
+const assert = require('assert');
+const vm = require('vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.html'), 'utf8').replace(/\r\n/g, '\n');
 
 function minutos(hora) {
@@ -21,6 +23,8 @@ function calcular({ tipo = 'normal', entrada = '', saida = '', almoco = 0, traba
 
 const checks = [
   ['campo de entrada e saída', source.includes('id="dia-entrada"') && source.includes('id="dia-saida"')],
+  ['selecionar funcionário atualiza o filtro da lista', source.includes('id="dia-func" onchange="autoValor();renderDiaList()"') && source.includes('filtrarDiariasPorFuncionario(DB.diarias,funcionarioId)')],
+  ['após salvar mantém funcionário para conferência e limpar remove filtro', source.includes('function limparDiaria(preservarFuncionario=false)') && source.includes('limparDiaria(true)') && source.includes('A lista abaixo será filtrada')],
   ['modo diária ou somente horas', source.includes('id="dia-modo"') && source.includes('value="horas"') && source.includes('value="diaria"')],
   ['modo horas é padrão para novos lançamentos', source.includes('id="dia-modo" onchange="atualizarModoDiaria();atualizarResumoHorasDiaria()"><option value="horas"')],
   ['horário fixo de encerramento às 17h', source.includes("saida-17*60")],
@@ -46,6 +50,21 @@ const checks = [
   ['conversão de 8 horas extras em 1 dia', (() => { const r = calcular({ tipo: 'sabado', entrada: '08:00', saida: '16:00', almoco: 0, jornada: 8 }); return r.dias === 1; })()],
   ['acumulado de 16 horas equivale a 2 diárias', (() => { const horas = 16; return Math.floor(horas / 8) === 2 && horas % 8 === 0; })()],
 ];
+
+const filterStart = source.indexOf('function filtrarDiariasPorFuncionario(');
+const filterEnd = source.indexOf('\nfunction renderDiaList', filterStart);
+if (filterStart < 0 || filterEnd < 0) throw new Error('FAIL função isolada de filtro das diárias');
+const filterContext = {};
+vm.runInNewContext(`${source.slice(filterStart, filterEnd)}\nthis.filterEntries = filtrarDiariasPorFuncionario;`, filterContext);
+const sampleDiarias = [
+  { id: 'f1-1', tipo: 'func', funcId: 'f1' },
+  { id: 'f1-legacy', funcId: 'f1' },
+  { id: 'f2-1', tipo: 'func', funcId: 'f2' },
+  { id: 'maq-1', tipo: 'maq', funcId: 'f1' },
+];
+assert.deepStrictEqual(Array.from(filterContext.filterEntries(sampleDiarias, 'f1'), d => d.id), ['f1-1', 'f1-legacy']);
+assert.deepStrictEqual(Array.from(filterContext.filterEntries(sampleDiarias, ''), d => d.id), ['f1-1', 'f1-legacy', 'f2-1']);
+console.log('PASS filtro exibe somente o funcionário escolhido, preserva registros antigos e exclui máquinas');
 
 for (const [name, ok] of checks) {
   if (!ok) throw new Error(`FAIL ${name}`);
