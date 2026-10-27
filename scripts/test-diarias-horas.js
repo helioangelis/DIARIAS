@@ -17,8 +17,26 @@ function calcular({ tipo = 'normal', entrada = '', saida = '', almoco = 0, traba
   const extraAlmoco = almoco > 0 ? Math.max(0, 90 - almoco) : (trabalhouAlmoco ? 90 : 0);
   const extraApos17 = tipo === 'normal' && fim !== null ? Math.max(0, fim - 17 * 60) : 0;
   const extraFimSemana = tipo !== 'normal' ? horasEfetivas : 0;
-  const total = tipo === 'normal' ? extraAlmoco + extraApos17 : extraFimSemana;
+  const total = tipo === 'normal' ? extraAlmoco + extraApos17 : extraFimSemana + extraAlmoco;
   return { extraAlmoco, extraApos17, extraFimSemana, total, dias: total / 60 / jornada };
+}
+function calcularComFonteReal({ tipo = 'normal', entrada = '', saida = '', almocoInicio = '', almocoFim = '', trabalhouAlmoco = false, jornada = 8 } = {}) {
+  const valores = {
+    'dia-jornada': String(jornada),
+    'dia-tipo': tipo,
+    'dia-modo': 'horas',
+    'dia-entrada': entrada,
+    'dia-saida': saida,
+    'dia-almoco-ini': almocoInicio,
+    'dia-almoco-fim': almocoFim,
+    'dia-trabalhou-almoco': trabalhouAlmoco ? 'sim' : 'nao',
+  };
+  const context = { document: { getElementById: id => ({ value: valores[id] ?? '' }) } };
+  const start = source.indexOf('function minutosHorario(');
+  const end = source.indexOf('\nfunction formatarHorasDiaria', start);
+  if (start < 0 || end < 0) throw new Error('FAIL função real de cálculo de horas não localizada');
+  vm.runInNewContext(`${source.slice(start, end)}\nthis.calculate = calcularHorasDiaria;`, context);
+  return context.calculate();
 }
 
 const checks = [
@@ -32,6 +50,7 @@ const checks = [
   ['tipo sábado domingo e feriado', ['sabado', 'domingo', 'feriado'].every(v => source.includes(`value="${v}"`))],
   ['data identifica fim de semana automaticamente', source.includes('atualizarTipoDiaPorData') && source.includes("getDay()")],
   ['extra do almoço e após 17h persistidos', source.includes('extraAlmocoMin') && source.includes('extraApos17Min')],
+  ['fim de semana soma horas trabalhadas e extra do almoço', source.includes(':extraFimSemanaMin+extraAlmocoMin')],
   ['relatório separado por origem da extra', source.includes('Extra almoço') && source.includes('Após 17h / fim de semana')],
   ['relatório exibe entrada e saída', source.includes('d.entrada||') && source.includes('d.saida||')],
   ['relatório oferece detalhado ou resumo', source.includes('id="filf-formato"') && source.includes('value="detalhado"') && source.includes('value="resumo"')],
@@ -47,6 +66,11 @@ const checks = [
   ['jornada de 9 horas não elimina extra após 17h', (() => { const r = calcular({ entrada: '07:00', saida: '17:45', almoco: 30, jornada: 9 }); return r.total === 105; })()],
   ['sábado considera todo o período como extra', (() => { const r = calcular({ tipo: 'sabado', entrada: '07:04', saida: '12:27', almoco: 0 }); return r.total === 323; })()],
   ['domingo considera todo o período como extra', (() => { const r = calcular({ tipo: 'domingo', entrada: '08:00', saida: '12:00', almoco: 0 }); return r.total === 240; })()],
+  ['cálculo real em dia útil soma almoço trabalhado', (() => { const r = calcularComFonteReal({ entrada: '08:00', saida: '13:00', trabalhouAlmoco: true }); return r.extraTotalMin === 90; })()],
+  ['cálculo real no sábado soma 5h trabalhadas mais 1h30 de almoço', (() => { const r = calcularComFonteReal({ tipo: 'sabado', entrada: '08:00', saida: '13:00', trabalhouAlmoco: true }); return r.extraTotalMin === 390 && r.horasExtras === 6.5; })()],
+  ['cálculo real no domingo soma 5h trabalhadas mais 1h30 de almoço', (() => { const r = calcularComFonteReal({ tipo: 'domingo', entrada: '08:00', saida: '13:00', trabalhouAlmoco: true }); return r.extraTotalMin === 390 && r.horasExtras === 6.5; })()],
+  ['cálculo real no feriado soma 5h trabalhadas mais 1h30 de almoço', (() => { const r = calcularComFonteReal({ tipo: 'feriado', entrada: '08:00', saida: '13:00', trabalhouAlmoco: true }); return r.extraTotalMin === 390 && r.horasExtras === 6.5; })()],
+  ['cálculo real no sábado não acrescenta almoço se não foi trabalhado', (() => { const r = calcularComFonteReal({ tipo: 'sabado', entrada: '08:00', saida: '13:00' }); return r.extraTotalMin === 300; })()],
   ['conversão de 8 horas extras em 1 dia', (() => { const r = calcular({ tipo: 'sabado', entrada: '08:00', saida: '16:00', almoco: 0, jornada: 8 }); return r.dias === 1; })()],
   ['acumulado de 16 horas equivale a 2 diárias', (() => { const horas = 16; return Math.floor(horas / 8) === 2 && horas % 8 === 0; })()],
 ];

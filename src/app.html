@@ -3674,7 +3674,7 @@ function calcularHorasDiaria(prefix=''){
   const horasEfetivas=periodoMin>0?Math.max(0,periodoMin-intervalo)/60:0;
   const horasTrabalhadasMin=Math.round(horasEfetivas*60);
   const extraFimSemanaMin=tipo!=='normal'?horasTrabalhadasMin:0;
-  const extraTotalMin=tipo==='normal'?extraAlmocoMin+extraApos17Min:extraFimSemanaMin;
+  const extraTotalMin=tipo==='normal'?extraAlmocoMin+extraApos17Min:extraFimSemanaMin+extraAlmocoMin;
   const jornadaConversao=tipo==='normal'?jornada:8;
   return {jornada,tipoDia:tipo,modoCalculo,entrada:entradaValor,saida:saidaValor,almocoInicio:document.getElementById(prefix+'dia-almoco-ini')?.value||'',almocoFim:document.getElementById(prefix+'dia-almoco-fim')?.value||'',trabalhouAlmoco:trabalhou,intervaloAlmocoMin:intervalo,extraAlmocoMin,extraApos17Min,extraFimSemanaMin,extraTotalMin,horasExtras:extraTotalMin/60,horasEfetivas,jornadaConversao,diasEquivalentes:modoCalculo==='diaria'?1:extraTotalMin/60/jornadaConversao};
 }
