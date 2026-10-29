@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.html'), 'utf8');
+const source = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'manifest.json'), 'utf8')).map((n) => fs.readFileSync(path.join(__dirname, '..', 'src', n), 'utf8')).join('\n').replace(/\r\n/g, '\n');
 const start = source.indexOf('function validarPesosTransporte(');
 if (start < 0) throw new Error('validarPesosTransporte não encontrada');
 const bodyStart = source.indexOf('{', start);

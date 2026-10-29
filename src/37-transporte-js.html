@@ -1,0 +1,1123 @@
+/* ══ TRANSPORTE – TAB NAV ══════════════════════════════════ */
+function showTabTransp(id,btn){
+  _ativarAba('#screen-transporte','tab-',id,'transp-scroll');
+  if(id==='transpLancamento'){
+    transpPopularSelects();renderTranspList();
+    transpSimplesPopularSelects();renderTranspSimplesList();
+  }
+  if(id==='transpOrigens'){renderOrigList();}
+  if(id==='transpChegadaSaida'){matMovPopularSelects();renderMatMovList();}
+  if(id==='transpRelatorio'){popularSelectsObra();renderTranspRel();transpSimplesPopularFiltrosRel();renderTranspSimplesRel();}
+}
+
+/* ══ TRANSPORTE – POPULA SELECTS ══════════════════════════ */
+function transpPopularSelects(){
+  // Equipamentos
+  const selEq=document.getElementById('transp-eq');
+  if(selEq){
+    const cur=selEq.value;
+    selEq.innerHTML='<option value="">— Selecione o equipamento —</option>'+
+      DB.eqs.map(e=>`<option value="${e.id}">${esc(e.mod)}${e.emp?' — '+esc(e.emp):''}</option>`).join('');
+    if(cur)selEq.value=cur;
+  }
+  // Origens
+  const selOrig=document.getElementById('transp-origem');
+  if(selOrig){
+    const cur=selOrig.value;
+    selOrig.innerHTML='<option value="">— Selecione a origem —</option>'+
+      [...DB.origens].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))
+        .map(o=>`<option value="${o.id}">${esc(o.nome)}${o.local?' — '+esc(o.local):''}</option>`).join('');
+    if(cur)selOrig.value=cur;
+  }
+  // Atividades
+  const selAtv=document.getElementById('transp-atv');
+  if(selAtv){
+    const cur=selAtv.value;
+    selAtv.innerHTML='<option value="">— Selecione a atividade (opcional) —</option>'+
+      [...DB.rdoAtv].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))
+        .map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join('');
+    if(cur)selAtv.value=cur;
+  }
+  // Destinos (obras)
+  popularSelectsObra();
+}
+
+function transpPopularRelFiltros(){
+  popularSelectsObra();
+  // filtro de origem no relatório
+  const selOrig=document.getElementById('trel-origem');
+  if(selOrig){
+    const cur=selOrig.value;
+    selOrig.innerHTML='<option value="">Todas as origens</option>'+
+      [...DB.origens].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))
+        .map(o=>`<option value="${o.id}">${esc(o.nome)}</option>`).join('');
+    selOrig.value=cur||'';
+  }
+  renderTranspRel();
+}
+
+/* ══ TRANSPORTE – AUTO EQUIPAMENTO POR ORIGEM ═══════════════ */
+function transpAutoEquip(){/* reservado para lógica futura */}
+
+/* Validação centralizada para impedir tickets fisicamente impossíveis. */
+function validarPesosTransporte(pb,pl){
+  return Number.isFinite(pb)&&Number.isFinite(pl)&&pb>0&&pl>0&&pl<=pb;
+}
+
+function localizarTicketDuplicado(ticket,dt,editId){
+  const chave=String(ticket||'').trim().toLocaleUpperCase('pt-BR');
+  return DB.transpLans.find(t=>t.id!==editId&&String(t.ticket||'').trim().toLocaleUpperCase('pt-BR')===chave&&t.dt===dt)||null;
+}
+
+/* ══ TRANSPORTE – SALVAR TICKET ════════════════════════════ */
+function salvarTransp(){
+  const dt=document.getElementById('transp-dt').value;
+  const ticket=document.getElementById('transp-ticket').value.trim();
+  const origemId=document.getElementById('transp-origem').value;
+  const destino=document.getElementById('transp-destino').value;
+  const eqId=document.getElementById('transp-eq').value;
+  const material=document.getElementById('transp-material').value.trim();
+  const pb=parseFloat(document.getElementById('transp-pb').value)||0;
+  const pl=parseFloat(document.getElementById('transp-pl').value)||0;
+  const atvId=document.getElementById('transp-atv').value;
+  const obs=document.getElementById('transp-obs').value.trim();
+  const editId=document.getElementById('transp-edit-id').value;
+
+  if(!dt){toast('Informe a data!','err');return;}
+  if(!ticket){toast('Informe o número do ticket!','err');return;}
+  if(!origemId){toast('Selecione a origem!','err');return;}
+  if(!destino){toast('Selecione a obra de destino!','err');return;}
+  if(!eqId){toast('Selecione o equipamento!','err');return;}
+  if(!material){toast('Informe o tipo de material!','err');return;}
+  if(pb<=0){toast('Informe o peso bruto!','err');return;}
+  if(pl<=0){toast('Informe o peso líquido!','err');return;}
+  if(!validarPesosTransporte(pb,pl)){toast('O peso líquido não pode ser maior que o peso bruto!','err');return;}
+  const duplicado=localizarTicketDuplicado(ticket,dt,editId);
+  if(duplicado&&!confirm(`Já existe o ticket #${duplicado.ticket} nesta data (${fmtDate(dt)}). Deseja registrar mesmo assim?`))return;
+
+  const origem=DB.origens.find(o=>o.id===origemId);
+  const eq=DB.eqs.find(e=>e.id===eqId);
+  const atv=atvId?DB.rdoAtv.find(a=>a.id===atvId):null;
+
+  const registro={
+    id:editId||uid(),
+    dt,ticket,
+    origemId,origemNome:origem?.nome||origemId,
+    destino,
+    eqId,eqMod:eq?.mod||eqId,eqEmp:eq?.emp||'',
+    material,
+    atvId:atv?.id||'',atvNome:atv?.nome||'',
+    pb,pl,obs,
+    ts:new Date().toISOString()
+  };
+
+  if(editId){
+    DB.transpLans=DB.transpLans.map(t=>t.id===editId?registro:t);
+    toast('Ticket atualizado!');
+  }else{
+    DB.transpLans=[registro,...DB.transpLans];
+    toast('Ticket registrado!');
+  }
+  limparFormTransp();
+  renderTranspList();
+  agendarBackupLocal();
+}
+
+function limparFormTransp(){
+  document.getElementById('transp-ticket').value='';
+  document.getElementById('transp-origem').value='';
+  document.getElementById('transp-destino').value='';
+  document.getElementById('transp-eq').value='';
+  document.getElementById('transp-material').value='';
+  document.getElementById('transp-atv').value='';
+  document.getElementById('transp-pb').value='';
+  document.getElementById('transp-pl').value='';
+  document.getElementById('transp-obs').value='';
+  document.getElementById('transp-edit-id').value='';
+  const ind=document.getElementById('transp-edit-indicator');
+  if(ind)ind.style.display='none';
+  document.getElementById('transp-dt').value=todayISO();
+}
+
+function cancelarEdicaoTransp(){limparFormTransp();}
+
+/* ══ TRANSPORTE – OCR DE TICKET POR FOTO ═══════════════════
+   Usa a biblioteca Tesseract.js (carregada sob demanda via CDN,
+   só quando o usuário abre o modal de OCR pela 1ª vez) para ler
+   o texto do ticket impresso na foto e pré-preencher o formulário
+   de lançamento. O usuário sempre confere/edita os campos antes
+   de usar — o OCR de foto de celular pode errar dígitos. */
+let _tesseractCarregado=false;
+
+function carregarTesseract(){
+  return new Promise((resolve,reject)=>{
+    if(window.Tesseract){_tesseractCarregado=true;resolve();return;}
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload=()=>{_tesseractCarregado=true;resolve();};
+    s.onerror=()=>reject(new Error('Falha ao carregar a biblioteca de OCR — verifique sua conexão com a internet.'));
+    document.head.appendChild(s);
+  });
+}
+
+function ocrLog(msg,status){
+  const el=document.getElementById('ocr-progress');
+  if(!el)return;
+  const icon=status==='spin'?'<span class="gh-spin"></span>':status==='ok'?'<span class="gh-ok">✓</span>':'<span class="gh-err">✗</span>';
+  el.innerHTML+=`<div class="gh-line">${icon}<span>${msg}</span></div>`;
+  el.scrollTop=el.scrollHeight;
+}
+
+function abrirModalOcr(){
+  const modal=document.getElementById('ocr-modal');
+  if(!modal)return;
+  document.getElementById('ocr-progress').innerHTML='';
+  document.getElementById('ocr-preview').innerHTML='';
+  document.getElementById('ocr-fields').style.display='none';
+  document.getElementById('ocr-btn-usar').style.display='none';
+  document.getElementById('ocr-modal-sub').textContent='Selecione ou tire uma foto do ticket impresso';
+  document.getElementById('ocr-file-input').value='';
+  _modalFocoAnterior=document.activeElement;
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden','false');
+  const box=modal.querySelector('.gh-modal-box');
+  if(box)setTimeout(()=>box.focus(),60);
+}
+
+function fecharModalOcr(){
+  const modal=document.getElementById('ocr-modal');
+  modal.classList.remove('show');
+  modal.setAttribute('aria-hidden','true');
+  if(_modalFocoAnterior&&_modalFocoAnterior.focus)_modalFocoAnterior.focus();
+}
+
+document.getElementById('ocr-file-input').addEventListener('change', async function(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  document.getElementById('ocr-fields').style.display='none';
+  document.getElementById('ocr-btn-usar').style.display='none';
+  document.getElementById('ocr-progress').innerHTML='';
+  const url=URL.createObjectURL(file);
+  document.getElementById('ocr-preview').innerHTML=`<img src="${url}" style="max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--bd)">`;
+
+  try{
+    if(!_tesseractCarregado){
+      ocrLog('Carregando biblioteca de OCR...','spin');
+      await carregarTesseract();
+      ocrLog('Biblioteca carregada','ok');
+    }
+    ocrLog('Reconhecendo texto da foto (pode levar alguns segundos)...','spin');
+    const {data:{text}}=await Tesseract.recognize(file,'por');
+    ocrLog('Texto reconhecido','ok');
+    const dados=ocrExtrairDadosTicket(text);
+    ocrPreencherCampos(dados);
+    document.getElementById('ocr-modal-sub').textContent='Confira os dados extraídos abaixo';
+  }catch(err){
+    ocrLog(`Erro: ${err.message}`,'err');
+    document.getElementById('ocr-modal-sub').textContent='❌ Não foi possível ler a foto — você pode digitar os dados manualmente no formulário.';
+  }
+});
+
+/* Extrai os campos do texto bruto reconhecido pelo OCR, com base no
+   layout do ticket da Pedreira Beira Rio (Ticket / Placa Cavalo /
+   Item / Peso Bruto / Peso Líquido). Cada regex é tolerante a
+   pequenas variações de espaçamento e maiúsculas/minúsculas que o
+   OCR costuma introduzir. */
+function ocrExtrairDadosTicket(textoBruto){
+  const t=textoBruto.replace(/\r/g,'');
+  const dados={ticket:'',placa:'',material:'',data:'',pb:'',pl:''};
+
+  const mTicket=t.match(/Ticket[:\s]*0*([0-9]{3,7})\s*\/\s*(\d{2,4})/i);
+  if(mTicket)dados.ticket=mTicket[1].replace(/^0+/,'');
+
+  const mPlaca=t.match(/Placa\s*Cavalo[\s\S]{0,40}?([A-Z]{3}[\s-]?\d{4})/i);
+  if(mPlaca)dados.placa=mPlaca[1].replace(/[\s-]/g,'').toUpperCase();
+
+  const mItem=t.match(/Item\s*\n+\s*([A-Za-zÀ-ú0-9][A-Za-zÀ-ú0-9 ]{1,25})/i);
+  if(mItem)dados.material=mItem[1].trim();
+
+  const mBrutoBloco=t.match(/Peso\s*Bruto[\s\S]{0,140}/i);
+  if(mBrutoBloco){
+    const bloco=mBrutoBloco[0];
+    const mData=bloco.match(/(\d{2})[\/.](\d{2})[\/.](\d{2,4})/);
+    if(mData){let ano=mData[3];if(ano.length===2)ano='20'+ano;dados.data=`${ano}-${mData[2]}-${mData[1]}`;}
+    const mPeso=bloco.match(/([\d.]{4,9})\s*kg/i);
+    if(mPeso)dados.pb=(parseFloat(mPeso[1].replace(/\./g,''))/1000).toFixed(3);
+  }
+
+  const mLiqBloco=t.match(/Peso\s*L[íi]quido[\s\S]{0,80}/i);
+  if(mLiqBloco){
+    const mPeso=mLiqBloco[0].match(/([\d.]{4,9})\s*kg/i);
+    if(mPeso)dados.pl=(parseFloat(mPeso[1].replace(/\./g,''))/1000).toFixed(3);
+  }
+
+  return dados;
+}
+
+function ocrPreencherCampos(d){
+  document.getElementById('ocr-f-data').value=d.data||'';
+  document.getElementById('ocr-f-ticket').value=d.ticket||'';
+  document.getElementById('ocr-f-placa').value=d.placa||'';
+  document.getElementById('ocr-f-material').value=d.material||'';
+  document.getElementById('ocr-f-pb').value=d.pb||'';
+  document.getElementById('ocr-f-pl').value=d.pl||'';
+  document.getElementById('ocr-fields').style.display='block';
+  document.getElementById('ocr-btn-usar').style.display='block';
+}
+
+/* Copia os dados conferidos/corrigidos pelo usuário para o formulário
+   principal de "Novo Ticket". Tenta casar a placa digitada com o
+   cadastro de equipamentos (campo "Modelo", que costuma conter a
+   placa embutida, ex: "BASCULANTE CLK6255"); se não achar, deixa o
+   campo Equipamento em branco para seleção manual. Origem, Destino
+   e Atividade não vêm da foto — o usuário seleciona manualmente. */
+function ocrPreencherFormulario(){
+  const placa=document.getElementById('ocr-f-placa').value.trim().toUpperCase().replace(/[\s-]/g,'');
+  const eq=placa?DB.eqs.find(e=>(e.mod||'').toUpperCase().replace(/[\s-]/g,'').includes(placa)):null;
+
+  document.getElementById('transp-dt').value=document.getElementById('ocr-f-data').value||todayISO();
+  document.getElementById('transp-ticket').value=document.getElementById('ocr-f-ticket').value;
+  document.getElementById('transp-material').value=document.getElementById('ocr-f-material').value;
+  document.getElementById('transp-pb').value=document.getElementById('ocr-f-pb').value;
+  document.getElementById('transp-pl').value=document.getElementById('ocr-f-pl').value;
+
+  if(eq){
+    document.getElementById('transp-eq').value=eq.id;
+    toast(`✓ Dados preenchidos! Equipamento identificado: ${eq.mod}`);
+  }else{
+    toast(placa?'Dados preenchidos, mas a placa não foi encontrada nos equipamentos — selecione manualmente.':'Dados preenchidos! Selecione o equipamento.','err');
+  }
+  fecharModalOcr();
+  showTabTransp('transpLancamento');
+}
+
+function editarTransp(id){
+  const t=DB.transpLans.find(x=>x.id===id);if(!t)return;
+  transpPopularSelects();
+  document.getElementById('transp-dt').value=t.dt||'';
+  document.getElementById('transp-ticket').value=t.ticket||'';
+  document.getElementById('transp-origem').value=t.origemId||'';
+  document.getElementById('transp-destino').value=t.destino||'';
+  document.getElementById('transp-eq').value=t.eqId||'';
+  document.getElementById('transp-material').value=t.material||'';
+  document.getElementById('transp-atv').value=t.atvId||'';
+  document.getElementById('transp-pb').value=t.pb||'';
+  document.getElementById('transp-pl').value=t.pl||'';
+  document.getElementById('transp-obs').value=t.obs||'';
+  document.getElementById('transp-edit-id').value=t.id;
+  const ind=document.getElementById('transp-edit-indicator');
+  if(ind)ind.style.display='flex';
+  // scroll ao topo do formulário
+  document.getElementById('transp-scroll').scrollTop=0;
+  showTabTransp('transpLancamento');
+}
+
+function deletarTransp(id){
+  const t=DB.transpLans.find(x=>x.id===id);
+  if(!confirm(`Excluir o ticket #${t?.ticket||id}?`))return;
+  DB.transpLans=DB.transpLans.filter(x=>x.id!==id);
+  renderTranspList();
+  renderTranspRel();
+  toast('Ticket excluído.','err');
+}
+
+/* ══ TRANSPORTE – FILTROS DA LISTA (popular selects) ═══════ */
+function transpPopularFiltrosLista(){
+  const selObra=document.getElementById('transp-fil-obra');
+  if(selObra){
+    const cur=selObra.value;
+    selObra.innerHTML='<option value="">Todas as obras</option>'+
+      [...DB.obras].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))
+        .map(o=>`<option value="${esc(o.nome)}">${esc(o.nome)}</option>`).join('');
+    selObra.value=cur||'';
+  }
+  const selEq=document.getElementById('transp-fil-eq');
+  if(selEq){
+    const cur=selEq.value;
+    const eqIds=new Set(DB.transpLans.map(l=>l.eqId));
+    const eqs=DB.eqs.filter(e=>eqIds.has(e.id)).sort((a,b)=>(a.mod||'').localeCompare(b.mod||'','pt-BR'));
+    selEq.innerHTML='<option value="">Todos os caminhões</option>'+
+      eqs.map(e=>`<option value="${e.id}">${esc(e.mod||e.id)}</option>`).join('');
+    selEq.value=cur||'';
+  }
+  const selMat=document.getElementById('transp-fil-material');
+  if(selMat){
+    const cur=selMat.value;
+    const materiais=[...new Set(DB.transpLans.map(l=>(l.material||'').trim()).filter(Boolean))]
+      .sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    selMat.innerHTML='<option value="">Todos os materiais</option>'+
+      materiais.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    selMat.value=cur||'';
+  }
+}
+
+function resumoTicketsTransporte(lans){
+  return {
+    tickets:lans.length,
+    pesoBruto:lans.reduce((s,l)=>s+(+l.pb||0),0),
+    pesoLiquido:lans.reduce((s,l)=>s+(+l.pl||0),0),
+    tara:lans.reduce((s,l)=>s+Math.max(0,(+l.pb||0)-(+l.pl||0)),0),
+    caminhoes:new Set(lans.map(l=>l.eqId).filter(Boolean)).size
+  };
+}
+
+function csvCampoTransporte(valor){
+  return `"${String(valor??'').replace(/"/g,'""')}"`;
+}
+
+function montarCsvTransporte(lans){
+  const cab=['Data','Ticket','Origem','Destino','Caminhão','Material','Peso bruto (t)','Peso líquido (t)','Tara (t)','Observações'];
+  const linhas=lans.map(t=>[
+    t.dt,t.ticket,t.origemNome,t.destino,t.eqMod,t.material,
+    fmtTon(t.pb),fmtTon(t.pl),fmtTon(Math.max(0,(+t.pb||0)-(+t.pl||0))),t.obs
+  ]);
+  return '\uFEFF'+[cab,...linhas].map(l=>l.map(csvCampoTransporte).join(';')).join('\r\n');
+}
+
+function exportarTransporteFiltrado(){
+  const ini=document.getElementById('transp-fil-ini')?.value||'';
+  const fim=document.getElementById('transp-fil-fim')?.value||'';
+  if(!intervaloDatasTransporteValido(ini,fim)){toast('Corrija o intervalo de datas antes de exportar.','err');return;}
+  const obraFil=document.getElementById('transp-fil-obra')?.value||'';
+  const eqFil=document.getElementById('transp-fil-eq')?.value||'';
+  const matFil=document.getElementById('transp-fil-material')?.value||'';
+  let lans=[...DB.transpLans];
+  if(ini)lans=lans.filter(l=>l.dt>=ini);if(fim)lans=lans.filter(l=>l.dt<=fim);
+  if(obraFil)lans=lans.filter(l=>l.destino===obraFil);if(eqFil)lans=lans.filter(l=>l.eqId===eqFil);if(matFil)lans=lans.filter(l=>l.material===matFil);
+  if(!lans.length){toast('Nenhum ticket filtrado para exportar.','err');return;}
+  const blob=new Blob([montarCsvTransporte(lans)],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`CTM-tickets-transporte-${todayISO()}.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  toast(`CSV exportado: ${lans.length} ticket(s).`);
+}
+
+function renderResumoTicketsTransporte(lans){
+  const el=document.getElementById('transp-resumo-lista');
+  if(!el)return;
+  const r=resumoTicketsTransporte(lans);
+  el.innerHTML=`
+    <div class="transp-tot-card"><div class="transp-tot-label">🎫 Tickets</div><div class="transp-tot-val">${r.tickets}</div><div class="transp-tot-sub">filtrados</div></div>
+    <div class="transp-tot-card"><div class="transp-tot-label">⚖️ Peso líquido</div><div class="transp-tot-val">${fmtTon(r.pesoLiquido)} t</div><div class="transp-tot-sub">total</div></div>
+    <div class="transp-tot-card"><div class="transp-tot-label">⚖️ Peso bruto</div><div class="transp-tot-val">${fmtTon(r.pesoBruto)} t</div><div class="transp-tot-sub">total</div></div>
+    <div class="transp-tot-card"><div class="transp-tot-label">⚖️ Tara</div><div class="transp-tot-val">${fmtTon(r.tara)} t</div><div class="transp-tot-sub">total</div></div>
+    <div class="transp-tot-card"><div class="transp-tot-label">🚚 Caminhões</div><div class="transp-tot-val" style="color:var(--bluB)">${r.caminhoes}</div><div class="transp-tot-sub">diferentes</div></div>`;
+}
+
+function intervaloDatasTransporteValido(ini,fim){return !ini||!fim||ini<=fim;}
+
+/* ══ TRANSPORTE – LISTA DE TICKETS ════════════════════════ */
+function renderTranspList(){
+  const el=document.getElementById('transp-list');if(!el)return;
+  transpPopularFiltrosLista();
+  const ini=document.getElementById('transp-fil-ini')?.value||'';
+  const fim=document.getElementById('transp-fil-fim')?.value||'';
+  const obraFil=document.getElementById('transp-fil-obra')?.value||'';
+  const eqFil=document.getElementById('transp-fil-eq')?.value||'';
+  const matFil=document.getElementById('transp-fil-material')?.value||'';
+  if(!intervaloDatasTransporteValido(ini,fim)){
+    renderResumoTicketsTransporte([]);
+    const cnt=document.getElementById('transp-count');
+    if(cnt)cnt.textContent='intervalo inválido';
+    el.innerHTML='<div class="empty"><div class="ei">⚠️</div><p>A data inicial não pode ser posterior à data final.</p></div>';
+    return;
+  }
+  let lans=[...DB.transpLans].sort((a,b)=>b.dt.localeCompare(a.dt)||b.ts.localeCompare(a.ts));
+  if(ini)lans=lans.filter(l=>l.dt>=ini);
+  if(fim)lans=lans.filter(l=>l.dt<=fim);
+  if(obraFil)lans=lans.filter(l=>l.destino===obraFil);
+  if(eqFil)lans=lans.filter(l=>l.eqId===eqFil);
+  if(matFil)lans=lans.filter(l=>l.material===matFil);
+  renderResumoTicketsTransporte(lans);
+  const cnt=document.getElementById('transp-count');
+  if(cnt)cnt.textContent=`${lans.length} ticket(s)`;
+  if(!lans.length){
+    el.innerHTML='<div class="empty"><div class="ei">🎫</div><p>Nenhum ticket encontrado com os filtros selecionados.</p></div>';
+    return;
+  }
+  el.innerHTML=lans.map(t=>`
+    <div class="transp-item">
+      <div class="transp-item-hd">
+        <span class="transp-ticket">🎫 #${esc(t.ticket)}</span>
+        <span class="transp-date">📅 ${fmtDate(t.dt)}</span>
+      </div>
+      <div class="transp-material">${esc(t.material)}</div>
+      ${t.atvNome?`<div style="font-size:12px;color:var(--ok);font-weight:600;margin-bottom:3px">🚛 Ativ.: ${esc(t.atvNome)}</div>`:''}
+      <div class="transp-rota">📍 ${esc(t.origemNome)} <span style="color:var(--mu)">→</span> 🏗️ ${esc(t.destino)}</div>
+      <div style="font-size:12px;color:var(--mu);margin-bottom:4px">🚛 ${esc(t.eqMod)}${t.eqEmp?' — '+esc(t.eqEmp):''}</div>
+      <div class="transp-pesos">
+        <div class="transp-peso"><span>Bruto</span> ${fmtTon(t.pb)} t</div>
+        <div class="transp-peso"><span>Líquido</span> ${fmtTon(t.pl)} t</div>
+        <div class="transp-peso" style="color:var(--bluB)"><span>Tara</span> ${fmtTon(Math.max(0,t.pb-t.pl))} t</div>
+      </div>
+      ${t.obs?`<div style="font-size:11px;color:var(--mu);margin-top:6px;font-style:italic">📝 ${esc(t.obs)}</div>`:''}
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn btn-edit btn-sm" onclick="editarTransp('${t.id}')">✎ Editar</button>
+        <button class="btn btn-er btn-sm" onclick="deletarTransp('${t.id}')">✕ Excluir</button>
+      </div>
+    </div>`).join('');
+}
+
+function fmtTon(v){return(+v||0).toFixed(3).replace('.',',');}
+
+/* ══════════════════════════════════════════════════════════
+   TRANSPORTE — MODO SIMPLES
+   (data, caminhão, material, atividade, quantidade de viagens)
+   ══════════════════════════════════════════════════════════ */
+function transpSetModoLan(modo){
+  document.getElementById('transp-modo-simples').style.display=modo==='simples'?'':'none';
+  document.getElementById('transp-modo-avancado').style.display=modo==='avancado'?'':'none';
+  document.querySelectorAll('#tab-transpLancamento > .seg .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.v===modo));
+  if(modo==='simples'){transpSimplesPopularSelects();renderTranspSimplesList();}
+}
+
+function transpSimplesPopularSelects(){
+  const selEq=document.getElementById('transps-eq');
+  if(selEq){
+    const cur=selEq.value;
+    selEq.innerHTML='<option value="">— Selecione —</option>'+
+      DB.eqs.map(e=>`<option value="${e.id}">${esc(e.mod)}${e.emp?' — '+esc(e.emp):''}</option>`).join('');
+    if(cur)selEq.value=cur;
+  }
+  const selAtv=document.getElementById('transps-atv');
+  if(selAtv){
+    const cur=selAtv.value;
+    selAtv.innerHTML='<option value="">— Selecione (opcional) —</option>'+
+      [...DB.rdoAtv].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))
+        .map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join('');
+    if(cur)selAtv.value=cur;
+  }
+  const dl=document.getElementById('transps-material-opts');
+  if(dl){
+    const materiais=new Set();
+    DB.transpSimples.forEach(t=>{if(t.material)materiais.add(t.material);});
+    DB.transpLans.forEach(t=>{if(t.material)materiais.add(t.material);});
+    dl.innerHTML=[...materiais].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(m=>`<option value="${esc(m)}">`).join('');
+  }
+  if(!document.getElementById('transps-dt').value)document.getElementById('transps-dt').value=todayISO();
+}
+
+function transpSimplesPopularFiltros(){
+  const selEq=document.getElementById('transps-fil-eq');
+  if(selEq){
+    const cur=selEq.value;
+    const eqIds=new Set(DB.transpSimples.map(t=>t.eqId));
+    const eqs=DB.eqs.filter(e=>eqIds.has(e.id)).sort((a,b)=>(a.mod||'').localeCompare(b.mod||'','pt-BR'));
+    selEq.innerHTML='<option value="">Todos os caminhões</option>'+
+      eqs.map(e=>`<option value="${e.id}">${esc(e.mod)}</option>`).join('');
+    selEq.value=cur||'';
+  }
+  const selMat=document.getElementById('transps-fil-material');
+  if(selMat){
+    const cur=selMat.value;
+    const materiais=[...new Set(DB.transpSimples.map(t=>(t.material||'').trim()).filter(Boolean))]
+      .sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    selMat.innerHTML='<option value="">Todos os materiais</option>'+
+      materiais.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    selMat.value=cur||'';
+  }
+  const selAtv=document.getElementById('transps-fil-atv');
+  if(selAtv){
+    const cur=selAtv.value;
+    const atvIds=new Set(DB.transpSimples.map(t=>t.atvId).filter(Boolean));
+    const atvs=DB.rdoAtv.filter(a=>atvIds.has(a.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+    selAtv.innerHTML='<option value="">Todas as atividades</option>'+
+      atvs.map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join('');
+    selAtv.value=cur||'';
+  }
+}
+
+function salvarTranspSimples(){
+  const dt=document.getElementById('transps-dt').value;
+  const eqId=document.getElementById('transps-eq').value;
+  const material=document.getElementById('transps-material').value.trim();
+  const atvId=document.getElementById('transps-atv').value;
+  const qtd=parseInt(document.getElementById('transps-qtd').value)||0;
+  const m3Raw=document.getElementById('transps-m3').value.trim();
+  const m3PorViagem=m3Raw===''?null:Number(m3Raw);
+  const obs=document.getElementById('transps-obs').value.trim();
+  const editId=document.getElementById('transps-edit-id').value;
+
+  if(!dt){toast('Informe a data!','err');return;}
+  if(!eqId){toast('Selecione o caminhão!','err');return;}
+  if(!material){toast('Informe o tipo de material!','err');return;}
+  if(qtd<1){toast('Informe a quantidade de viagens!','err');return;}
+
+  if(m3PorViagem!==null&&(!Number.isFinite(m3PorViagem)||m3PorViagem<0)){toast('Informe um volume válido (zero ou maior)!','err');return;}
+
+  const eq=DB.eqs.find(e=>e.id===eqId);
+  const atv=atvId?DB.rdoAtv.find(a=>a.id===atvId):null;
+
+  const registro={
+    id:editId||uid(),
+    dt,eqId,eqMod:eq?.mod||eqId,eqEmp:eq?.emp||'',
+    material,
+    atvId:atv?.id||'',atvNome:atv?.nome||'',
+    qtd,m3PorViagem,obs,
+    ts:new Date().toISOString()
+  };
+
+  if(editId){
+    DB.transpSimples=DB.transpSimples.map(t=>t.id===editId?registro:t);
+    toast('Lançamento atualizado!');
+  }else{
+    DB.transpSimples=[registro,...DB.transpSimples];
+    toast('Lançamento registrado!');
+  }
+  limparFormTranspSimples();
+  renderTranspSimplesList();
+  agendarBackupLocal();
+}
+
+function limparFormTranspSimples(){
+  document.getElementById('transps-eq').value='';
+  document.getElementById('transps-material').value='';
+  document.getElementById('transps-atv').value='';
+  document.getElementById('transps-qtd').value='';
+  document.getElementById('transps-m3').value='';
+  document.getElementById('transps-obs').value='';
+  document.getElementById('transps-edit-id').value='';
+  const ind=document.getElementById('transps-edit-indicator');
+  if(ind)ind.style.display='none';
+  document.getElementById('transps-dt').value=todayISO();
+}
+function cancelarEdicaoTranspSimples(){limparFormTranspSimples();}
+
+function editarTranspSimples(id){
+  const t=DB.transpSimples.find(x=>x.id===id);if(!t)return;
+  transpSimplesPopularSelects();
+  document.getElementById('transps-dt').value=t.dt||'';
+  document.getElementById('transps-eq').value=t.eqId||'';
+  document.getElementById('transps-material').value=t.material||'';
+  document.getElementById('transps-atv').value=t.atvId||'';
+  document.getElementById('transps-qtd').value=t.qtd||'';
+  document.getElementById('transps-m3').value=t.m3PorViagem??'';
+  document.getElementById('transps-obs').value=t.obs||'';
+  document.getElementById('transps-edit-id').value=t.id;
+  const ind=document.getElementById('transps-edit-indicator');
+  if(ind)ind.style.display='flex';
+  document.getElementById('transp-scroll').scrollTop=0;
+  transpSetModoLan('simples');
+}
+
+function excluirTranspSimples(id){
+  if(!confirm('Excluir este lançamento?'))return;
+  DB.transpSimples=DB.transpSimples.filter(t=>t.id!==id);
+  renderTranspSimplesList();
+  toast('Excluído.');
+}
+
+function renderTranspSimplesList(){
+  const el=document.getElementById('transps-list');if(!el)return;
+  transpSimplesPopularFiltros();
+  const ini=document.getElementById('transps-fil-ini')?.value||'';
+  const fim=document.getElementById('transps-fil-fim')?.value||'';
+  const eqFil=document.getElementById('transps-fil-eq')?.value||'';
+  const matFil=document.getElementById('transps-fil-material')?.value||'';
+  const atvFil=document.getElementById('transps-fil-atv')?.value||'';
+  let lans=[...DB.transpSimples].sort((a,b)=>b.dt.localeCompare(a.dt)||b.ts.localeCompare(a.ts));
+  if(ini)lans=lans.filter(l=>l.dt>=ini);
+  if(fim)lans=lans.filter(l=>l.dt<=fim);
+  if(eqFil)lans=lans.filter(l=>l.eqId===eqFil);
+  if(matFil)lans=lans.filter(l=>l.material===matFil);
+  if(atvFil)lans=lans.filter(l=>l.atvId===atvFil);
+  const cnt=document.getElementById('transps-count');
+  if(cnt)cnt.textContent=`${lans.length} lançamento(s)`;
+  if(!lans.length){
+    el.innerHTML='<div class="empty"><div class="ei">🎫</div><p>Nenhum lançamento encontrado com os filtros selecionados.</p></div>';
+    return;
+  }
+  el.innerHTML=lans.map(t=>`
+    <div class="transp-item">
+      <div class="transp-item-hd">
+        <span class="transp-date">📅 ${fmtDate(t.dt)}</span>
+        <span style="font-weight:800;color:#15803d">${t.qtd} viagem(ns)</span>
+      </div>
+      <div class="transp-material">${esc(t.material)}</div>
+      ${t.atvNome?`<div style="font-size:12px;color:var(--ok);font-weight:600;margin-bottom:3px">🚛 Ativ.: ${esc(t.atvNome)}</div>`:''}
+      <div style="font-size:12px;color:var(--mu);margin-bottom:4px">🚚 ${esc(t.eqMod)}${t.eqEmp?' — '+esc(t.eqEmp):''}</div>
+      ${_transpSimplesM3Informado(t)?`<div style="font-size:12px;color:#0f766e;font-weight:700;margin-bottom:4px">📦 ${fmtM3Transp(Number(t.m3PorViagem)*Number(t.qtd||0))} m³ (${fmtM3Transp(t.m3PorViagem)} m³/viagem)</div>`:''}
+      ${t.obs?`<div style="font-size:11px;color:var(--mu);margin-top:6px;font-style:italic">📝 ${esc(t.obs)}</div>`:''}
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn btn-edit btn-sm" onclick="editarTranspSimples('${t.id}')">✎ Editar</button>
+        <button class="btn btn-er btn-sm" onclick="excluirTranspSimples('${t.id}')">✕ Excluir</button>
+      </div>
+    </div>`).join('');
+}
+
+/* ══════════════════════════════════════════════════════════
+   RELATÓRIO DE TRANSPORTE — TOGGLE SIMPLES/AVANÇADO
+   ══════════════════════════════════════════════════════════ */
+function transpSetModoRel(modo){
+  document.getElementById('transprel-simples').style.display=modo==='simples'?'':'none';
+  document.getElementById('transprel-avancado').style.display=modo==='avancado'?'':'none';
+  document.querySelectorAll('#tab-transpRelatorio > .seg .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.v===modo));
+  if(modo==='simples'){transpSimplesPopularFiltrosRel();renderTranspSimplesRel();}
+  else{transpPopularRelFiltros();}
+}
+
+function transpSimplesPopularFiltrosRel(){
+  const selEq=document.getElementById('transprels-eq');
+  if(selEq){
+    const cur=selEq.value;
+    const eqIds=new Set(DB.transpSimples.map(t=>t.eqId));
+    const eqs=DB.eqs.filter(e=>eqIds.has(e.id)).sort((a,b)=>(a.mod||'').localeCompare(b.mod||'','pt-BR'));
+    selEq.innerHTML='<option value="">Todos os caminhões</option>'+
+      eqs.map(e=>`<option value="${e.id}">${esc(e.mod)}</option>`).join('');
+    selEq.value=cur||'';
+  }
+  const selAtv=document.getElementById('transprels-atv');
+  if(selAtv){
+    const cur=selAtv.value;
+    const atvIds=new Set(DB.transpSimples.map(t=>t.atvId).filter(Boolean));
+    const atvs=DB.rdoAtv.filter(a=>atvIds.has(a.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+    selAtv.innerHTML='<option value="">Todas as atividades</option>'+
+      atvs.map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join('');
+    selAtv.value=cur||'';
+  }
+  const selMat=document.getElementById('transprels-material');
+  if(selMat){
+    const cur=selMat.value;
+    const materiais=[...new Set(DB.transpSimples.map(t=>(t.material||'').trim()).filter(Boolean))]
+      .sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    selMat.innerHTML='<option value="">Todos os materiais</option>'+
+      materiais.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    selMat.value=cur||'';
+  }
+}
+
+function transpSimplesFiltrarLans(){
+  const ini=document.getElementById('transprels-ini')?.value||'';
+  const fim=document.getElementById('transprels-fim')?.value||'';
+  const eqFil=document.getElementById('transprels-eq')?.value||'';
+  const atvFil=document.getElementById('transprels-atv')?.value||'';
+  const matFil=document.getElementById('transprels-material')?.value||'';
+  let lans=[...DB.transpSimples];
+  if(ini)lans=lans.filter(l=>l.dt>=ini);
+  if(fim)lans=lans.filter(l=>l.dt<=fim);
+  if(eqFil)lans=lans.filter(l=>l.eqId===eqFil);
+  if(atvFil)lans=lans.filter(l=>l.atvId===atvFil);
+  if(matFil)lans=lans.filter(l=>l.material===matFil);
+  return lans;
+}
+
+function _transpSimplesM3Informado(t){
+  return t.m3PorViagem!==null&&t.m3PorViagem!==undefined&&t.m3PorViagem!==''&&Number.isFinite(Number(t.m3PorViagem))&&Number(t.m3PorViagem)>=0;
+}
+function fmtM3Transp(v){return(Number(v)||0).toFixed(2).replace('.',',');}
+function _transpSimplesResumos(lans){
+  const porMaterial={},porAtv={},porEq={},porDia={};
+  const porMaterialM3={},porAtvM3={},porEqM3={},porDiaM3={};
+  let totalM3=0,temM3=false;
+  lans.forEach(t=>{
+    const qtd=Number(t.qtd)||0;
+    const informouM3=_transpSimplesM3Informado(t);
+    const volume=informouM3?Number(t.m3PorViagem)*qtd:0;
+    if(informouM3){temM3=true;totalM3+=volume;}
+    const km=t.material||'—';
+    if(!porMaterial[km])porMaterial[km]=0;
+    porMaterial[km]+=qtd;
+    const ka=t.atvNome||'Sem atividade';
+    if(!porAtv[ka])porAtv[ka]=0;
+    porAtv[ka]+=qtd;
+    const ke=t.eqMod||'—';
+    if(!porEq[ke])porEq[ke]=0;
+    porEq[ke]+=qtd;
+    const kd=t.dt||'—';
+    if(!porDia[kd])porDia[kd]=0;
+    porDia[kd]+=qtd;
+    if(informouM3){
+      porMaterialM3[km]=(porMaterialM3[km]||0)+volume;
+      porAtvM3[ka]=(porAtvM3[ka]||0)+volume;
+      porEqM3[ke]=(porEqM3[ke]||0)+volume;
+      porDiaM3[kd]=(porDiaM3[kd]||0)+volume;
+    }
+  });
+  return{porMaterial,porAtv,porEq,porDia,porMaterialM3,porAtvM3,porEqM3,porDiaM3,totalM3,temM3};
+}
+function _transpSimplesTabelaHTML(obj,volumes={},temM3=false){
+  const keys=Object.keys(obj).sort((a,b)=>obj[b]-obj[a]);
+  if(!keys.length)return`<p style="color:var(--mu);font-size:12.5px">Nenhum dado no período.</p>`;
+  const total=keys.reduce((s,k)=>s+obj[k],0);
+  const totalM3=keys.reduce((s,k)=>s+(Number(volumes[k])||0),0);
+  return`<table style="width:100%;border-collapse:collapse">
+    ${temM3?'<thead><tr><th style="text-align:left;padding:7px 10px">Descrição</th><th style="text-align:right;padding:7px 10px">Viagens</th><th style="text-align:right;padding:7px 10px">M³</th></tr></thead>':''}
+    <tbody>${keys.map((k,i)=>`<tr style="${i%2===0?'background:rgba(0,0,0,.02)':''}">
+      <td style="padding:7px 10px;font-size:12.5px">${esc(k)}</td>
+      <td style="padding:7px 10px;text-align:right;font-weight:700;color:#15803d;font-size:12.5px">${obj[k]} viagem(ns)</td>
+      ${temM3?`<td style="padding:7px 10px;text-align:right;font-weight:700;color:#0f766e;font-size:12.5px">${Object.prototype.hasOwnProperty.call(volumes,k)?fmtM3Transp(volumes[k])+' m³':'—'}</td>`:''}
+    </tr>`).join('')}</tbody>
+    <tfoot><tr style="border-top:2px solid #15803d">
+      <td style="padding:8px 10px;font-weight:800;font-size:12px">TOTAL</td>
+      <td style="padding:8px 10px;text-align:right;font-weight:900;color:#15803d;font-size:14px">${total}</td>
+      ${temM3?`<td style="padding:8px 10px;text-align:right;font-weight:900;color:#0f766e;font-size:14px">${fmtM3Transp(totalM3)} m³</td>`:''}
+    </tr></tfoot>
+  </table>`;
+}
+/* Igual à tabela genérica acima, mas ordenada cronologicamente (não por
+   quantidade) e com as datas formatadas em dd/mm/aaaa — faz mais sentido
+   para um resumo por dia do que ordenar por total de viagens. */
+function _transpSimplesTabelaDiaHTML(obj,volumes={},temM3=false){
+  const keys=Object.keys(obj).sort((a,b)=>a.localeCompare(b));
+  if(!keys.length)return`<p style="color:var(--mu);font-size:12.5px">Nenhum dado no período.</p>`;
+  const total=keys.reduce((s,k)=>s+obj[k],0);
+  const totalM3=keys.reduce((s,k)=>s+(Number(volumes[k])||0),0);
+  return`<table style="width:100%;border-collapse:collapse">
+    ${temM3?'<thead><tr><th style="text-align:left;padding:7px 10px">Data</th><th style="text-align:right;padding:7px 10px">Viagens</th><th style="text-align:right;padding:7px 10px">M³</th></tr></thead>':''}
+    <tbody>${keys.map((k,i)=>`<tr style="${i%2===0?'background:rgba(0,0,0,.02)':''}">
+      <td style="padding:7px 10px;font-size:12.5px">${fmtDate(k)}</td>
+      <td style="padding:7px 10px;text-align:right;font-weight:700;color:#15803d;font-size:12.5px">${obj[k]} viagem(ns)</td>
+      ${temM3?`<td style="padding:7px 10px;text-align:right;font-weight:700;color:#0f766e;font-size:12.5px">${Object.prototype.hasOwnProperty.call(volumes,k)?fmtM3Transp(volumes[k])+' m³':'—'}</td>`:''}
+    </tr>`).join('')}</tbody>
+    <tfoot><tr style="border-top:2px solid #15803d">
+      <td style="padding:8px 10px;font-weight:800;font-size:12px">TOTAL</td>
+      <td style="padding:8px 10px;text-align:right;font-weight:900;color:#15803d;font-size:14px">${total}</td>
+      ${temM3?`<td style="padding:8px 10px;text-align:right;font-weight:900;color:#0f766e;font-size:14px">${fmtM3Transp(totalM3)} m³</td>`:''}
+    </tr></tfoot>
+  </table>`;
+}
+
+function renderTranspSimplesRel(){
+  transpSimplesPopularFiltrosRel();
+  const lans=transpSimplesFiltrarLans();
+  const totViagens=lans.reduce((s,t)=>s+t.qtd,0);
+  const eqUnicos=new Set(lans.map(t=>t.eqId)).size;
+  const elCnt=document.getElementById('transprels-cnt');if(elCnt)elCnt.textContent=lans.length;
+  const elViagens=document.getElementById('transprels-viagens');if(elViagens)elViagens.textContent=totViagens;
+  const elEq=document.getElementById('transprels-eq-cnt');if(elEq)elEq.textContent=eqUnicos;
+  const{porMaterial,porAtv,porEq,porDia,porMaterialM3,porAtvM3,porEqM3,porDiaM3,totalM3,temM3}=_transpSimplesResumos(lans);
+  const elM3=document.getElementById('transprels-m3');if(elM3)elM3.textContent=temM3?`${fmtM3Transp(totalM3)} m³`:'—';
+  const elMat=document.getElementById('transprels-por-material');if(elMat)elMat.innerHTML=_transpSimplesTabelaHTML(porMaterial,porMaterialM3,temM3);
+  const elAtv=document.getElementById('transprels-por-atv');if(elAtv)elAtv.innerHTML=_transpSimplesTabelaHTML(porAtv,porAtvM3,temM3);
+  const elEqTab=document.getElementById('transprels-por-eq');if(elEqTab)elEqTab.innerHTML=_transpSimplesTabelaHTML(porEq,porEqM3,temM3);
+  const elDia=document.getElementById('transprels-por-dia');if(elDia)elDia.innerHTML=_transpSimplesTabelaDiaHTML(porDia,porDiaM3,temM3);
+}
+
+function printRelatorioTranspSimples(){
+  const lans=transpSimplesFiltrarLans().sort((a,b)=>a.dt.localeCompare(b.dt));
+  if(!lans.length){toast('Nenhum lançamento para imprimir!','err');return;}
+  const ini=document.getElementById('transprels-ini')?.value||'';
+  const fim=document.getElementById('transprels-fim')?.value||'';
+  const eqFil=document.getElementById('transprels-eq')?.value||'';
+  const atvFil=document.getElementById('transprels-atv')?.value||'';
+  const matFil=document.getElementById('transprels-material')?.value||'';
+  const totViagens=lans.reduce((s,t)=>s+t.qtd,0);
+  const{porMaterial,porAtv,porEq,porDia,porMaterialM3,porAtvM3,porEqM3,porDiaM3,totalM3,temM3}=_transpSimplesResumos(lans);
+
+  const showMaterial=document.getElementById('transprels-show-material')?.checked??true;
+  const showAtividade=document.getElementById('transprels-show-atividade')?.checked??true;
+  const showCaminhao=document.getElementById('transprels-show-caminhao')?.checked??true;
+  const showDia=document.getElementById('transprels-show-dia')?.checked??true;
+  const showDetalhe=document.getElementById('transprels-show-detalhe')?.checked??true;
+  if(!showMaterial&&!showAtividade&&!showCaminhao&&!showDia&&!showDetalhe){toast('Selecione ao menos uma seção para exibir no relatório!','err');return;}
+
+  let periodoTxt='Todos os períodos';
+  if(ini&&fim)periodoTxt=`${fmtDate(ini)} a ${fmtDate(fim)}`;
+  else if(ini)periodoTxt=`A partir de ${fmtDate(ini)}`;
+  else if(fim)periodoTxt=`Até ${fmtDate(fim)}`;
+
+  const eqNomeFil=eqFil?(DB.eqs.find(e=>e.id===eqFil)?.mod||eqFil):'Todos';
+  const atvNomeFil=atvFil?(DB.rdoAtv.find(a=>a.id===atvFil)?.nome||atvFil):'Todas';
+  const matNomeFil=matFil||'Todos';
+  const now=new Date().toLocaleString('pt-BR');
+
+  const tblResumo=(obj,volumes)=>{
+    const keys=Object.keys(obj).sort((a,b)=>obj[b]-obj[a]);
+    const total=keys.reduce((s,k)=>s+obj[k],0);
+    const totalM3Grupo=keys.reduce((s,k)=>s+(Number(volumes[k])||0),0);
+    const linhas=keys.map((k,i)=>`<tr class="${i%2===0?'ev':''}"><td>${esc(k)}</td><td class="num">${obj[k]}</td>${temM3?`<td class="num">${Object.prototype.hasOwnProperty.call(volumes,k)?fmtM3Transp(volumes[k])+' m³':'—'}</td>`:''}</tr>`).join('');
+    return`<table><thead><tr><th>Descrição</th><th>Viagens</th>${temM3?'<th>M³ total</th>':''}</tr></thead><tbody>${linhas}</tbody>
+    <tfoot><tr class="tf"><td>TOTAL — ${total} viagem(ns)</td><td class="num">${total}</td>${temM3?`<td class="num">${fmtM3Transp(totalM3Grupo)} m³</td>`:''}</tr></tfoot></table>`;
+  };
+  const tblResumoDia=(obj,volumes)=>{
+    const keys=Object.keys(obj).sort((a,b)=>a.localeCompare(b));
+    const total=keys.reduce((s,k)=>s+obj[k],0);
+    const totalM3Grupo=keys.reduce((s,k)=>s+(Number(volumes[k])||0),0);
+    const linhas=keys.map((k,i)=>`<tr class="${i%2===0?'ev':''}"><td>${fmtDate(k)}</td><td class="num">${obj[k]}</td>${temM3?`<td class="num">${Object.prototype.hasOwnProperty.call(volumes,k)?fmtM3Transp(volumes[k])+' m³':'—'}</td>`:''}</tr>`).join('');
+    return`<table><thead><tr><th>Data</th><th>Viagens</th>${temM3?'<th>M³ total</th>':''}</tr></thead><tbody>${linhas}</tbody>
+    <tfoot><tr class="tf"><td>TOTAL — ${total} viagem(ns)</td><td class="num">${total}</td>${temM3?`<td class="num">${fmtM3Transp(totalM3Grupo)} m³</td>`:''}</tr></tfoot></table>`;
+  };
+
+  const linhasDetalhe=lans.map((t,i)=>{
+    const informouM3=_transpSimplesM3Informado(t);
+    const volumeM3=informouM3?Number(t.m3PorViagem)*Number(t.qtd||0):0;
+    return`<tr class="${i%2===0?'ev':''}">
+      <td>${fmtDate(t.dt)}</td><td>${esc(t.eqMod)}</td><td>${esc(t.material)}</td><td>${esc(t.atvNome||'—')}</td><td class="num">${t.qtd}</td>
+      ${temM3?`<td class="num">${informouM3?fmtM3Transp(t.m3PorViagem)+' m³':'—'}</td><td class="num">${informouM3?fmtM3Transp(volumeM3)+' m³':'—'}</td>`:''}
+    </tr>`;
+  }).join('');
+
+  const secMaterial=showMaterial?`<div class="stitle">📦 Resumo por Material</div>${tblResumo(porMaterial,porMaterialM3)}`:'';
+  const secAtividade=showAtividade?`<div class="stitle">🚛 Resumo por Atividade</div>${tblResumo(porAtv,porAtvM3)}`:'';
+  const secCaminhao=showCaminhao?`<div class="stitle">🚚 Resumo por Caminhão</div>${tblResumo(porEq,porEqM3)}`:'';
+  const secDia=showDia?`<div class="stitle">🗓 Resumo por Dia</div>${tblResumoDia(porDia,porDiaM3)}`:'';
+  const secDetalhe=showDetalhe?`<div class="stitle">📋 Detalhe dos Lançamentos</div>
+<table><thead><tr><th>Data</th><th>Caminhão</th><th>Material</th><th>Atividade</th><th>Viagens</th>${temM3?'<th>M³/viagem</th><th>Volume total</th>':''}</tr></thead>
+<tbody>${linhasDetalhe}</tbody></table>`:'';
+
+  const logoEl=document.querySelector('#app-header img');
+  const logoSrc=logoEl?logoEl.src:'';
+
+  const html=`<!DOCTYPE html><html lang="pt-BR"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relatório Simples de Transporte — ${periodoTxt}</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial,sans-serif;font-size:10.5px;color:#111;background:#fff;padding:18px}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;padding-bottom:12px;border-bottom:4px solid #1a3a8a}
+.hdr-left{display:flex;align-items:center}
+.hdr-left img{height:36px;width:auto;object-fit:contain;margin-right:12px;flex-shrink:0}
+.co-name{font-size:16px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;color:#1a3a8a}
+.co-sub{font-size:9px;color:#888;letter-spacing:.8px;text-transform:uppercase;margin-top:2px}
+.pi{text-align:right;font-size:10px;color:#666;line-height:1.6}
+.ibox{background:#fffbf0;border:1px solid #fde68a;border-left:4px solid #b45309;border-radius:4px;padding:10px 16px;margin-bottom:14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.ii label{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:#888;margin-bottom:1px}
+.ii span{font-size:13px;font-weight:700;color:#111}
+.ii .obra{color:#b45309}
+.stitle{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#b45309;border-bottom:1px solid #e0e0e0;padding-bottom:5px;margin:14px 0 10px}
+.tgrid{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.tc{border:1px solid #e0e0e0;border-radius:6px;padding:10px 14px;text-align:center;min-width:110px;flex:1}
+.tc label{font-size:9px;text-transform:uppercase;letter-spacing:.7px;color:#888;display:block;margin-bottom:3px}
+.tc span{font-size:18px;font-weight:900;color:#b45309;display:block}
+.tc span.g{color:#16a34a}.tc span.r{color:#c41c1c}.tc span.b{color:#1a3a8a}
+table{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:10px}
+th{background:#1a3a8a;color:#fff;padding:7px 8px;text-align:left;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;white-space:nowrap}
+td{padding:5px 8px;border-bottom:1px solid #efefef;vertical-align:top}
+tr.ev td{background:#fffbf0}
+td.num{text-align:right;font-weight:700;font-family:'Arial Narrow',Arial,sans-serif;color:#15803d}
+.tf td{background:#b45309!important;color:#fff!important;font-weight:700;padding:8px;border:none;font-size:10.5px}
+.tf .num{color:#fef3c7!important;font-size:12px;text-align:right}
+.foot{border-top:1px solid #e0e0e0;padding-top:8px;margin-top:10px;display:flex;justify-content:space-between;font-size:9px;color:#bbb}
+@media print{body{padding:8px}@page{margin:12mm 8mm;size:A4 landscape}}
+</style></head><body>
+<div class="hdr">
+  <div class="hdr-left">
+    ${logoSrc?`<img src="${logoSrc}" alt="CTM">`:''}
+    <div><div class="co-name">Angelis Gerenciamento de Obras</div><div class="co-sub">Relatório Simples de Transporte de Material — Uberlândia · MG</div></div>
+  </div>
+  <div class="pi"><div>Emitido em:</div><div><strong>${now}</strong></div><div>Lançamentos no período: <strong>${lans.length}</strong></div></div>
+</div>
+<div class="ibox">
+  <div class="ii"><label>Período</label><span>${periodoTxt}</span></div>
+  <div class="ii"><label>Caminhão filtrado</label><span>${esc(eqNomeFil)}</span></div>
+  <div class="ii"><label>Atividade filtrada</label><span class="obra">${esc(atvNomeFil)}</span></div>
+  <div class="ii"><label>Material filtrado</label><span class="obra">${esc(matNomeFil)}</span></div>
+</div>
+<div class="stitle">Resumo Geral</div>
+<div class="tgrid">
+  <div class="tc"><label>🎫 Total de Viagens</label><span>${totViagens}</span></div>
+  ${temM3?`<div class="tc"><label>📦 Volume total</label><span class="g">${fmtM3Transp(totalM3)} m³</span></div>`:''}
+</div>
+${secMaterial}
+${secAtividade}
+${secCaminhao}
+${secDia}
+${secDetalhe}
+<div class="foot">
+  <span>Angelis Gerenciamento de Obras · Uberlândia, MG</span>
+  <span>Gerado automaticamente • ${now}</span>
+</div>
+
+</body></html>`;
+
+  abrirRelatorio(html);
+}
+
+/* ══ TRANSPORTE – ORIGENS ══════════════════════════════════ */
+function cadastrarOrigem(){
+  const nome=document.getElementById('orig-nome').value.trim();
+  const local=document.getElementById('orig-local').value.trim();
+  if(!nome){toast('Informe o nome da origem!','err');return;}
+  const dup=DB.origens.find(o=>o.nome.toLowerCase()===nome.toLowerCase());
+  if(dup){toast('Origem já cadastrada!','err');return;}
+  DB.origens=[...DB.origens,{id:uid(),nome,local}];
+  document.getElementById('orig-nome').value='';
+  document.getElementById('orig-local').value='';
+  renderOrigList();
+  transpPopularSelects();
+  toast('Origem cadastrada!');
+  agendarBackupLocal();
+}
+
+function deletarOrigem(id){
+  const o=DB.origens.find(x=>x.id===id);if(!o)return;
+  const usos=DB.transpLans.filter(t=>t.origemId===id).length;
+  if(!confirm(`Remover a origem "${o.nome}"?${usos>0?`\n\n${usos} ticket(s) referencia esta origem (os tickets NÃO serão excluídos).`:''}`))return;
+  DB.origens=DB.origens.filter(x=>x.id!==id);
+  renderOrigList();
+  transpPopularSelects();
+  toast('Origem removida.');
+}
+
+function renderOrigList(){
+  const el=document.getElementById('orig-list');if(!el)return;
+  const ors=[...DB.origens].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const cnt=document.getElementById('tnb-cnt-orig');
+  if(cnt)cnt.textContent=ors.length;
+  if(!ors.length){el.innerHTML='<div class="empty"><div class="ei">📍</div><p>Nenhuma origem cadastrada</p></div>';return;}
+  el.innerHTML=ors.map(o=>{
+    const usos=DB.transpLans.filter(t=>t.origemId===o.id).length;
+    return`<div class="orig-item">
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:14px">📍 ${esc(o.nome)}</div>
+        ${o.local?`<div style="font-size:12px;color:var(--mu);margin-top:2px">📌 ${esc(o.local)}</div>`:''}
+        <div style="font-size:11px;color:var(--mu);margin-top:3px">${usos} ticket(s) registrado(s)</div>
+      </div>
+      <button class="btn btn-edit btn-sm" onclick="abrirEditOrig('${o.id}')">✎ Editar</button>
+      <button class="btn btn-er btn-sm" onclick="deletarOrigem('${o.id}')">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function abrirEditOrig(id){
+  const o=DB.origens.find(x=>x.id===id);if(!o)return;
+  document.getElementById('edt-orig-id').value=o.id;
+  document.getElementById('edt-orig-nome').value=o.nome||'';
+  document.getElementById('edt-orig-local').value=o.local||'';
+  abrirModalA11y('modal-orig');
+}
+function fecharModalOrig(){fecharModalA11y('modal-orig');}
+function salvarEdicaoOrig(){
+  const id=document.getElementById('edt-orig-id').value;
+  const nome=document.getElementById('edt-orig-nome').value.trim();
+  const local=document.getElementById('edt-orig-local').value.trim();
+  if(!nome){toast('Informe o nome da origem!','err');return;}
+  const dup=DB.origens.find(o=>o.id!==id&&o.nome.toLowerCase()===nome.toLowerCase());
+  if(dup){toast('Já existe uma origem com esse nome!','err');return;}
+  const origAtual=DB.origens.find(o=>o.id===id);
+  const nomeAntigo=origAtual?.nome;
+  DB.origens=DB.origens.map(o=>o.id===id?{...o,nome,local}:o);
+  // Atualiza o nome em tickets de transporte já registrados
+  if(nomeAntigo&&nomeAntigo!==nome){
+    DB.transpLans=DB.transpLans.map(t=>t.origemId===id?{...t,origemNome:nome}:t);
+  }
+  fecharModalOrig();renderOrigList();transpPopularSelects();toast('Origem atualizada!');
+  agendarBackupLocal();
+}
+
+/* ══ TRANSPORTE – RELATÓRIO ════════════════════════════════ */
+function renderTranspRel(){
+  // Sempre re-popula o select de origens para garantir que esteja atualizado
+  const selOrig=document.getElementById('trel-origem');
+  if(selOrig){
+    const cur=selOrig.value;
+    selOrig.innerHTML='<option value="">Todas as origens</option>'+
+      [...DB.origens].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))
+        .map(o=>`<option value="${o.id}">${esc(o.nome)}</option>`).join('');
+    selOrig.value=cur||'';
+  }
+  // Sempre re-popula o select de atividades
+  const selAtvRel=document.getElementById('trel-atv');
+  if(selAtvRel){
+    const cur=selAtvRel.value;
+    selAtvRel.innerHTML='<option value="">Todas as atividades</option>'+
+      [...DB.rdoAtv].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))
+        .map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join('');
+    selAtvRel.value=cur||'';
+  }
+  // Sempre re-popula o select de caminhões (equipamentos com ticket registrado)
+  const selEqRel=document.getElementById('trel-eq');
+  if(selEqRel){
+    const cur=selEqRel.value;
+    const eqIds=new Set(DB.transpLans.map(l=>l.eqId));
+    const eqs=DB.eqs.filter(e=>eqIds.has(e.id)).sort((a,b)=>(a.mod||'').localeCompare(b.mod||'','pt-BR'));
+    selEqRel.innerHTML='<option value="">Todos os caminhões</option>'+
+      eqs.map(e=>`<option value="${e.id}">${esc(e.mod||e.id)}</option>`).join('');
+    selEqRel.value=cur||'';
+  }
+  // Sempre re-popula o select de materiais
+  const selMatRel=document.getElementById('trel-material');
+  if(selMatRel){
+    const cur=selMatRel.value;
+    const materiais=[...new Set(DB.transpLans.map(l=>(l.material||'').trim()).filter(Boolean))]
+      .sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    selMatRel.innerHTML='<option value="">Todos os materiais</option>'+
+      materiais.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    selMatRel.value=cur||'';
+  }
+
+  const ini=document.getElementById('trel-ini')?.value||'';
+  const fim=document.getElementById('trel-fim')?.value||'';
+  const origemFil=selOrig?.value||'';
+  const destFil=document.getElementById('trel-destino')?.value||'';
+  const atvFil=selAtvRel?.value||'';
+  const eqFil=selEqRel?.value||'';
+  const matFil=selMatRel?.value||'';
+
+  let lans=[...DB.transpLans].sort((a,b)=>a.dt.localeCompare(b.dt)||a.ts.localeCompare(b.ts));
+  if(ini)lans=lans.filter(l=>l.dt>=ini);
+  if(fim)lans=lans.filter(l=>l.dt<=fim);
+  if(origemFil)lans=lans.filter(l=>l.origemId===origemFil);
+  if(destFil)lans=lans.filter(l=>l.destino===destFil);
+  if(atvFil)lans=lans.filter(l=>l.atvId===atvFil);
+  if(eqFil)lans=lans.filter(l=>l.eqId===eqFil);
+  if(matFil)lans=lans.filter(l=>l.material===matFil);
+
+  const totPB=lans.reduce((s,l)=>s+(+l.pb||0),0);
+  const totPL=lans.reduce((s,l)=>s+(+l.pl||0),0);
+  const eqsUnicos=new Set(lans.map(l=>l.eqId)).size;
+
+  // Agrupa por atividade
+  const porAtv={};
+  lans.forEach(t=>{
+    const key=t.atvId||'sem';
+    if(!porAtv[key])porAtv[key]={nome:t.atvNome||'Sem atividade definida',tickets:[],pb:0,pl:0};
+    porAtv[key].tickets.push(t);
+    porAtv[key].pb+=(+t.pb||0);
+    porAtv[key].pl+=(+t.pl||0);
+  });
+  const atvKeys=Object.keys(porAtv).sort((a,b)=>porAtv[a].nome.localeCompare(porAtv[b].nome,'pt-BR'));
+
+  document.getElementById('trel-cnt').textContent=lans.length||'0';
+  document.getElementById('trel-pl-tot').textContent=fmtTon(totPL);
+  document.getElementById('trel-eq-cnt').textContent=eqsUnicos||'0';
+  const elAtvCnt=document.getElementById('trel-atv-cnt');
+  if(elAtvCnt)elAtvCnt.textContent=atvKeys.length||'0';
+
+  const container=document.getElementById('trel-por-atv');
+  const empty=document.getElementById('trel-empty');
+
+  if(!lans.length){
+    if(container)container.innerHTML='';
+    if(empty)empty.style.display='flex';
+    return;
+  }
+  if(empty)empty.style.display='none';
+
+  if(container){
+    container.innerHTML=atvKeys.map(key=>{
+      const g=porAtv[key];
+      const tks=[...g.tickets].sort((a,b)=>a.dt.localeCompare(b.dt)||a.ts.localeCompare(b.ts));
+      const linhas=tks.map((t,i)=>`
+        <tr style="${i%2===0?'background:rgba(0,0,0,.02)':''}">
+          <td style="padding:7px 10px;font-size:12.5px;white-space:nowrap">${fmtDate(t.dt)}</td>
+          <td style="padding:7px 10px;font-size:12.5px;font-weight:700;color:var(--warn);white-space:nowrap">#${esc(t.ticket)}</td>
+          <td style="padding:7px 10px;font-size:12.5px;white-space:nowrap">${esc(t.origemNome)}</td>
+          <td style="padding:7px 10px;font-size:12.5px;white-space:nowrap">${esc(t.destino)}</td>
+          <td style="padding:7px 10px;font-size:12.5px;white-space:nowrap">${esc(t.material)}</td>
+          <td style="padding:7px 10px;font-size:12.5px;white-space:nowrap">${esc(t.eqMod)}</td>
+          <td style="padding:7px 10px;text-align:right;font-size:12.5px;font-weight:700;white-space:nowrap">${fmtTon(t.pl)} t</td>
+        </tr>`).join('');
+      return`<div class="card" style="margin-bottom:10px">
+        <div class="ct">🚛 ${esc(g.nome)}<span style="margin-left:auto;font-family:'Barlow',sans-serif;font-size:11px;font-weight:600;color:var(--mu);letter-spacing:0">${tks.length} viagem(ns)</span></div>
+        <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;min-width:680px">
+          <thead><tr>
+            <th style="text-align:left;font-size:10.5px;color:var(--mu);padding:4px 10px;white-space:nowrap">Data</th>
+            <th style="text-align:left;font-size:10.5px;color:var(--mu);padding:4px 10px;white-space:nowrap">Ticket</th>
+            <th style="text-align:left;font-size:10.5px;color:var(--mu);padding:4px 10px;white-space:nowrap">Origem</th>
+            <th style="text-align:left;font-size:10.5px;color:var(--mu);padding:4px 10px;white-space:nowrap">Destino</th>
+            <th style="text-align:left;font-size:10.5px;color:var(--mu);padding:4px 10px;white-space:nowrap">Material</th>
+            <th style="text-align:left;font-size:10.5px;color:var(--mu);padding:4px 10px;white-space:nowrap">Equipamento</th>
+            <th style="text-align:right;font-size:10.5px;color:var(--mu);padding:4px 10px;white-space:nowrap">P. Líq.</th>
+          </tr></thead>
+          <tbody>${linhas}</tbody>
+          <tfoot><tr style="border-top:2px solid var(--warn)">
+            <td colspan="6" style="padding:8px 10px;font-weight:800;font-size:12px;white-space:nowrap">TOTAL — ${tks.length} viagem(ns)</td>
+            <td style="padding:8px 10px;text-align:right;font-weight:900;font-size:14px;white-space:nowrap">${fmtTon(g.pl)} t</td>
+          </tr></tfoot>
+        </table>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}

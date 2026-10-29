@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.html'), 'utf8').replace(/\r\n/g, '\n');
+const source = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'manifest.json'), 'utf8')).map((n) => fs.readFileSync(path.join(__dirname, '..', 'src', n), 'utf8')).join('\n').replace(/\r\n/g, '\n');
 const salvarDiariaBlock = source.slice(source.indexOf('function salvarDiaria(){'), source.indexOf('function iniciaisDia('));
 const checks = [
   ['card Cadastros Gerais ativo na home', source.includes("abrirModulo('cadastros')") && source.includes('Cadastros Gerais') && source.includes('>Ativo</div>')],

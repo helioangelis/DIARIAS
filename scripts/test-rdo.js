@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.html'), 'utf8').replace(/\r\n/g, '\n');
+const source = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'manifest.json'), 'utf8')).map((n) => fs.readFileSync(path.join(__dirname, '..', 'src', n), 'utf8')).join('\n').replace(/\r\n/g, '\n');
 const checks = [
   ['máquinas filtradas pela obra selecionada', source.includes("DB.eqs.filter(e=>(e.obra||'')===obra)") && source.includes('Selecione a obra para ver suas máquinas')],
   ['observação de parada/manutenção por máquina', source.includes('rdo-maq-obs') && source.includes('maquinasObs') && source.includes('atualizarObsMaqRdo')],

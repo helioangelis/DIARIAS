@@ -1,0 +1,66 @@
+<div id="screen-cadastros" class="screen" style="min-height:0">
+  <nav class="topnav">
+    <button class="tnb active" data-tab="cadEquip" onclick="showTabCad('cadEquip',this)">⚙️ Equipamentos <span id="tnb-cnt" style="background:var(--redL);color:var(--red);border:1px solid rgba(26,58,138,.3);border-radius:9px;padding:1px 7px;font-size:10px">0</span></button>
+    
+    <button class="tnb" data-tab="cadObra" onclick="showTabCad('cadObra',this)">🏗 Obras <span id="tnb-cnt-obras" style="background:var(--redL);color:var(--red);border:1px solid rgba(26,58,138,.3);border-radius:9px;padding:1px 7px;font-size:10px">0</span></button>
+    <button class="tnb" data-tab="cadAtv" onclick="showTabCad('cadAtv',this)">🚛 Atividades <span id="tnb-cnt-rdo" style="background:var(--redL);color:var(--red);border:1px solid rgba(26,58,138,.3);border-radius:9px;padding:1px 7px;font-size:10px">0</span></button>
+  </nav>
+  <div class="mod-scroll" id="cad-scroll">
+
+    <!-- CADASTRO DE EQUIPAMENTOS -->
+    <div id="tab-cadEquip" class="tab active">
+      <div class="sh"><div class="st">Cadastro de <em>Equipamentos</em></div><div class="ss">Registre os equipamentos da frota CTM</div></div>
+      <div class="card">
+        <div class="ct">➕ Novo Equipamento</div>
+        <div class="fg"><label for="eq-mod">Modelo do Equipamento *</label><input type="text" id="eq-mod" placeholder="Ex: Escavadeira Komatsu PC 200" autocomplete="off" onkeydown="if(event.key==='Enter')cadastrar()" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        <div class="fg"><label for="eq-emp">Empresa</label><input type="text" id="eq-emp" placeholder="Angelis Gerenciamento de Obras" onkeydown="if(event.key==='Enter')cadastrar()" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        <div class="fg"><label for="eq-obra">Obra</label><select id="eq-obra"><option value="">— Selecione a obra —</option></select></div>
+        <button class="btn btn-red" onclick="cadastrar()" style="margin-top:4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Cadastrar</button>
+      </div>
+      <div class="card">
+        <div class="ct" style="justify-content:space-between">📋 Equipamentos Cadastrados<button class="btn btn-ghost btn-sm" style="width:auto;min-height:30px;padding:5px 12px;margin:0" onclick="printRelatorioCadastro('eq')">📊 Relatório</button></div>
+        <div id="eq-list"><div class="empty"><div class="ei">🔧</div><p>Nenhum equipamento cadastrado</p></div></div>
+      </div>
+    </div>
+
+    <!-- CADASTRO DE FUNCIONÁRIOS -->
+    <!-- CADASTRO DE OBRAS -->
+    <div id="tab-cadObra" class="tab">
+      <div class="sh"><div class="st">Cadastro de <em>Obras</em></div><div class="ss">Registre as obras/locais usados nos lançamentos</div></div>
+      <div class="card">
+        <div class="ct">➕ Nova Obra</div>
+        <div class="fg"><label for="obra-nome">Nome da Obra / Local *</label><input type="text" id="obra-nome" placeholder="Ex: Rodovia BR-050 Lote 3" autocomplete="off" onkeydown="if(event.key==='Enter')cadastrarObra()" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        <button class="btn btn-red" onclick="cadastrarObra()" style="margin-top:4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Cadastrar</button>
+      </div>
+      <div class="card">
+        <div class="ct" style="justify-content:space-between">📋 Obras Cadastradas<button class="btn btn-ghost btn-sm" style="width:auto;min-height:30px;padding:5px 12px;margin:0" onclick="printRelatorioCadastro('obra')">📊 Relatório</button></div>
+        <div id="obra-list"><div class="empty"><div class="ei">🏗</div><p>Nenhuma obra cadastrada</p></div></div>
+      </div>
+    </div>
+
+    <!-- CADASTRO DE ATIVIDADES -->
+    <div id="tab-cadAtv" class="tab">
+      <div class="sh"><div class="st">Cadastro de <em>Atividades</em></div><div class="ss">Registre as atividades realizadas no RDO</div></div>
+      <div class="card">
+        <div class="ct">➕ Nova Atividade</div>
+        <div class="fg"><label for="rdo-atv-nome">Nome da Atividade *</label><input type="text" id="rdo-atv-nome" placeholder="Ex: Terraplenagem, Escavação, Transporte..." autocomplete="off" onkeydown="if(event.key==='Enter')cadastrarAtividade()" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        <div class="fg" style="margin-bottom:0"><label for="rdo-atv-m3">M³ por Viagem <span style="font-size:10px;color:var(--mu)">(opcional — para basculantes)</span></label><input type="number" id="rdo-atv-m3" placeholder="Ex: 12" min="0" step="0.1" inputmode="decimal"></div>
+        <button class="btn btn-ok" onclick="cadastrarAtividade()" style="margin-top:12px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Cadastrar</button>
+      </div>
+      <div class="card">
+        <div class="ct" style="justify-content:space-between">📋 Atividades Cadastradas<button class="btn btn-ghost btn-sm" style="width:auto;min-height:30px;padding:5px 12px;margin:0" onclick="printRelatorioCadastro('atv')">📊 Relatório</button></div>
+        <div id="rdo-atv-list"><div class="empty"><div class="ei">🚛</div><p>Nenhuma atividade cadastrada</p></div></div>
+      </div>
+    </div>
+
+  </div><!-- /cad-scroll -->
+  <nav class="mod-bnav">
+    <button class="nbt" onclick="voltarHome()"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Início</button>
+    <button class="nbt active" data-tab="cadEquip" onclick="showTabCad('cadEquip',this)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Equip.<span class="nbadge" id="nb-cnt">0</span></button>
+    
+    <button class="nbt" data-tab="cadObra" onclick="showTabCad('cadObra',this)"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Obras<span class="nbadge" id="nb-cnt-obras">0</span></button>
+    <button class="nbt" data-tab="cadAtv" onclick="showTabCad('cadAtv',this)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Ativid.<span class="nbadge" id="nb-cnt-rdo">0</span></button>
+  </nav>
+</div>
+
+<!-- ══ MÁQUINAS ════════════════════════════════════════════ -->

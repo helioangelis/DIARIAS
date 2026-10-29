@@ -1,9 +1,9 @@
 const fs = require('fs');
 const path = require('path');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.html'), 'utf8').replace(/\r\n/g, '\n');
+const source = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'manifest.json'), 'utf8')).map((n) => fs.readFileSync(path.join(__dirname, '..', 'src', n), 'utf8')).join('\n').replace(/\r\n/g, '\n');
 const checks = [
-  ['Firebase continua configurado', source.includes('projectId: "ctm-gestao"')],
+  ['Firebase continua configurado', source.includes('projectId: "angelis-gerenciamento"')],
   ['espera pela sincronização online antes da inicialização', source.includes('await Promise.race([fsOnlineReady')],
   ['Firebase hidrata, inicia listener e envia fila pendente', source.includes("fsPullAll().then(function(){fsHydrated=true;fsStartLiveSync();return fsFlushAll();}).then(function(){if(typeof updateDBStatus==='function')updateDBStatus();}).finally(function(){if(fsOnlineReadyResolve)fsOnlineReadyResolve();})") && source.includes('fsCollection().onSnapshot(function(snapshot)') && source.includes('FS_OUTBOX_KEY')],
   ['backup local nativo implementado', source.includes('async function salvarBackupNativo(') && source.includes("path:'CTM_Manus/backup_local.json'")],

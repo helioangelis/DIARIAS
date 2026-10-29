@@ -1,0 +1,807 @@
+<script>
+const APP_VERSION='__APP_VERSION__';
+const APP_BUILD=Number('__APP_BUILD__')||0;
+const APP_UPDATE_MANIFEST='https://angelis-gerenciamento.web.app/updates/manifest.json';
+const APP_GITHUB_RELEASES='https://api.github.com/repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100';
+let _updateBusy=false;
+function _versaoNumerica(v){return String(v||'0').split('.').map(n=>parseInt(n)||0).slice(0,3).reduce((n,x)=>n*1000+x,0);}
+function _atualizacaoDisponivel(info){return info.build>APP_BUILD||(_versaoNumerica(info.version)>_versaoNumerica(APP_VERSION));}
+function _releaseAssetFromGithub(releases,platform){
+  if(!Array.isArray(releases))return null;
+  const desktop=platform==='desktop',tagPattern=desktop?/^angelis-desktop-(\d+)$/i:/^angelis-build-(\d+)$/i;
+  const fileName=desktop?'angelis-gerenciamento-desktop.exe':'angelis-gerenciamento.apk';
+  return releases.filter(function(release){return release&&!release.draft&&!release.prerelease;}).map(function(release){
+    const match=String(release.tag_name||'').match(tagPattern);if(!match)return null;
+    const file=(release.assets||[]).find(function(asset){return asset.name===fileName&&asset.browser_download_url;});if(!file)return null;
+    const versionMatch=(String(release.name||'')+' '+String(release.body||'')).match(/\bv?(\d+(?:\.\d+){1,2})\b/i);
+    return{version:versionMatch?versionMatch[1]:APP_VERSION,build:Number(match[1]),fileName:fileName,url:file.browser_download_url};
+  }).filter(Boolean).sort(function(a,b){return b.build-a.build;})[0]||null;
+}
+async function _buscarJSON(url,headers){
+  const controller=typeof AbortController==='function'?new AbortController():null;
+  const timer=controller?setTimeout(function(){controller.abort();},7000):null;
+  try{
+    const options={cache:'no-store',mode:'cors',headers:headers||{Accept:'application/json'}};
+    if(controller)options.signal=controller.signal;
+    const resp=await fetch(url,options);
+    if(!resp.ok)throw new Error(`Servidor de atualização indisponível (${resp.status})`);
+    return await resp.json();
+  }finally{if(timer)clearTimeout(timer);}
+}
+async function verificarAtualizacao(){
+  if(_updateBusy)return;_updateBusy=true;const btn=document.querySelector('.btn-update-app');
+  if(btn){btn.classList.add('busy');btn.querySelector('span').textContent='…';}
+  try{
+    const desktop=!!window.angelisDesktop;
+    const platform=desktop?'desktop':'apk';
+    const results=await Promise.allSettled([
+      _buscarJSON(`${APP_UPDATE_MANIFEST}?t=${Date.now()}`,{Accept:'application/json'}),
+      _buscarJSON(APP_GITHUB_RELEASES,{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+    ]);
+    let asset=null;
+    if(results[0].status==='fulfilled'){
+      const manifest=results[0].value||{};
+      asset=desktop?manifest.desktop:manifest.apk;
+      if(asset&&asset.url&&!/^https:\/\/(github\.com|release-assets\.githubusercontent\.com|angelis-gerenciamento\.web\.app)\//i.test(String(asset.url)))asset=null;
+    }else console.warn('Manifesto Firebase indisponível; tentando GitHub Releases:',results[0].reason);
+    if(results[1].status==='fulfilled'){
+      const releaseAsset=_releaseAssetFromGithub(results[1].value,platform);
+      if(releaseAsset&&(!asset||(Number(releaseAsset.build)||0)>(Number(asset.build)||0)))asset=releaseAsset;
+    }else console.warn('GitHub Releases indisponível:',results[1].reason);
+    if(!asset?.url)throw new Error('Nenhum instalador disponível para esta plataforma.');
+    if(!/^https:\/\/(github\.com|release-assets\.githubusercontent\.com|angelis-gerenciamento\.web\.app)\//i.test(String(asset.url)))throw new Error('Link de atualização não autorizado.');
+    const info={version:String(asset.version||'0.0'),build:Number(asset.build)||0};
+    if(!_atualizacaoDisponivel(info)){toast(`Você já está na versão ${APP_VERSION} (build ${APP_BUILD||'local'}).`,'ok');return;}
+    if(desktop&&window.angelisDesktop.downloadAndInstall){
+      toast(`Baixando Angelis ${info.version}…`,'ok');
+      await window.angelisDesktop.downloadAndInstall({url:asset.url,version:info.version,build:info.build});
+      return;
+    }
+    toast(`Nova versão ${info.version} encontrada. O download será iniciado.`,'ok');
+    if(window.Capacitor){
+      window.open(asset.url,'_system');
+    }else{
+      const link=document.createElement('a');link.href=asset.url;link.download=asset.fileName||'angelis-gerenciamento.apk';link.target='_blank';link.rel='noopener';document.body.appendChild(link);link.click();link.remove();
+    }
+  }catch(e){console.warn('Atualização:',e);const msg=e?.name==='TypeError'?'Não foi possível acessar o canal de atualização. Verifique a internet e tente novamente.':(e.message||'Não foi possível verificar atualizações.');toast(msg,'err');}
+  finally{_updateBusy=false;if(btn){btn.classList.remove('busy');btn.querySelector('span').textContent='↻';}}
+}
+/* ══ FIREBASE / FIRESTORE — sync online/offline ══ */
+let fsOnlineReadyResolve;
+const fsOnlineReady=new Promise(resolve=>{fsOnlineReadyResolve=resolve;});
+const FS_KEYS=['ctm_eqs','ctm_lans','ctm_func','ctm_diarias','ctm_restaurante','ctm_restaurantes','ctm_reflans','ctm_rdoatv','ctm_rdolans','ctm_obras','ctm_origens','ctm_transplane','ctm_transpsimples','ctm_manuts','ctm_movobra','ctm_abasts','ctm_matmov'];
+const FS_OUTBOX_KEY='ctm_fs_outbox_v1';
+let fsDb=null, fsReady=false, fsHydrated=false, fsLiveUnsubscribe=null,fsAuthRetryTimer=null,fsAuthRetryDelay=1000,fsAuthInFlight=false;
+const fsLocalShadow=Object.create(null),fsSyncInFlight=Object.create(null),fsRetryTimers=Object.create(null),fsRetryDelay=Object.create(null);
+let fsRefreshQueued=false,fsFullRefreshQueued=false,fsRefreshListenerAdded=false;
+FS_KEYS.forEach(function(key){
+  try{const raw=localStorage.getItem(key);if(raw!==null)fsLocalShadow[key]=JSON.parse(raw);}
+  catch(e){console.warn('Cache local inválido ('+key+'):',e);}
+});
+try{
+  firebase.initializeApp({
+  apiKey: "AIzaSyBiCur8pXvOXvwsgZy2w4PNA-o0BCwj9v4",
+  authDomain: "angelis-gerenciamento.firebaseapp.com",
+  projectId: "angelis-gerenciamento",
+  storageBucket: "angelis-gerenciamento.firebasestorage.app",
+  messagingSenderId: "585451737121",
+  appId: "1:585451737121:web:7322926a6d91884c601360"
+});
+  firebase.firestore().enablePersistence({synchronizeTabs:true}).catch(function(e){console.warn('Firestore persistence:',e.code);});
+  fsDb=firebase.firestore();
+}catch(e){console.warn('Firebase init falhou',e);}
+
+function fsCollection(){return fsDb.collection('ctm_data');}
+function fsClone(value){if(value===undefined)return undefined;try{return JSON.parse(JSON.stringify(value));}catch(e){return value;}}
+function fsSame(a,b){try{return JSON.stringify(a)===JSON.stringify(b);}catch(e){return a===b;}}
+function fsLocalValue(key){try{const raw=localStorage.getItem(key);return raw===null?undefined:JSON.parse(raw);}catch(e){return undefined;}}
+function fsDefaultValue(value){return Array.isArray(value)?[]:null;}
+function fsOutboxRead(){try{const value=JSON.parse(localStorage.getItem(FS_OUTBOX_KEY)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}catch(e){return{};}}
+function fsOutboxWrite(value){try{localStorage.setItem(FS_OUTBOX_KEY,JSON.stringify(value));return true;}catch(e){console.warn('Não foi possível guardar a fila de sincronização:',e);return false;}}
+function fsRecordId(value){return value&&value.id!==undefined&&value.id!==null?String(value.id):null;}
+function fsDelta(base,next){
+  if(fsSame(base,next))return null;
+  if(Array.isArray(base)&&Array.isArray(next)&&base.every(function(v){return fsRecordId(v)!==null;})&&next.every(function(v){return fsRecordId(v)!==null;})){
+    const before=new Map(base.map(function(v){return[fsRecordId(v),v];}));
+    const after=new Map(next.map(function(v){return[fsRecordId(v),v];}));
+    const upserts=[];after.forEach(function(value,id){if(!before.has(id)||!fsSame(before.get(id),value))upserts.push(fsClone(value));});
+    const deletes=[];before.forEach(function(value,id){if(!after.has(id))deletes.push(id);});
+    if(!upserts.length&&!deletes.length)return null;
+    return{type:'array',upserts:upserts,deletes:deletes};
+  }
+  return{type:'replace',value:fsClone(next)};
+}
+function fsApplyDelta(base,delta){
+  if(!delta)return fsClone(base);
+  if(delta.type==='replace')return fsClone(delta.value);
+  let result=Array.isArray(base)?fsClone(base):[];
+  const removed=new Set(delta.deletes||[]);
+  if(removed.size)result=result.filter(function(item){return!removed.has(fsRecordId(item));});
+  (delta.upserts||[]).forEach(function(item){
+    const id=fsRecordId(item);if(id===null)return;
+    const index=result.findIndex(function(existing){return fsRecordId(existing)===id;});
+    if(index<0)result.push(fsClone(item));else result[index]=fsClone(item);
+  });
+  return result;
+}
+function fsQueueDelta(key,delta,now){
+  if(!delta)return false;
+  const outbox=fsOutboxRead(),existing=outbox[key];
+  if(existing){
+    if(existing.type==='replace')existing.value=fsApplyDelta(existing.value,delta);
+    else if(delta.type==='replace')outbox[key]=delta;
+    else{
+      const upserts=new Map((existing.upserts||[]).map(function(v){return[fsRecordId(v),v];}));
+      const deletes=new Set(existing.deletes||[]);
+      (delta.deletes||[]).forEach(function(id){upserts.delete(id);deletes.add(id);});
+      (delta.upserts||[]).forEach(function(value){const id=fsRecordId(value);if(id!==null){deletes.delete(id);upserts.set(id,fsClone(value));}});
+      existing.upserts=Array.from(upserts.values());existing.deletes=Array.from(deletes);
+    }
+    if(outbox[key]){outbox[key].seq=(existing.seq||0)+1;outbox[key].updatedAt=now;}
+  }else outbox[key]=Object.assign({seq:1,updatedAt:now},delta);
+  return fsOutboxWrite(outbox);
+}
+function fsScheduleDomRefresh(){
+  if(fsRefreshListenerAdded)return;
+  fsRefreshListenerAdded=true;
+  document.addEventListener('DOMContentLoaded',function(){
+    fsRefreshListenerAdded=false;
+    if(fsFullRefreshQueued){fsFullRefreshQueued=false;fsRefreshQueued=false;try{atualizarTudoPosRestauracao();}catch(e){console.warn('Atualização de telas após Firebase falhou:',e);}return;}
+    if(fsRefreshQueued){fsRefreshQueued=false;['ctm_eqs','ctm_func','ctm_rdoatv','ctm_obras','ctm_origens','ctm_restaurante','ctm_restaurantes'].forEach(fsRefreshLocalDependents);}
+  },{once:true});
+}
+function fsRefreshLocalDependents(key){
+  const refresh={
+    ctm_eqs:['fillLanSel','fillDiaMaqSel','transpPopularSelects','transpSimplesPopularSelects','fillManutSel','fillMovSel','fillAbastSel'],
+    ctm_func:['fillDiaSel','fillFilFunc'],
+    ctm_rdoatv:['fillRdoSels','fillRdoRelSel','transpPopularSelects','transpSimplesPopularSelects'],
+    ctm_obras:['popularSelectsObra'],
+    ctm_origens:['transpPopularSelects'],
+    ctm_restaurante:['preencherSelectRestaurantes'],
+    ctm_restaurantes:['preencherSelectRestaurantes']
+  }[key]||[];
+  if(typeof document==='undefined')return;
+  if(document.readyState==='loading'){
+    fsRefreshQueued=true;
+    fsScheduleDomRefresh();
+    return;
+  }
+  refresh.forEach(function(name){try{if(typeof window[name]==='function')window[name]();}catch(e){console.warn('Atualização de select '+name+' falhou:',e);}});
+}
+function fsRefreshAfterRemote(){
+  if(typeof document==='undefined')return;
+  if(document.readyState==='loading'){
+    fsRefreshQueued=true;fsFullRefreshQueued=true;fsScheduleDomRefresh();
+    return;
+  }
+  fsRefreshQueued=false;fsFullRefreshQueued=false;
+  try{if(typeof atualizarTudoPosRestauracao==='function')atualizarTudoPosRestauracao();else updateDBStatus();}
+  catch(e){console.warn('Atualização de telas após Firebase falhou:',e);}
+}
+function fsUpdatedAtMillis(value){if(value&&typeof value.toMillis==='function')return value.toMillis();if(value instanceof Date)return value.getTime();const n=Number(value||0);return Number.isFinite(n)?n:0;}
+function fsApplyCloudValue(key,remoteValue,remoteTs){
+  const outbox=fsOutboxRead(),pending=outbox[key],localValue=fsLocalValue(key),localTs=parseInt(localStorage.getItem(key+'_ts')||'0',10)||0;
+  if(pending){
+    const merged=fsApplyDelta(remoteValue,pending);
+    if(!fsSame(localValue,merged)){localStorage.setItem(key,JSON.stringify(merged));fsRefreshLocalDependents(key);}
+    localStorage.setItem(key+'_ts',String(Math.max(localTs,remoteTs||0)));
+    fsLocalShadow[key]=fsClone(merged);
+    return{changed:!fsSame(localValue,merged),flush:true};
+  }
+  if(localValue===undefined||remoteTs>=localTs){
+    const changed=!fsSame(localValue,remoteValue);
+    if(changed){localStorage.setItem(key,JSON.stringify(remoteValue));fsRefreshLocalDependents(key);}
+    localStorage.setItem(key+'_ts',String(remoteTs||Date.now()));
+    fsLocalShadow[key]=fsClone(remoteValue);
+    return{changed:changed,flush:false};
+  }
+  fsLocalShadow[key]=fsClone(remoteValue);
+  fsPush(key,localValue);
+  return{changed:false,flush:true};
+}
+function fsPush(key,value){
+  if(!FS_KEYS.includes(key))return Promise.resolve(false);
+  const now=Math.max(Date.now(),(parseInt(localStorage.getItem(key+'_ts')||'0',10)||0)+1);
+  const before=Object.prototype.hasOwnProperty.call(fsLocalShadow,key)?fsLocalShadow[key]:fsDefaultValue(value);
+  const delta=fsDelta(before,value);
+  try{localStorage.setItem(key+'_ts',String(now));}catch(e){}
+  if(delta&&!fsQueueDelta(key,delta,now)){
+    console.warn('Alteração local não entrou na fila Firebase ('+key+').');
+    if(typeof toast==='function')toast('Dados salvos neste aparelho; não foi possível guardar a fila de sincronização. Libere espaço e tente novamente.','err');
+    return Promise.resolve(false);
+  }
+  fsLocalShadow[key]=fsClone(value);
+  fsRefreshLocalDependents(key);
+  return fsReady&&fsHydrated?fsFlushKey(key):Promise.resolve(true);
+}
+function fsPushTudo(){
+  FS_KEYS.forEach(function(key){
+    const value=fsLocalValue(key);
+    if(value!==undefined){fsLocalShadow[key]=fsDefaultValue(value);fsPush(key,value);}
+  });
+}
+function fsImportBatch(entries){
+  const previous=Object.create(null),serialized=[];
+  entries.forEach(function(entry){
+    const key=entry[0],value=entry[1];
+    if(!FS_KEYS.includes(key))throw new Error('Chave de backup não reconhecida: '+key);
+    previous[key]=localStorage.getItem(key);
+    serialized.push([key,JSON.stringify(value)]);
+  });
+  try{serialized.forEach(function(entry){localStorage.setItem(entry[0],entry[1]);});}
+  catch(error){serialized.forEach(function(entry){try{if(previous[entry[0]]===null)localStorage.removeItem(entry[0]);else localStorage.setItem(entry[0],previous[entry[0]]);}catch(rollbackError){}});throw error;}
+  const writes=entries.map(function(entry){return fsPush(entry[0],entry[1]);});
+  return Promise.all(writes).then(function(results){
+    updateDBStatus();fsRefreshAfterRemote();
+    if(typeof agendarBackupLocal==='function')agendarBackupLocal();
+    const outbox=fsOutboxRead();
+    return results.every(Boolean)&&fsReady&&fsHydrated&&entries.every(function(entry){return!outbox[entry[0]];});
+  });
+}
+function fsScheduleRetry(key){
+  if(fsRetryTimers[key])return;
+  const delay=fsRetryDelay[key]||1000;
+  fsRetryDelay[key]=Math.min(delay*2,60000);
+  fsRetryTimers[key]=setTimeout(function(){delete fsRetryTimers[key];fsFlushKey(key);},delay);
+}
+function fsFlushKey(key){
+  if(!fsDb||!fsReady||!fsHydrated)return Promise.resolve(false);
+  if(fsSyncInFlight[key])return fsSyncInFlight[key];
+  const pending=fsOutboxRead()[key];if(!pending)return Promise.resolve(true);
+  const ref=fsCollection().doc(key),writeAt=Date.now();
+  const task=fsDb.runTransaction(function(transaction){
+    return transaction.get(ref).then(function(doc){
+      const remote=doc.exists&&doc.data()&&Object.prototype.hasOwnProperty.call(doc.data(),'value')?doc.data().value:fsDefaultValue(pending.type==='array'?[]:pending.value);
+      const merged=fsApplyDelta(remote,pending);
+      const remoteTs=doc.exists&&doc.data()?fsUpdatedAtMillis(doc.data().updatedAt):0;
+      const updatedAt=Math.max(writeAt,remoteTs+1);
+      transaction.set(ref,{value:merged,updatedAt:updatedAt});
+      return{value:merged,updatedAt:updatedAt};
+    });
+  }).then(function(result){
+    const outbox=fsOutboxRead(),latest=outbox[key],before=fsLocalValue(key);
+    let localValue=result.value;
+    if(latest&&latest.seq!==pending.seq){
+      const nextDelta=fsDelta(result.value,before);
+      if(nextDelta){outbox[key]=Object.assign({seq:latest.seq,updatedAt:latest.updatedAt},nextDelta);localValue=fsApplyDelta(result.value,nextDelta);}
+      else delete outbox[key];
+    }else delete outbox[key];
+    fsOutboxWrite(outbox);
+    localStorage.setItem(key,JSON.stringify(localValue));
+    const localTs=Math.max(result.updatedAt,(parseInt(localStorage.getItem(key+'_ts')||'0',10)||0)+1);
+    localStorage.setItem(key+'_ts',String(localTs));
+    fsLocalShadow[key]=fsClone(localValue);
+    if(!fsSame(before,localValue))fsRefreshAfterRemote();
+    if(typeof updateDBStatus==='function')updateDBStatus();
+    return true;
+  }).catch(function(e){
+    console.warn('Firestore sync pendente ('+key+'):',e.code||e);
+    if(typeof updateDBStatus==='function')updateDBStatus();
+    return false;
+  });
+  fsSyncInFlight[key]=task;
+  task.then(function(ok){
+    if(fsSyncInFlight[key]===task)delete fsSyncInFlight[key];
+    if(ok){if(fsRetryTimers[key]){clearTimeout(fsRetryTimers[key]);delete fsRetryTimers[key];}delete fsRetryDelay[key];if(fsReady&&fsHydrated&&fsOutboxRead()[key])setTimeout(function(){fsFlushKey(key);},0);}
+    else if(fsReady&&fsHydrated&&fsOutboxRead()[key])fsScheduleRetry(key);
+  },function(){if(fsSyncInFlight[key]===task)delete fsSyncInFlight[key];});
+  return task;
+}
+function fsFlushAll(){return Promise.all(FS_KEYS.map(function(key){return fsFlushKey(key);}));}
+function fsPullAll(){
+  if(!fsDb){if(fsOnlineReadyResolve)fsOnlineReadyResolve();return Promise.resolve();}
+  return fsCollection().get().then(function(snap){
+    const encontrados=new Set(),mudaram=[];
+    snap.forEach(function(doc){
+      if(!FS_KEYS.includes(doc.id))return;
+      const data=doc.data();if(!data||!Object.prototype.hasOwnProperty.call(data,'value'))return;
+      encontrados.add(doc.id);
+      const result=fsApplyCloudValue(doc.id,data.value,fsUpdatedAtMillis(data.updatedAt));
+      if(result.changed)mudaram.push(doc.id);
+    });
+    FS_KEYS.forEach(function(key){
+      if(encontrados.has(key))return;
+      const local=fsLocalValue(key);
+      if(local!==undefined){fsLocalShadow[key]=fsDefaultValue(local);fsPush(key,local);}
+    });
+    localStorage.setItem('ctm_fs_bootstrap_done','1');
+    if(mudaram.length)fsRefreshAfterRemote();
+    if(typeof updateDBStatus==='function')updateDBStatus();
+  }).catch(function(e){console.warn('Firestore pull falhou (offline?)',e.code||e);});
+}
+function fsStartLiveSync(){
+  if(!fsDb||fsLiveUnsubscribe)return;
+  fsLiveUnsubscribe=fsCollection().onSnapshot(function(snapshot){
+    const mudaram=[];
+    snapshot.docChanges().forEach(function(change){
+      const doc=change.doc,key=doc.id;if(!FS_KEYS.includes(key))return;
+      const data=doc.data();if(!data||!Object.prototype.hasOwnProperty.call(data,'value'))return;
+      const result=fsApplyCloudValue(key,data.value,fsUpdatedAtMillis(data.updatedAt));
+      if(result.changed)mudaram.push(key);
+      if(result.flush)fsFlushKey(key);
+    });
+    if(mudaram.length)fsRefreshAfterRemote();
+    if(typeof updateDBStatus==='function')updateDBStatus();
+  },function(e){console.warn('Listener Firebase falhou:',e.code||e);});
+}
+function fsSignInAnonymously(){
+  if(!fsDb||fsAuthInFlight||firebase.auth().currentUser)return;
+  fsAuthInFlight=true;
+  firebase.auth().signInAnonymously().then(function(){fsAuthRetryDelay=1000;}).catch(function(e){
+    console.warn('Login anonimo falhou',e.code||e);
+    if(fsOnlineReadyResolve)fsOnlineReadyResolve();
+    if(!fsAuthRetryTimer){
+      const wait=fsAuthRetryDelay;fsAuthRetryDelay=Math.min(fsAuthRetryDelay*2,60000);
+      fsAuthRetryTimer=setTimeout(function(){fsAuthRetryTimer=null;fsSignInAnonymously();},wait);
+    }
+  }).finally(function(){fsAuthInFlight=false;});
+}
+if(fsDb){
+  firebase.auth().onAuthStateChanged(function(user){
+    if(user){
+      if(fsAuthRetryTimer){clearTimeout(fsAuthRetryTimer);fsAuthRetryTimer=null;}
+      fsReady=true;
+      if(typeof updateDBStatus==='function')updateDBStatus();
+      fsPullAll().then(function(){fsHydrated=true;fsStartLiveSync();return fsFlushAll();}).then(function(){if(typeof updateDBStatus==='function')updateDBStatus();}).finally(function(){if(fsOnlineReadyResolve)fsOnlineReadyResolve();});
+    }else{fsReady=false;fsHydrated=false;fsSignInAnonymously();}
+  });
+  fsSignInAnonymously();
+}
+if(typeof window!=='undefined')window.addEventListener('online',function(){
+  if(!fsDb)return;
+  if(typeof updateDBStatus==='function')updateDBStatus();
+  if(!firebase.auth().currentUser){fsSignInAnonymously();return;}
+  fsPullAll().then(function(){fsHydrated=true;return fsFlushAll();}).then(function(){fsStartLiveSync();if(typeof updateDBStatus==='function')updateDBStatus();});
+});
+if(typeof window!=='undefined')window.addEventListener('offline',function(){if(typeof updateDBStatus==='function')updateDBStatus();});
+
+/* ══ DB ═══════════════════════════════════════════════════ */
+const DB={
+  get eqs(){try{return JSON.parse(localStorage.getItem('ctm_eqs')||'[]')}catch{return[]}},
+  set eqs(v){try{localStorage.setItem('ctm_eqs',JSON.stringify(v));fsPush('ctm_eqs',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  get lans(){try{return JSON.parse(localStorage.getItem('ctm_lans')||'[]')}catch{return[]}},
+  set lans(v){try{localStorage.setItem('ctm_lans',JSON.stringify(v));fsPush('ctm_lans',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  get func(){try{return JSON.parse(localStorage.getItem('ctm_func')||'[]')}catch{return[]}},
+  set func(v){try{localStorage.setItem('ctm_func',JSON.stringify(v));fsPush('ctm_func',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  get diarias(){try{return JSON.parse(localStorage.getItem('ctm_diarias')||'[]')}catch{return[]}},
+  set diarias(v){try{localStorage.setItem('ctm_diarias',JSON.stringify(v));fsPush('ctm_diarias',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  // RESTAURANTES — coleção nova; o campo singular permanece para compatibilidade com backups antigos
+  get restaurantes(){try{return JSON.parse(localStorage.getItem('ctm_restaurantes')||'[]')}catch{return[]}},
+  set restaurantes(v){try{localStorage.setItem('ctm_restaurantes',JSON.stringify(v));fsPush('ctm_restaurantes',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  get restaurante(){try{return JSON.parse(localStorage.getItem('ctm_restaurante')||'null')}catch{return null}},
+  set restaurante(v){try{localStorage.setItem('ctm_restaurante',JSON.stringify(v));fsPush('ctm_restaurante',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  // LANÇAMENTOS DE REFEIÇÃO
+  get refLans(){try{return JSON.parse(localStorage.getItem('ctm_reflans')||'[]')}catch{return[]}},
+  set refLans(v){try{localStorage.setItem('ctm_reflans',JSON.stringify(v));fsPush('ctm_reflans',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  // RDO – ATIVIDADES
+  get rdoAtv(){try{return JSON.parse(localStorage.getItem('ctm_rdoatv')||'[]')}catch{return[]}},
+  set rdoAtv(v){try{localStorage.setItem('ctm_rdoatv',JSON.stringify(v));fsPush('ctm_rdoatv',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  // RDO – LANÇAMENTOS DE VIAGENS
+  get rdoLans(){try{return JSON.parse(localStorage.getItem('ctm_rdolans')||'[]')}catch{return[]}},
+  set rdoLans(v){try{localStorage.setItem('ctm_rdolans',JSON.stringify(v));fsPush('ctm_rdolans',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  // CADASTRO CENTRAL DE OBRAS
+  get obras(){try{return JSON.parse(localStorage.getItem('ctm_obras')||'[]')}catch{return[]}},
+  set obras(v){try{localStorage.setItem('ctm_obras',JSON.stringify(v));fsPush('ctm_obras',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  // ORIGENS DE TRANSPORTE
+  get origens(){try{return JSON.parse(localStorage.getItem('ctm_origens')||'[]')}catch{return[]}},
+  set origens(v){try{localStorage.setItem('ctm_origens',JSON.stringify(v));fsPush('ctm_origens',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  // LANÇAMENTOS DE TRANSPORTE
+  get transpLans(){try{return JSON.parse(localStorage.getItem('ctm_transplane')||'[]')}catch{return[]}},
+  set transpLans(v){try{localStorage.setItem('ctm_transplane',JSON.stringify(v));fsPush('ctm_transplane',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  // LANÇAMENTOS DE TRANSPORTE — MODO SIMPLES (data/caminhão/material/atividade/viagens)
+  get transpSimples(){try{return JSON.parse(localStorage.getItem('ctm_transpsimples')||'[]')}catch{return[]}},
+  set transpSimples(v){try{localStorage.setItem('ctm_transpsimples',JSON.stringify(v));fsPush('ctm_transpsimples',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  // MANUTENÇÕES DE EQUIPAMENTO (início/fim)
+  get manuts(){try{return JSON.parse(localStorage.getItem('ctm_manuts')||'[]')}catch{return[]}},
+  set manuts(v){try{localStorage.setItem('ctm_manuts',JSON.stringify(v));fsPush('ctm_manuts',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  // MOVIMENTAÇÃO DE OBRA (chegada/saída - horímetro/combustível)
+  get movObra(){try{return JSON.parse(localStorage.getItem('ctm_movobra')||'[]')}catch{return[]}},
+  set movObra(v){try{localStorage.setItem('ctm_movobra',JSON.stringify(v));fsPush('ctm_movobra',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+
+  get abasts(){try{return JSON.parse(localStorage.getItem('ctm_abasts')||'[]')}catch{return[]}},
+  set abasts(v){try{localStorage.setItem('ctm_abasts',JSON.stringify(v));fsPush('ctm_abasts',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  get matMov(){try{return JSON.parse(localStorage.getItem('ctm_matmov')||'[]')}catch{return[]}},
+  set matMov(v){try{localStorage.setItem('ctm_matmov',JSON.stringify(v));fsPush('ctm_matmov',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+
+/* ══ DB STATUS ════════════════════════════════════════════ */
+function updateDBStatus(){
+  const ne=DB.eqs.length,nl=DB.lans.length,nf=DB.func.length,nd=DB.diarias.length,nr=DB.refLans.length,nra=DB.rdoAtv.length,nrl=DB.rdoLans.length,no=DB.obras.length,nori=DB.origens.length,ntr=DB.transpLans.length;
+  const ce=document.getElementById('cnt-eqs'),cl=document.getElementById('cnt-lans');
+  if(ce)ce.textContent=ne;if(cl)cl.textContent=nl;
+  const cf=document.getElementById('cnt-func'),cd=document.getElementById('cnt-diarias');
+  if(cf)cf.textContent=nf;if(cd)cd.textContent=nd;
+  const co=document.getElementById('cnt-obras');if(co)co.textContent=no;
+  const al=document.getElementById('alert-empty');
+  if(al)al.className='alert-empty'+(ne===0&&nl===0&&nf===0&&nd===0&&nr===0&&nrl===0?' show':'');
+  const lt=document.getElementById('live-txt');
+  if(lt)lt.textContent=(nl+nr+nrl+ntr)+' reg.';
+  const bB=document.getElementById('nb-cnt'),bT=document.getElementById('tnb-cnt');
+  if(bB){bB.textContent=ne;bB.className='nbadge'+(ne>0?' visible':'');}
+  if(bT)bT.textContent=ne;
+  const bBf=document.getElementById('nb-cnt-f'),bTf=document.getElementById('tnb-cnt-f');
+  if(bBf){bBf.textContent=nf;bBf.className='nbadge'+(nf>0?' visible':'');}
+  if(bTf)bTf.textContent=nf;
+  const bBr=document.getElementById('nb-cnt-rdo'),bTr=document.getElementById('tnb-cnt-rdo');
+  if(bBr){bBr.textContent=nra;bBr.className='nbadge'+(nra>0?' visible':'');}
+  if(bTr)bTr.textContent=nra;
+  const bBo=document.getElementById('nb-cnt-obras'),bTo=document.getElementById('tnb-cnt-obras');
+  if(bBo){bBo.textContent=no;bBo.className='nbadge'+(no>0?' visible':'');}
+  if(bTo)bTo.textContent=no;
+  // badge origens no módulo transporte
+  const bOrig=document.getElementById('tnb-cnt-orig');
+  if(bOrig)bOrig.textContent=nori;
+  const live=document.querySelector('.live'),dot=live&&live.querySelector('.dot');
+  if(live){
+    const pendentes=Object.keys(fsOutboxRead()).length;
+    const online=typeof navigator==='undefined'||navigator.onLine!==false;
+    const estado=!fsDb?'local':!online?'offline':(!fsReady||!fsHydrated?'connecting':(pendentes?'pending':'synced'));
+    const descricao=estado==='synced'?'Sincronizado com Firebase':estado==='pending'?`Sincronização pendente: ${pendentes} módulo(s)`:estado==='offline'?'Offline: alterações serão sincronizadas quando houver conexão':estado==='connecting'?'Conectando e sincronizando com Firebase':'Somente armazenamento local';
+    live.title=descricao;live.setAttribute('aria-label',descricao);
+    if(dot){const cor=estado==='synced'?'#18a66a':(estado==='pending'||estado==='connecting')?'#e6a700':estado==='offline'?'#d35400':'#7b8794';dot.style.background=cor;dot.style.boxShadow=`0 0 0 3px ${cor}22`;}
+  }
+}
+
+/* ══ EXPORT/IMPORT ════════════════════════════════════════ */
+function exportData(){
+  const eqs=DB.eqs,lans=DB.lans,func=DB.func,diarias=DB.diarias,rest=DB.restaurante,restaurantes=DB.restaurantes,refLans=DB.refLans,rdoAtv=DB.rdoAtv,rdoLans=DB.rdoLans,obras=DB.obras,origens=DB.origens,transpLans=DB.transpLans,manuts=DB.manuts,movObra=DB.movObra,transpSimples=DB.transpSimples,abasts=DB.abasts,matMov=DB.matMov;
+  if(!eqs.length&&!lans.length&&!func.length&&!diarias.length&&!rest&&!refLans.length&&!rdoAtv.length&&!rdoLans.length&&!obras.length&&!origens.length&&!transpLans.length&&!manuts.length&&!movObra.length&&!transpSimples.length&&!abasts.length&&!matMov.length){toast('Nenhum dado para exportar!','err');return;}
+  const blob=new Blob([JSON.stringify({versao:'1.8',app:'Angelis-Gerenciamento-V1',exportadoEm:new Date().toISOString(),equipamentos:eqs,lancamentos:lans,funcionarios:func,diarias:diarias,restaurante:rest,restaurantes:restaurantes,refLans:refLans,rdoAtv:rdoAtv,rdoLans:rdoLans,obras:obras,origens:origens,transpLans:transpLans,manuts:manuts,movObra:movObra,transpSimples:transpSimples,abasts:abasts,matMov:matMov},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`CTM-backup-${todayISO()}.json`;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+  toast(`Backup salvo: ${eqs.length} equip. · ${lans.length} lanç. · ${func.length} func. · ${diarias.length} diárias · ${refLans.length} refeiç. · ${rdoLans.length} viagens · ${transpLans.length} transp. · ${manuts.length} manut. · ${movObra.length} mov. · ${transpSimples.length} transp.simples · ${abasts.length} abastec. · ${matMov.length} mat.cheg/saída`);
+}
+function importData(){
+  const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
+  input.onchange=(e)=>{
+    const file=e.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=async(ev)=>{
+      try{
+        const d=JSON.parse(ev.target.result);
+        if(!d||!Array.isArray(d.equipamentos)||!Array.isArray(d.lancamentos)){toast('Arquivo inválido!','err');return;}
+        const camposLista=['funcionarios','diarias','restaurantes','refLans','rdoAtv','rdoLans','obras','origens','transpLans','manuts','movObra','transpSimples','abasts','matMov'];
+        if(camposLista.some(function(key){return d[key]!==undefined&&d[key]!==null&&!Array.isArray(d[key]);})){toast('Arquivo inválido: uma ou mais listas têm formato incorreto.','err');return;}
+        if(d.restaurante!==undefined&&d.restaurante!==null&&(typeof d.restaurante!=='object'||Array.isArray(d.restaurante))){toast('Arquivo inválido: cadastro de restaurante com formato incorreto.','err');return;}
+        const func=d.funcionarios||[],diarias=d.diarias||[],restaurantes=d.restaurantes||[],refLans=d.refLans||[],rdoAtv=d.rdoAtv||[],rdoLans=d.rdoLans||[],obras=d.obras||[],origens=d.origens||[],transpLans=d.transpLans||[],manuts=d.manuts||[],movObra=d.movObra||[],transpSimples=d.transpSimples||[],abasts=d.abasts||[],matMov=d.matMov||[];
+        if(!confirm(`Importar backup?\n• ${d.equipamentos.length} equipamento(s)\n• ${d.lancamentos.length} lançamento(s)\n• ${func.length} funcionário(s)\n• ${diarias.length} diária(s)\n• ${refLans.length} refeição(ões)\n• ${rdoLans.length} viagem(ns)\n• ${obras.length} obra(s)\n• ${transpLans.length} ticket(s) de transporte\n• ${manuts.length} manutenção(ões)\n• ${movObra.length} movimentação(ões) de obra\n• ${transpSimples.length} transporte(s) simples\n• ${abasts.length} abastecimento(s)\n• ${matMov.length} mov. de material na obra\n\nOs dados atuais serão substituídos.`))return;
+        const firebaseConfirmado=await fsImportBatch([
+          ['ctm_eqs',d.equipamentos],['ctm_lans',d.lancamentos],['ctm_func',func],['ctm_diarias',diarias],
+          ['ctm_restaurante',d.restaurante||null],['ctm_restaurantes',restaurantes],['ctm_reflans',refLans],
+          ['ctm_rdoatv',rdoAtv],['ctm_rdolans',rdoLans],['ctm_obras',obras],['ctm_origens',origens],
+          ['ctm_transplane',transpLans],['ctm_transpsimples',transpSimples],['ctm_manuts',manuts],
+          ['ctm_movobra',movObra],['ctm_abasts',abasts],['ctm_matmov',matMov]
+        ]);
+        const mensagemImportacao=firebaseConfirmado
+          ?`Backup carregado e sincronizado com Firebase: ${d.equipamentos.length} equip. · ${d.lancamentos.length} lanç. · ${transpLans.length} transp. · ${manuts.length} manut. · ${movObra.length} mov. · ${transpSimples.length} transp.simples · ${abasts.length} abastec. · ${matMov.length} mat.cheg/saída`
+          :'Backup carregado neste aparelho; a sincronização Firebase está pendente e será repetida automaticamente.';
+        toast(mensagemImportacao,firebaseConfirmado?'ok':'err');
+      }catch{toast('Erro ao ler o arquivo!','err');}
+    };
+    reader.readAsText(file);
+  };
+  document.body.appendChild(input);input.click();document.body.removeChild(input);
+}
+
+/* ══ COLUNAS ══════════════════════════════════════════════ */
+const COLS=[
+  {id:'emp', label:'🏢 Empresa',        ths:['Empresa'],          def:false},
+  {id:'ini', label:'⏱ Início/Término', ths:['Início','Término'], def:true},
+  {id:'tot', label:'🕐 Total Horas',    ths:['Total h'],          def:true},
+  {id:'nrm', label:'🕘 Hora Normal',    ths:['H. Normal'],        def:true},
+  {id:'ext', label:'⏱ Horas Extras',   ths:['Extras'],           def:true},
+  {id:'par', label:'⏸ Hora Parada',    ths:['Parada'],           def:true},
+  {id:'ref', label:'🍽 Refeição',       ths:['Refeiç.'],          def:true},
+  {id:'man', label:'🔧 Manutenção',     ths:['Manut.'],           def:true},
+  {id:'ali', label:'🍱 Alimentação',    ths:['Alim.'],            def:true},
+  {id:'dis', label:'⏺ À Disposição',   ths:['À Disp.'],          def:true},
+  {id:'efe', label:'✅ Hrs. Efetivas',  ths:['Efetivas'],         def:true},
+  {id:'abs', label:'⛽ Abastecimento',  ths:['Abast.'],           def:true},
+];
+const PRESETS={
+  all:   COLS.map(c=>c.id),
+  none:  [],
+  horas: ['ini','tot','nrm','ext','dis','efe'],
+  resumo:['ini','tot','ext','dis','efe','abs'],
+};
+
+function renderColSelector(){
+  const saved=JSON.parse(localStorage.getItem('ctm_cols')||'null');
+  const grid=document.getElementById('col-grid');if(!grid)return;
+  grid.innerHTML=COLS.map(c=>{
+    const checked=(saved===null)?c.def:(saved[c.id]!==undefined?saved[c.id]:c.def);
+    return`<label class="col-chk${checked?' on':''}" id="lbl-${c.id}" onclick="toggleCol('${c.id}')">
+      <input type="checkbox" id="col-${c.id}" ${checked?'checked':''} onclick="event.stopPropagation();toggleCol('${c.id}')">
+      ${c.label}
+    </label>`;
+  }).join('');
+}
+function toggleCol(id){
+  const cb=document.getElementById('col-'+id),lbl=document.getElementById('lbl-'+id);
+  cb.checked=!cb.checked;lbl.className='col-chk'+(cb.checked?' on':'');
+  saveColPrefs();
+}
+function saveColPrefs(){
+  const p={};COLS.forEach(c=>{const el=document.getElementById('col-'+c.id);if(el)p[c.id]=el.checked;});
+  localStorage.setItem('ctm_cols',JSON.stringify(p));
+}
+function setPreset(key){
+  const active=PRESETS[key]||[];
+  COLS.forEach(c=>{
+    const cb=document.getElementById('col-'+c.id),lbl=document.getElementById('lbl-'+c.id);
+    if(cb&&lbl){cb.checked=active.includes(c.id);lbl.className='col-chk'+(cb.checked?' on':'');}
+  });
+  saveColPrefs();renderRel();
+}
+function getActiveCols(){
+  return COLS.filter(c=>{const el=document.getElementById('col-'+c.id);return!el||el.checked;}).map(c=>c.id);
+}
+
+/* ══ TABLE BUILDERS ═══════════════════════════════════════ */
+function buildTHead(ac){
+  let ths='<th>Data</th><th>Equipamento</th>';
+  ac.forEach(id=>{const col=COLS.find(c=>c.id===id);if(col)col.ths.forEach(t=>{ths+=`<th${id==='tot'?' class="th-tot"':''}>${t}</th>`;});});
+  return`<tr>${ths}<th></th></tr>`;
+}
+function buildTRow(l,ac){
+  const fracTag=l.frac?'<span class="frac-tag">Frac.</span>':'';
+  let tds=`<td><strong>${fmtDate(l.dt)}</strong>${fracTag}</td><td>${esc(l.mod)}</td>`;
+  if(ac.includes('emp')) tds+=`<td class="td-par">${esc(l.emp)}</td>`;
+  if(ac.includes('ini')) tds+=`<td>${l.ini||'—'}</td><td>${l.ter||'—'}</td>`;
+  if(ac.includes('tot')) tds+=`<td class="td-tot">${l.tot||'—'}</td>`;
+  if(ac.includes('nrm')) tds+=`<td>${l.tot?'09h 00m':'—'}</td>`;
+  if(ac.includes('ext')) tds+=`<td class="td-tot">${l.extra&&l.extra!=='0'?l.extra:(l.tot?'00h 00m':'—')}</td>`;
+  if(ac.includes('par')) tds+=`<td class="td-par">${l.par||0}h</td>`;
+  if(ac.includes('ref')) tds+=`<td class="td-par">${l.ref||0}h</td>`;
+  if(ac.includes('man')) tds+=`<td class="td-par">${l.man||0}h</td>`;
+  if(ac.includes('ali')) tds+=`<td class="td-par">${l.ali||0}h</td>`;
+  if(ac.includes('dis')) tds+=`<td class="td-dis">${l.dis||0}h</td>`;
+  if(ac.includes('efe')) tds+=`<td class="td-efe">${l.efe||'—'}</td>`;
+  if(ac.includes('abs')) tds+=`<td>${l.abs||0} L</td>`;
+  tds+=`<td style="white-space:nowrap"><button class="btn btn-edit btn-sm" onclick="abrirEditLan('${l.id}')">✎</button> <button class="btn btn-er btn-sm" onclick="deletarLan('${l.id}')">✕</button></td>`;
+  return`<tr>${tds}</tr>`;
+}
+function buildTFoot(ac,lans,totH,totEfe,totAbs,tPar,tRef,tMan,tAli,totDis,totExtra){
+  let span=2;
+  if(ac.includes('emp'))span++;if(ac.includes('ini'))span+=2;
+  let tds=`<td colspan="${span}" style="color:var(--red)">TOTAL — ${lans.length} reg.</td>`;
+  if(ac.includes('tot'))tds+=`<td class="td-tot">${fmtH(totH)}</td>`;
+  if(ac.includes('nrm')){const qtdNrm=lans.filter(l=>l.tot&&!ehFimDeSemana(l.dt)).length;tds+=`<td>${qtdNrm?fmtH(qtdNrm*NORMAL_H):'—'}</td>`;}
+  if(ac.includes('ext'))tds+=`<td class="td-tot">${fmtH(totExtra||0)}</td>`;
+  if(ac.includes('par'))tds+=`<td class="td-par">${tPar.toFixed(1)}h</td>`;
+  if(ac.includes('ref'))tds+=`<td class="td-par">${tRef.toFixed(1)}h</td>`;
+  if(ac.includes('man'))tds+=`<td class="td-par">${tMan.toFixed(1)}h</td>`;
+  if(ac.includes('ali'))tds+=`<td class="td-par">${tAli.toFixed(1)}h</td>`;
+  if(ac.includes('dis'))tds+=`<td class="td-dis">${totDis.toFixed(1)}h</td>`;
+  if(ac.includes('efe'))tds+=`<td class="td-efe">${fmtH(totEfe)}</td>`;
+  if(ac.includes('abs'))tds+=`<td>${totAbs.toFixed(0)} L</td>`;
+  return`<tr>${tds}<td></td></tr>`;
+}
+function buildCard(l,ac){
+  const fracTag=l.frac?'<span class="frac-tag">Fracionado</span>':'';
+  let body='';
+  if(ac.includes('ini'))  body+=`<div class="rel-row"><span class="rel-lbl">Início / Término</span><span class="rel-val">${l.ini||'—'} → ${l.ter||'—'}</span></div>`;
+  if(ac.includes('tot'))  body+=`<div class="rel-row"><span class="rel-lbl">Total de Horas</span><span class="rel-val TOT">${l.tot||'—'}</span></div>`;
+  if(ac.includes('nrm')&&l.tot)  body+=`<div class="rel-row"><span class="rel-lbl">Hora Normal</span><span class="rel-val">09h 00m</span></div>`;
+  if(ac.includes('ext')&&l.tot)  body+=`<div class="rel-row"><span class="rel-lbl">Horas Extras</span><span class="rel-val bl">${l.extra&&l.extra!=='0'?l.extra:'00h 00m'}</span></div>`;
+  if(ac.includes('efe'))  body+=`<div class="rel-row"><span class="rel-lbl">Horas Efetivas</span><span class="rel-val ok">${l.efe||'—'}</span></div>`;
+  if(ac.includes('dis')&&(parseFloat(l.dis)||0)>0) body+=`<div class="rel-row"><span class="rel-lbl">À Disposição</span><span class="rel-val bl">${l.dis||0}h</span></div>`;
+  const showPR=ac.includes('par')||ac.includes('ref');
+  if(showPR)body+=`<div class="rel-row"><span class="rel-lbl">Parada / Refeição</span><span class="rel-val">${ac.includes('par')?l.par||0:'-'}h / ${ac.includes('ref')?l.ref||0:'-'}h</span></div>`;
+  const showMA=ac.includes('man')||ac.includes('ali');
+  if(showMA)body+=`<div class="rel-row"><span class="rel-lbl">Manut. / Aliment.</span><span class="rel-val">${ac.includes('man')?l.man||0:'-'}h / ${ac.includes('ali')?l.ali||0:'-'}h</span></div>`;
+  if(ac.includes('abs'))  body+=`<div class="rel-row"><span class="rel-lbl">Abastecimento</span><span class="rel-val">${l.abs||0} L</span></div>`;
+  const empFt=ac.includes('emp')?`<span class="rel-emp">🏢 ${esc(l.emp)}</span>`:`<span></span>`;
+  return`<div class="rel-card">
+    <div class="rel-card-hd"><span class="rel-date">📅 ${fmtDate(l.dt)} ${fracTag}</span><span class="rel-equip">${esc(l.mod)}</span></div>
+    <div class="rel-body">${body||'<p style="color:var(--mu);font-size:12px;text-align:center">Nenhum campo selecionado</p>'}</div>
+    <div class="rel-card-ft">${empFt}<div style="display:flex;gap:6px"><button class="btn btn-edit btn-sm" onclick="abrirEditLan('${l.id}')">✎ Editar</button><button class="btn btn-er btn-sm" onclick="deletarLan('${l.id}')">✕ Excluir</button></div></div>
+  </div>`;
+}
+
+/* ══ TOAST ════════════════════════════════════════════════ */
+let _tt;
+function toast(msg,type='ok'){
+  const el=document.getElementById('toast');el.textContent=msg;el.className=`${type} show`;
+  el.setAttribute('role',type==='err'?'alert':'status');
+  clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),3200);
+}
+
+/* ══ ACESSIBILIDADE — MODAIS (foco, teclado, leitor de tela) ═
+   Sistema único usado por todos os modais (.modal-bg e .gh-modal-bg):
+   - trava o foco dentro do modal aberto (Tab / Shift+Tab)
+   - fecha com a tecla Esc (exceto o modal de backup, que está em
+     andamento e não deve ser fechado sem confirmação explícita)
+   - devolve o foco ao elemento que abriu o modal, ao fechar
+   - clique no fundo escurecido fecha o modal (mesma exceção)
+══════════════════════════════════════════════════════════ */
+let _modalFocoAnterior=null;
+const FOCAVEIS_SEL='a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+function abrirModalA11y(id){
+  const modal=document.getElementById(id);
+  if(!modal)return;
+  _modalFocoAnterior=document.activeElement;
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden','false');
+  const alvo=modal.querySelector(FOCAVEIS_SEL);
+  if(alvo)setTimeout(()=>alvo.focus(),60);
+}
+function fecharModalA11y(id){
+  const modal=document.getElementById(id);
+  if(!modal)return;
+  modal.classList.remove('show');
+  modal.setAttribute('aria-hidden','true');
+  if(_modalFocoAnterior&&typeof _modalFocoAnterior.focus==='function'){
+    _modalFocoAnterior.focus();_modalFocoAnterior=null;
+  }
+}
+function _modalAberto(){
+  return document.querySelector('.modal-bg.show, .gh-modal-bg.show');
+}
+document.addEventListener('keydown',e=>{
+  const modal=_modalAberto();
+  if(!modal)return;
+  if(e.key==='Escape'){
+    const fechar=modal.dataset.close;
+    if(fechar&&typeof window[fechar]==='function'){e.preventDefault();window[fechar]();}
+    return;
+  }
+  if(e.key!=='Tab')return;
+  const focaveis=modal.querySelectorAll(FOCAVEIS_SEL);
+  if(!focaveis.length)return;
+  const primeiro=focaveis[0],ultimo=focaveis[focaveis.length-1];
+  if(e.shiftKey&&document.activeElement===primeiro){e.preventDefault();ultimo.focus();}
+  else if(!e.shiftKey&&document.activeElement===ultimo){e.preventDefault();primeiro.focus();}
+});
+document.addEventListener('click',e=>{
+  if(e.target.classList&&e.target.classList.contains('modal-bg')&&e.target.dataset.close){
+    const fn=window[e.target.dataset.close];
+    if(typeof fn==='function')fn();
+  }
+});
+
+/* ══ ACESSIBILIDADE — ABAS (role=tab / tabpanel, teclado ◀▶) ═
+   Aplica o padrão ARIA de abas aos grupos .tnb (desktop) e .nbt
+   (mobile) já existentes, sem alterar o layout visual.
+══════════════════════════════════════════════════════════ */
+function configurarAbasA11y(){
+  document.querySelectorAll('nav.topnav').forEach(nav=>nav.setAttribute('role','tablist'));
+  document.querySelectorAll('[data-tab]').forEach(btn=>{
+    btn.setAttribute('role','tab');
+    btn.setAttribute('aria-selected',btn.classList.contains('active')?'true':'false');
+  });
+  document.querySelectorAll('.tab').forEach(panel=>panel.setAttribute('role','tabpanel'));
+  // navegação por seta entre abas do mesmo grupo
+  document.querySelectorAll('.topnav, .mod-bnav').forEach(group=>{
+    group.addEventListener('keydown',e=>{
+      if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+      const abas=[...group.querySelectorAll('[role="tab"]')];
+      const i=abas.indexOf(document.activeElement);
+      if(i===-1)return;
+      e.preventDefault();
+      const prox=e.key==='ArrowRight'?(i+1)%abas.length:(i-1+abas.length)%abas.length;
+      abas[prox].focus();abas[prox].click();
+    });
+  });
+}
+/* Ativa uma aba de forma consistente nas duas barras (topo/rodapé), dentro
+   do escopo da tela informada — corrige a aba ativa e o aria-selected nos
+   dois conjuntos de botões ao mesmo tempo, evitando dessincronização. */
+function _ativarAba(scopeSel,panelIdPrefix,id,scrollId){
+  const root=document.querySelector(scopeSel);
+  if(!root)return;
+  root.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  root.querySelectorAll('[data-tab]').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-selected','false');});
+  const painel=document.getElementById(panelIdPrefix+id);
+  if(painel)painel.classList.add('active');
+  root.querySelectorAll(`[data-tab="${id}"]`).forEach(b=>{b.classList.add('active');b.setAttribute('aria-selected','true');});
+  if(scrollId){const sc=document.getElementById(scrollId);if(sc)sc.scrollTop=0;}
+}
+
+/* ══ SCREEN NAV ═══════════════════════════════════════════ */
+const HDRS={
+  home:        {title:'Angelis',       sub:'Gerenciamento de Obras',back:false},
+  cadastros:   {title:'Cadastros',        sub:'Equipamentos, Funcionários, Obras e Atividades',back:true},
+  maquinas:    {title:'Lançamentos',      sub:'Controle de Equipamentos',     back:true},
+  funcctrl:    {title:'Funcionários',     sub:'Cadastro, diária e relatório', back:true},
+  refeicao:    {title:'Refeições',        sub:'Controle de Alimentação',      back:true},
+  rdo:         {title:'RDO',              sub:'Relatório Diário de Operações',back:true},
+  transporte:  {title:'Transporte',       sub:'Controle de Transporte de Material',back:true},
+};
+const SEARCH_INDEX=[
+  {label:'Chegada / Saída de Máquina',desc:'Registrar movimentação de entrada ou saída de equipamento na obra (com horímetro)',modulo:'maquinas',tab:'movEquip',fn:'showTab',kw:'chegada saida movimentacao horimetro obra entrada maquina equipamento'},
+  {label:'Lançamento de Horas — Máquinas',desc:'Registrar horas trabalhadas (normal, fracionado ou horímetro)',modulo:'maquinas',tab:'lancamento',fn:'showTab',kw:'lancamento horas normal fracionado horimetro maquina equipamento trabalho'},
+  {label:'Relatório de Máquinas',desc:'Relatório de horas e produtividade dos equipamentos',modulo:'maquinas',tab:'relatorio',fn:'showTab',kw:'relatorio maquinas horas equipamento'},
+  {label:'Manutenção de Equipamento',desc:'Registrar início e fim de manutenção de um equipamento',modulo:'maquinas',tab:'manutencao',fn:'showTab',kw:'manutencao conserto oficina equipamento maquina'},
+  {label:'Abastecimento',desc:'Registrar abastecimento de combustível de um equipamento',modulo:'maquinas',tab:'abastecimento',fn:'showTab',kw:'abastecimento combustivel diesel gasolina equipamento maquina'},
+  {label:'Cadastro de Equipamentos',desc:'Cadastrar um novo equipamento ou máquina',modulo:'cadastros',tab:'cadEquip',fn:'showTabCad',kw:'cadastro equipamento maquina novo'},
+  {label:'Cadastro de Obras',desc:'Cadastrar uma nova obra/local',modulo:'cadastros',tab:'cadObra',fn:'showTabCad',kw:'cadastro obra novo local'},
+  {label:'Cadastro de Atividades',desc:'Cadastrar atividades usadas no RDO',modulo:'cadastros',tab:'cadAtv',fn:'showTabCad',kw:'cadastro atividade rdo'},
+  {label:'Cadastro de Funcionários',desc:'Cadastrar um novo funcionário',modulo:'funcctrl',tab:'cadastro',fn:'showTabFC',kw:'cadastro funcionario novo pessoa'},
+  {label:'Diária de Funcionário',desc:'Lançar a diária trabalhada de um funcionário',modulo:'funcctrl',tab:'diaria',fn:'showTabFC',kw:'diaria funcionario lancamento trabalho'},
+  {label:'Diária de Máquina/Equipamento',desc:'Lançar a diária de uso de um equipamento',modulo:'funcctrl',tab:'diaria-maq',fn:'showTabFC',kw:'diaria maquina equipamento lancamento'},
+  {label:'Relatório de Diárias',desc:'Relatório de diárias de funcionários ou máquinas',modulo:'funcctrl',tab:'relatorio',fn:'showTabFC',kw:'relatorio diaria funcionario maquina pagamento'},
+  {label:'Cadastro de Restaurante',desc:'Cadastrar dados do restaurante/fornecedor de refeições',modulo:'refeicao',tab:'rCadastro',fn:'showTabR',kw:'restaurante cadastro refeicao fornecedor'},
+  {label:'Lançamento de Refeições',desc:'Lançar almoço ou janta de um dia',modulo:'refeicao',tab:'rLancamento',fn:'showTabR',kw:'refeicao almoco janta lancamento comida'},
+  {label:'Relatório de Refeições',desc:'Relatório de consumo de refeições por período',modulo:'refeicao',tab:'rRelatorio',fn:'showTabR',kw:'relatorio refeicao consumo almoco janta'},
+  {label:'RDO — Diário de Obra',desc:'Lançamento diário de atividades e efetivo da obra',modulo:'rdo',kw:'rdo diario obra atividade efetivo'},
+  {label:'Transporte de Material',desc:'Registro de tickets de transporte de material',modulo:'transporte',kw:'transporte ticket material peso caminhao'}
+];
+function normalizarBusca(s){
+  return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
+function buscarFuncao(){
+  const q=normalizarBusca(document.getElementById('app-search').value);
+  const resEl=document.getElementById('app-search-results');
+  if(!q){resEl.innerHTML='';window.__searchResults=null;return;}
+  const achados=SEARCH_INDEX.filter(function(item){
+    const texto=normalizarBusca(item.label+' '+item.desc+' '+item.kw);
+    return texto.includes(q);
+  });
+  window.__searchResults=achados;
+  if(!achados.length){resEl.innerHTML='<div class="empty" style="padding:14px"><div class="ei">🔎</div><p>Nenhuma função encontrada</p></div>';return;}
+  resEl.innerHTML=achados.map(function(item,i){
+    return '<div class="eqitem" style="cursor:pointer;margin-bottom:6px" onclick="irParaBusca('+i+')">'
+      +'<div style="flex:1;min-width:0"><div class="eqname">'+esc(item.label)+'</div><div class="eqsub">'+esc(item.desc)+'</div></div>'
+      +'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;color:var(--mu)"><polyline points="9 18 15 12 9 6"/></svg>'
+      +'</div>';
+  }).join('');
+}
+function irParaBusca(i){
+  const item=window.__searchResults&&window.__searchResults[i];
+  if(!item)return;
+  abrirModulo(item.modulo);
+  if(item.tab&&item.fn){
+    setTimeout(function(){
+      const btn=document.querySelector('[data-tab="'+item.tab+'"]');
+      if(typeof window[item.fn]==='function')window[item.fn](item.tab,btn,'t');
+    },80);
+  }
+  document.getElementById('app-search').value='';
+  document.getElementById('app-search-results').innerHTML='';
+}
+function abrirModulo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  updateHeader(id);
+  if(id==='cadastros'){document.getElementById('cad-scroll').scrollTop=0;renderEqList();renderObraList();renderRdoAtvList();popularSelectsObra();}
+  if(id==='maquinas'){document.getElementById('maq-scroll').scrollTop=0;popularSelectsObra();fillLanSel();renderEqList();}
+  if(id==='funcctrl'){document.getElementById('funcctrl-scroll').scrollTop=0;popularSelectsObra();renderFuncList();fillDiaSel();renderDiaList();fillDiaMaqSel();renderDiaMaqList();}
+  if(id==='refeicao'){document.getElementById('ref-scroll').scrollTop=0;popularSelectsObra();preencherSelectRestaurantes();carregarRestauranteForm();renderRestaurantes();renderRefLanList();renderRefRelatorio();}
+  if(id==='rdo'){
+    document.getElementById('rdo-scroll').scrollTop=0;
+    popularSelectsObra();
+    renderRdoAtvList();fillRdoSels();
+    if(!document.getElementById('rdo-lan-edit-id').value){
+      if(!document.getElementById('rdo-lan-dt').value)document.getElementById('rdo-lan-dt').value=todayISO();
+      renderRdoAtividadesTemp();renderRdoEfetivoTemp();verificarRdoRascunho();
+    }
+  }
+  if(id==='transporte'){
+    document.getElementById('transp-scroll').scrollTop=0;
+    renderOrigList();
+    transpPopularSelects();
+    transpSimplesPopularSelects();
+    renderTranspList();
+    if(!document.getElementById('transp-dt').value)document.getElementById('transp-dt').value=todayISO();
+  }
+}
+function voltarHome(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-home').classList.add('active');
+  updateHeader('home');
+}
+function updateHeader(id){
+  const cfg=HDRS[id]||HDRS.home;
+  document.getElementById('hdr-title').textContent=cfg.title;
+  document.getElementById('hdr-sub').textContent=cfg.sub;
+  let ex=document.getElementById('hdr-back');
+  if(cfg.back){
+    if(!ex){const b=document.createElement('button');b.id='hdr-back';b.className='btn-back';
+      b.innerHTML='<svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>Início';
+      b.onclick=voltarHome;document.getElementById('app-header').insertBefore(b,document.getElementById('app-header').firstChild);}
+  }else{if(ex)ex.remove();}
+}

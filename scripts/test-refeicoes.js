@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.html'), 'utf8').replace(/\r\n/g, '\n');
+const source = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'manifest.json'), 'utf8')).map((n) => fs.readFileSync(path.join(__dirname, '..', 'src', n), 'utf8')).join('\n').replace(/\r\n/g, '\n');
 const checks = [
   ['cadastro de restaurante disponível', source.includes('id="rest-nome"') && source.includes('salvarRestaurante()')],
   ['coleção de vários restaurantes', source.includes('get restaurantes()') && source.includes('set restaurantes(v)') && source.includes('ctm_restaurantes')],

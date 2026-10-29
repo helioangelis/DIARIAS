@@ -1,5 +1,5 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('ctmDesktop', {
+contextBridge.exposeInMainWorld('angelisDesktop', {
   downloadAndInstall: (payload) => ipcRenderer.invoke('download-and-open-update', payload),
 });

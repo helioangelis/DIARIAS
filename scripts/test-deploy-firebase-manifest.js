@@ -27,7 +27,7 @@ async function run() {
 
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ctm-firebase-manifest-'));
   const manifestPath = path.join(directory, 'manifest.json');
-  const manifest = JSON.stringify({ apk: { version: '1.1.0', build: 52, fileName: 'ctm-manus.apk', url: 'https://github.com/helioangelis/CTM-Manus-Releases/releases/download/build-52/ctm-manus.apk' } });
+  const manifest = JSON.stringify({ apk: { version: '1.1.0', build: 52, fileName: 'angelis-gerenciamento.apk', url: 'https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-build-52/angelis-gerenciamento.apk' } });
   fs.writeFileSync(manifestPath, `${manifest}\n`);
 
   const calls = [];
@@ -44,23 +44,23 @@ async function run() {
       return reply(200, { access_token: 'test-access-token', expires_in: 3600 });
     }
     assert.strictEqual(options.headers.Authorization, 'Bearer test-access-token');
-    if (url.endsWith('/sites/ctm-gestao/channels/live') && method === 'GET') {
+    if (url.endsWith('/sites/angelis-gerenciamento/channels/live') && method === 'GET') {
       calls.push('channel');
-      return reply(200, { name: 'sites/ctm-gestao/channels/live', release: { version: { name: 'sites/ctm-gestao/versions/live-v1' } } });
+      return reply(200, { name: 'sites/angelis-gerenciamento/channels/live', release: { version: { name: 'sites/angelis-gerenciamento/versions/live-v1' } } });
     }
-    if (url.endsWith('/sites/ctm-gestao/versions:clone') && method === 'POST') {
+    if (url.endsWith('/sites/angelis-gerenciamento/versions:clone') && method === 'POST') {
       calls.push('clone');
-      assert.deepStrictEqual(JSON.parse(options.body), { sourceVersion: 'sites/ctm-gestao/versions/live-v1', finalize: false });
-      return reply(200, { name: 'operations/clone-v2', done: true, response: { name: 'sites/ctm-gestao/versions/cloned-v2' } });
+      assert.deepStrictEqual(JSON.parse(options.body), { sourceVersion: 'sites/angelis-gerenciamento/versions/live-v1', finalize: false });
+      return reply(200, { name: 'operations/clone-v2', done: true, response: { name: 'sites/angelis-gerenciamento/versions/cloned-v2' } });
     }
-    if (url.endsWith('/sites/ctm-gestao/versions/cloned-v2:populateFiles') && method === 'POST') {
+    if (url.endsWith('/sites/angelis-gerenciamento/versions/cloned-v2:populateFiles') && method === 'POST') {
       calls.push('populate');
       const request = JSON.parse(options.body);
       assert.deepStrictEqual(Object.keys(request.files), ['/updates/manifest.json'], 'only the manifest path should be changed');
       const hash = request.files['/updates/manifest.json'];
       const expectedHash = crypto.createHash('sha256').update(zlib.gzipSync(Buffer.from(`${manifest}\n`), { mtime: 0 })).digest('hex');
       assert.strictEqual(hash, expectedHash, 'Firebase path hash must match the gzipped manifest content');
-      return reply(200, { uploadUrl: 'https://upload-firebasehosting.googleapis.com/upload/sites/ctm-gestao/versions/cloned-v2/files', uploadRequiredHashes: [hash] });
+      return reply(200, { uploadUrl: 'https://upload-firebasehosting.googleapis.com/upload/sites/angelis-gerenciamento/versions/cloned-v2/files', uploadRequiredHashes: [hash] });
     }
     if (url.startsWith('https://upload-firebasehosting.googleapis.com/') && method === 'POST') {
       calls.push('upload');
@@ -70,26 +70,26 @@ async function run() {
       assert.strictEqual(zlib.gunzipSync(options.body).toString('utf8'), `${manifest}\n`);
       return reply(200, null);
     }
-    if (url.endsWith('/sites/ctm-gestao/versions/cloned-v2?updateMask=status') && method === 'PATCH') {
+    if (url.endsWith('/sites/angelis-gerenciamento/versions/cloned-v2?updateMask=status') && method === 'PATCH') {
       calls.push('finalize');
       assert.deepStrictEqual(JSON.parse(options.body), { status: 'FINALIZED' });
-      return reply(200, { name: 'sites/ctm-gestao/versions/cloned-v2', status: 'FINALIZED' });
+      return reply(200, { name: 'sites/angelis-gerenciamento/versions/cloned-v2', status: 'FINALIZED' });
     }
-    if (url.includes('/sites/ctm-gestao/releases?versionName=') && method === 'POST') {
+    if (url.includes('/sites/angelis-gerenciamento/releases?versionName=') && method === 'POST') {
       calls.push('release');
       const parsed = new URL(url);
-      assert.strictEqual(parsed.searchParams.get('versionName'), 'sites/ctm-gestao/versions/cloned-v2');
-      return reply(200, { name: 'sites/ctm-gestao/releases/manifest-v2' });
+      assert.strictEqual(parsed.searchParams.get('versionName'), 'sites/angelis-gerenciamento/versions/cloned-v2');
+      return reply(200, { name: 'sites/angelis-gerenciamento/releases/manifest-v2' });
     }
     throw new Error(`Unexpected Firebase API request: ${method} ${url}`);
   };
 
   try {
-    const result = await deployManifest({ serviceAccount, siteId: 'ctm-gestao', manifestPath, fetchImpl, sleepImpl: async () => {}, maxPolls: 2 });
+    const result = await deployManifest({ serviceAccount, siteId: 'angelis-gerenciamento', manifestPath, fetchImpl, sleepImpl: async () => {}, maxPolls: 2 });
     assert.deepStrictEqual(calls, ['oauth', 'channel', 'clone', 'populate', 'upload', 'finalize', 'release']);
-    assert.strictEqual(result.sourceVersion, 'sites/ctm-gestao/versions/live-v1');
-    assert.strictEqual(result.versionName, 'sites/ctm-gestao/versions/cloned-v2');
-    assert.strictEqual(result.releaseName, 'sites/ctm-gestao/releases/manifest-v2');
+    assert.strictEqual(result.sourceVersion, 'sites/angelis-gerenciamento/versions/live-v1');
+    assert.strictEqual(result.versionName, 'sites/angelis-gerenciamento/versions/cloned-v2');
+    assert.strictEqual(result.releaseName, 'sites/angelis-gerenciamento/releases/manifest-v2');
     assert(expectedCompressed && result.manifestHash);
     console.log('Firebase Hosting REST deploy tests: JWT scope, live clone, manifest-only upload, finalize and release passed.');
   } finally {

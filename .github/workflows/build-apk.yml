@@ -1,10 +1,10 @@
-name: Build CTM Manus APK
+name: Build Angelis APK
 
 permissions:
   contents: write
 
 concurrency:
-  group: ctm-manus-update-channel
+  group: angelis-update-channel
   cancel-in-progress: false
 
 on:
@@ -33,17 +33,17 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-36 build-tools;36.0.0" 
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
 
       - name: Install dependencies
         run: npm install
 
       - name: Build HTML from src/
         env:
-          CTM_APP_BUILD: ${{ github.run_number }}
+          APP_BUILD: ${{ github.run_number }}
         run: npm run build:html
 
-      - name: Verify build-62 baseline
+      - name: Verify baseline
         run: npm run test:baseline
 
       - name: Test Transporte e tickets
@@ -52,25 +52,25 @@ jobs:
       - name: Test Cadastros Gerais
         run: npm run test:cadastros
 
-      - name: Test Diárias por hora
+      - name: Test Dias por hora
         run: npm run test:diarias-horas
 
       - name: Test RDO
         run: npm run test:rdo
 
-      - name: Test Controle de Refeições
+      - name: Test Controle de Refeicoes
         run: npm run test:refeicoes
 
       - name: Test Firebase e backup local
         run: npm run test:backup-local
 
-      - name: Test Atualização
+      - name: Test Atualizacao
         run: npm run test:update
 
       - name: Sync Capacitor (copia www/ para o projeto Android)
         run: npx cap sync android
 
-      - name: Ler versão do aplicativo
+      - name: Ler versao do aplicativo
         id: app_version
         run: echo "version=$(tr -d '[:space:]' < VERSION_NAME)" >> "$GITHUB_OUTPUT"
 
@@ -78,38 +78,38 @@ jobs:
         working-directory: android
         run: chmod +x gradlew && ./gradlew -PversionCodeOverride=${{ github.run_number }} -PversionNameOverride=${{ steps.app_version.outputs.version }} assembleRelease --stacktrace
 
-      - name: Verificar assinatura e versão da APK
+      - name: Verificar assinatura e versao da APK
         working-directory: android
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "package: name='br.com.ctm.manus' versionCode='${{ github.run_number }}' versionName='${{ steps.app_version.outputs.version }}'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "package: name='br.com.angelis.gerenciamento' versionCode='${{ github.run_number }}' versionName='${{ steps.app_version.outputs.version }}'"
 
-      - name: Preparar canal público de atualização Firebase
+      - name: Preparar canal publico de atualizacao Firebase
         run: |
           mkdir -p www/updates
           mkdir -p release-assets
-          cp android/app/build/outputs/apk/release/app-release.apk release-assets/ctm-manus.apk
-          curl -fsSL https://ctm-gestao.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
-          node scripts/write-update-manifest.js apk "${{ steps.app_version.outputs.version }}" "${{ github.run_number }}" ctm-manus.apk "https://github.com/helioangelis/CTM-Manus-Releases/releases/download/build-${{ github.run_number }}/ctm-manus.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk release-assets/angelis-gerenciamento.apk
+          curl -fsSL https://angelis-gerenciamento.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
+          node scripts/write-update-manifest.js apk "${{ steps.app_version.outputs.version }}" "${{ github.run_number }}" angelis-gerenciamento.apk "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-build-${{ github.run_number }}/angelis-gerenciamento.apk"
 
-      - name: Verificar credencial de publicação Firebase
+      - name: Verificar credencial de publicacao Firebase
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
         run: |
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
-            echo "::error::Configure o secret FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO para publicar o canal de atualização Firebase."
+            echo "::error::Configure o secret FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO para publicar o canal de atualizacao Firebase."
             exit 1
           fi
 
-      - name: Publicar APK no repositório público de instaladores
+      - name: Publicar APK no repositorio publico de instaladores
         uses: softprops/action-gh-release@v2
         with:
-          repository: helioangelis/CTM-Manus-Releases
+          repository: helioangelis/Angelis-Gerenciamento-Releases
           token: ${{ secrets.RELEASES_REPO_TOKEN }}
-          tag_name: build-${{ github.run_number }}
-          name: "CTM Manus v${{ steps.app_version.outputs.version }} — build ${{ github.run_number }}"
-          files: release-assets/ctm-manus.apk
+          tag_name: angelis-build-${{ github.run_number }}
+          name: "Angelis Gerenciamento de Obras v${{ steps.app_version.outputs.version }} — build ${{ github.run_number }}"
+          files: release-assets/angelis-gerenciamento.apk
       - name: Publicar manifesto Firebase via REST sem substituir o site
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO }}
-        run: node scripts/deploy-firebase-manifest.js www/updates/manifest.json ctm-gestao
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
+        run: node scripts/deploy-firebase-manifest.js www/updates/manifest.json angelis-gerenciamento

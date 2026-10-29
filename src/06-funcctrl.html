@@ -1,0 +1,146 @@
+<div id="screen-funcctrl" class="screen" style="min-height:0">
+  <nav class="topnav">
+    <button class="tnb active" data-tab="cadastro" onclick="showTabFC('cadastro',this,'t')">👷 Cadastro</button>
+    <button class="tnb" data-tab="diaria" onclick="showTabFC('diaria',this,'t')">📅 Diária</button>
+    <button class="tnb" data-tab="diaria-maq" onclick="showTabFC('diaria-maq',this,'t')">🚜 Diária Máq.</button>
+    <button class="tnb" data-tab="relatorio" onclick="showTabFC('relatorio',this,'t')">📊 Relatório</button>
+  </nav>
+  <div class="mod-scroll" id="funcctrl-scroll">
+
+    <!-- CADASTRO -->
+    <div id="tab-fc-cadastro" class="tab active">
+      <div class="sh"><div class="st">Cadastro de <em>Funcionários</em></div><div class="ss">Registre a equipe da CTM</div></div>
+      <div class="card">
+        <div class="ct">➕ Novo Funcionário</div>
+        <div class="fg"><label for="func-nome">Nome *</label><input type="text" id="func-nome" placeholder="Ex: João da Silva" autocomplete="off" onkeydown="if(event.key==='Enter')cadastrarFunc()" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="func-tel">Telefone</label><input type="tel" id="func-tel" placeholder="(34) 9 9999-9999" onkeydown="if(event.key==='Enter')cadastrarFunc()"></div>
+          <div class="fg" style="margin-bottom:0"><label for="func-cpf">CPF</label><input type="text" id="func-cpf" placeholder="000.000.000-00" onkeydown="if(event.key==='Enter')cadastrarFunc()" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        </div>
+        <div class="fg"><label for="func-pix">Chave PIX</label><input type="text" id="func-pix" placeholder="CPF, e-mail, telefone ou chave aleatória" onkeydown="if(event.key==='Enter')cadastrarFunc()" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="func-funcao">Função *</label><input type="text" id="func-funcao" placeholder="Ex: Operador, Pedreiro, Motorista" onkeydown="if(event.key==='Enter')cadastrarFunc()" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+          <div class="fg" style="margin-bottom:0"><label for="func-valor">Valor da Diária (R$)</label><input type="number" id="func-valor" placeholder="0,00" step="0.01" min="0" inputmode="decimal" onkeydown="if(event.key==='Enter')cadastrarFunc()"></div>
+        </div>
+        <button class="btn btn-red" onclick="cadastrarFunc()" style="margin-top:4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Cadastrar</button>
+      </div>
+      <div class="card">
+        <div class="ct" style="justify-content:space-between">📋 Funcionários Cadastrados<button class="btn btn-ghost btn-sm" style="width:auto;min-height:30px;padding:5px 12px;margin:0" onclick="printRelatorioCadastro('func')">📊 Relatório</button></div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu);margin:-6px 0 12px;cursor:pointer">
+          <input type="checkbox" id="rel-func-diaria" style="width:15px;height:15px;margin:0">
+          Incluir valor da diária no relatório
+        </label>
+        <div id="func-list"><div class="empty"><div class="ei">👷</div><p>Nenhum funcionário cadastrado</p></div></div>
+      </div>
+    </div>
+
+    <!-- DIÁRIA -->
+    <div id="tab-fc-diaria" class="tab">
+      <div class="sh"><div class="st">Lançamento de <em>Diária</em></div><div class="ss">Registre a diária trabalhada por funcionário</div></div>
+      <div class="card">
+        <div class="ct">👤 Funcionário</div>
+        <div class="fg"><label for="dia-func">Funcionário *</label><select id="dia-func" onchange="autoValor();renderDiaList()"><option value="">— Selecione —</option></select><small class="field-hint">A lista abaixo será filtrada por este funcionário; limpe a seleção para ver todos.</small></div>
+        <div class="g2" style="margin-bottom:0">
+          <div class="fg" style="margin-bottom:0"><label for="dia-funcao">Função</label><input type="text" id="dia-funcao" readonly class="obra-f" placeholder="— automático —"></div>
+          <div class="fg" style="margin-bottom:0"><label for="dia-dt">Data *</label><input type="date" id="dia-dt" onchange="atualizarTipoDiaPorData();atualizarResumoHorasDiaria()"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct">⏱️ Jornada e horas</div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" id="dia-jornada-wrap" style="margin-bottom:0"><label for="dia-jornada">Jornada do dia</label><select id="dia-jornada" onchange="atualizarResumoHorasDiaria()"><option value="8">8 horas</option><option value="9">9 horas</option></select></div>
+          <div class="fg" style="margin-bottom:0"><label for="dia-tipo">Tipo de dia *</label><select id="dia-tipo" onchange="atualizarResumoHorasDiaria()"><option value="normal">Dia normal</option><option value="sabado">Sábado</option><option value="domingo">Domingo</option><option value="feriado">Feriado</option></select></div>
+        </div>
+        <div class="fg" style="margin-bottom:12px"><label for="dia-modo">Como computar este lançamento? *</label><select id="dia-modo" onchange="atualizarModoDiaria();atualizarResumoHorasDiaria()"><option value="horas">Somente horas extras — acumular até completar uma diária</option><option value="diaria">Diária completa</option></select><small class="field-hint">No modo horas, a diária só aparece quando o acumulado atingir o bloco configurado.</small></div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="dia-entrada">Entrada</label><input type="time" id="dia-entrada" onchange="atualizarResumoHorasDiaria()"></div>
+          <div class="fg" style="margin-bottom:0"><label for="dia-saida">Saída *</label><input type="time" id="dia-saida" onchange="atualizarResumoHorasDiaria()"><small class="field-hint">Após 17:00 vira hora extra em dia normal.</small></div>
+        </div>
+        <div class="g2" style="margin-bottom:0">
+          <div class="fg" style="margin-bottom:0"><label for="dia-almoco-ini">Início do almoço</label><input type="time" id="dia-almoco-ini" onchange="atualizarResumoHorasDiaria()"></div>
+          <div class="fg" style="margin-bottom:0"><label for="dia-almoco-fim">Fim do almoço</label><input type="time" id="dia-almoco-fim" onchange="atualizarResumoHorasDiaria()"></div>
+        </div>
+        <div class="g2" style="margin-bottom:0">
+          <div class="fg" style="margin-bottom:0"><label for="dia-trabalhou-almoco">Trabalhou durante o almoço?</label><select id="dia-trabalhou-almoco" onchange="atualizarResumoHorasDiaria()"><option value="nao">Não — intervalo completo</option><option value="sim">Sim — gerar extra do almoço</option></select></div>
+          <div class="fg" style="margin-bottom:0"><label>Resultado automático</label><div id="dia-horas-resumo" class="field-summary">Extra almoço: 0h · Após 17h: 0h · Total: 0h</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct">📝 Detalhes</div>
+        <div class="fg"><label for="dia-obra">Obra / Local</label><select id="dia-obra"><option value="">— Selecione a obra —</option></select></div>
+        <div class="fg" style="margin-bottom:0"><label for="dia-obs">Observações</label><input type="text" id="dia-obs" placeholder="Opcional" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-ok" onclick="salvarDiaria()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Salvar</button>
+        <button class="btn btn-ghost" onclick="limparDiaria()" style="flex:0;padding:14px 16px;width:auto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="ct" style="justify-content:space-between">📋 Diárias Lançadas<span id="dia-list-cnt" class="tag">0</span></div>
+        <div id="dia-list"></div>
+      </div>
+    </div>
+
+    <!-- DIÁRIA MÁQUINAS -->
+    <div id="tab-fc-diaria-maq" class="tab">
+      <div class="sh"><div class="st">Lançamento de <em>Diária — Máquinas</em></div><div class="ss">Registre a diária de um equipamento/máquina</div></div>
+      <div class="card">
+        <div class="ct">🚜 Equipamento</div>
+        <div class="fg"><label for="dia-maq-eq">Equipamento *</label><select id="dia-maq-eq"><option value="">— Selecione —</option></select></div>
+        <div class="fg" style="margin-bottom:0"><label for="dia-maq-dt">Data *</label><input type="date" id="dia-maq-dt"></div>
+      </div>
+      <div class="card">
+        <div class="ct">📝 Detalhes</div>
+        <div class="fg"><label for="dia-maq-obra">Obra / Local</label><select id="dia-maq-obra"><option value="">— Selecione a obra —</option></select></div>
+        <div class="fg" style="margin-bottom:0"><label for="dia-maq-obs">Observações</label><input type="text" id="dia-maq-obs" placeholder="Opcional" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-ok" onclick="salvarDiariaMaq()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Salvar</button>
+        <button class="btn btn-ghost" onclick="limparDiariaMaq()" style="flex:0;padding:14px 16px;width:auto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="ct" style="justify-content:space-between">📋 Diárias de Máquinas Lançadas<span id="dia-maq-list-cnt" class="tag">0</span></div>
+        <div id="dia-maq-list"></div>
+      </div>
+    </div>
+
+    <!-- RELATÓRIO -->
+    <div id="tab-fc-relatorio" class="tab">
+      <div class="sh"><div class="st">Relatório de <em>Diárias</em></div><div class="ss">Resumo geral com filtros por funcionário e período</div></div>
+      <div class="mode-toggle" style="margin-bottom:12px">
+        <button type="button" class="mode-btn active" id="btn-relf-func" onclick="setRelfTipo('func')">👷 Funcionários</button>
+        <button type="button" class="mode-btn" id="btn-relf-maq" onclick="setRelfTipo('maq')">🚜 Máquinas</button>
+      </div>
+      <input type="hidden" id="filf-tipo" value="func">
+      <div class="card">
+        <div class="ct">🔎 Filtros</div>
+        <div class="fg"><label for="filf-func" id="filf-func-label">Funcionário</label><select id="filf-func" onchange="renderRelFunc()"><option value="">Todos (resumo)</option></select></div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="filf-ini">Data Inicial</label><input type="date" id="filf-ini"></div>
+          <div class="fg" style="margin-bottom:0"><label for="filf-fim">Data Final</label><input type="date" id="filf-fim"></div>
+        </div>
+        <div class="fg"><label for="filf-formato">Formato do relatório</label><select id="filf-formato" onchange="renderRelFunc()"><option value="detalhado">Relatório detalhado</option><option value="resumo">Resumo por funcionário</option></select><small class="field-hint">O resumo mostra somente o nome e o total de diárias.</small></div>
+        <div class="btn-row">
+          <button class="btn btn-red" onclick="renderRelFunc()">🔎 Filtrar</button>
+          <button class="btn btn-ghost" onclick="clearFilFunc()">✕ Limpar</button>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-bottom:14px">
+        <button class="btn btn-blu" onclick="printRelatorioFunc()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Imprimir Relatório
+        </button>
+      </div>
+      <div id="relfc-summary" class="card" style="display:none;margin-bottom:14px"></div>
+      <div id="relfc-empty" class="empty" style="display:none"><div class="ei">📄</div><p>Nenhuma diária encontrada</p></div>
+      <div id="relfc-list"></div>
+    </div>
+  </div>
+  <nav class="mod-bnav">
+    <button class="nbt active" data-tab="cadastro" onclick="showTabFC('cadastro',this,'b')"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Cadastro</button>
+    <button class="nbt" data-tab="diaria" onclick="showTabFC('diaria',this,'b')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="8 14 10 16 14 12"/></svg>Diária</button>
+    <button class="nbt" data-tab="diaria-maq" onclick="showTabFC('diaria-maq',this,'b')"><svg viewBox="0 0 24 24"><rect x="1" y="7" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Máq.</button>
+    <button class="nbt" data-tab="relatorio" onclick="showTabFC('relatorio',this,'b')"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Relatório</button>
+  </nav>
+</div>
+
+<!-- ══ REFEIÇÕES ══════════════════════════════════════════ -->

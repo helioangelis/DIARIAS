@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.html'), 'utf8').replace(/\r\n/g, '\n');
+const source = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'manifest.json'), 'utf8')).map((n) => fs.readFileSync(path.join(__dirname, '..', 'src', n), 'utf8')).join('\n').replace(/\r\n/g, '\n');
 const lancamentoInicio = source.indexOf('<div id="tab-transpLancamento"');
 const lancamentoFim = source.indexOf('<!-- MODO SIMPLES:', lancamentoInicio);
 const cabecalhoLancamento = lancamentoInicio >= 0 && lancamentoFim > lancamentoInicio ? source.slice(lancamentoInicio, lancamentoFim) : '';

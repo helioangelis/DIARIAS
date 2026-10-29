@@ -13,15 +13,14 @@ if (fs.existsSync(manifestPath)) {
 }
 
 let saida = '';
-arquivos.forEach(function(nome){
-  const conteudo = fs.readFileSync(path.join(srcDir, nome), 'utf8');
-  saida += conteudo;
-});
+saida = arquivos.map(function(nome){
+  return fs.readFileSync(path.join(srcDir, nome), 'utf8');
+}).join('\n');
 
 const versionFile = path.join(__dirname, '..', 'VERSION_NAME');
-const appVersion = process.env.CTM_APP_VERSION || (fs.existsSync(versionFile) ? fs.readFileSync(versionFile, 'utf8').trim() : '0.0');
-const appBuild = process.env.CTM_APP_BUILD || '0';
-saida = saida.replaceAll('__CTM_APP_VERSION__', appVersion).replaceAll('__CTM_APP_BUILD__', appBuild);
+const appVersion = process.env.APP_VERSION || (fs.existsSync(versionFile) ? fs.readFileSync(versionFile, 'utf8').trim() : '0.0');
+const appBuild = process.env.APP_BUILD || '0';
+saida = saida.replaceAll('__APP_VERSION__', appVersion).replaceAll('__APP_BUILD__', appBuild);
 
 fs.mkdirSync(path.dirname(outFile), {recursive:true});
 fs.writeFileSync(outFile, saida, 'utf8');

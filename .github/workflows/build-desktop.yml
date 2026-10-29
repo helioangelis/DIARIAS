@@ -1,10 +1,10 @@
-name: Build CTM Manus Desktop
+name: Build Angelis Desktop
 
 permissions:
   contents: write
 
 concurrency:
-  group: ctm-manus-update-channel
+  group: angelis-update-channel
   cancel-in-progress: false
 
 on:
@@ -28,7 +28,7 @@ jobs:
 
       - name: Build HTML from src/
         env:
-          CTM_APP_BUILD: ${{ github.run_number }}
+          APP_BUILD: ${{ github.run_number }}
         run: npm run build:html
 
       - name: Verify baseline and modules
@@ -54,32 +54,32 @@ jobs:
           mkdir -p release-assets
           installer=$(find dist-electron -maxdepth 1 -type f -name '*.exe' | head -n 1)
           test -n "$installer"
-          cp "$installer" release-assets/ctm-manus-desktop.exe
-          curl -fsSL https://ctm-gestao.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
-          node scripts/write-update-manifest.js desktop "$(tr -d '[:space:]' < VERSION_NAME)" "${{ github.run_number }}" ctm-manus-desktop.exe "https://github.com/helioangelis/CTM-Manus-Releases/releases/download/desktop-build-${{ github.run_number }}/ctm-manus-desktop.exe"
+          cp "$installer" release-assets/angelis-gerenciamento-desktop.exe
+          curl -fsSL https://angelis-gerenciamento.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
+          node scripts/write-update-manifest.js desktop "$(tr -d '[:space:]' < VERSION_NAME)" "${{ github.run_number }}" angelis-gerenciamento-desktop.exe "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-desktop-${{ github.run_number }}/angelis-gerenciamento-desktop.exe"
 
       - name: Verificar credencial de publicação Firebase
         shell: bash
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
         run: |
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
-            echo "::error::Configure o secret FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO para publicar o canal de atualização Firebase."
+            echo "::error::Configure o secret FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO para publicar o canal de atualização Firebase."
             exit 1
           fi
 
       - name: Publicar Desktop no repositório público de instaladores
         uses: softprops/action-gh-release@v2
         with:
-          repository: helioangelis/CTM-Manus-Releases
+          repository: helioangelis/Angelis-Gerenciamento-Releases
           token: ${{ secrets.RELEASES_REPO_TOKEN }}
-          tag_name: desktop-build-${{ github.run_number }}
-          name: "CTM Manus Desktop — build ${{ github.run_number }}"
+          tag_name: angelis-desktop-${{ github.run_number }}
+          name: "Angelis Gerenciamento de Obras Desktop — build ${{ github.run_number }}"
           generate_release_notes: true
           files: |
-            release-assets/ctm-manus-desktop.exe
+            release-assets/angelis-gerenciamento-desktop.exe
       - name: Publicar manifesto Firebase via REST sem substituir o site
         shell: bash
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO }}
-        run: node scripts/deploy-firebase-manifest.js www/updates/manifest.json ctm-gestao
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
+        run: node scripts/deploy-firebase-manifest.js www/updates/manifest.json angelis-gerenciamento

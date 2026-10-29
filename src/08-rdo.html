@@ -1,0 +1,218 @@
+<div id="screen-rdo" class="screen" style="min-height:0">
+  <nav class="topnav">
+    <button class="tnb active" data-tab="rdoLancamento" onclick="showTabRdo('rdoLancamento',this)">📅 Lançamento</button>
+    <button class="tnb" data-tab="rdoRelatorio" onclick="showTabRdo('rdoRelatorio',this)">📊 Relatório</button>
+  </nav>
+  <div class="mod-scroll" id="rdo-scroll">
+
+    <!-- TAB LANÇAMENTO -->
+    <div id="tab-rdoLancamento" class="tab active">
+      <div class="sh"><div class="st">Lançamento <em>Diário de RDO</em></div><div class="ss">Atividades, efetivo e máquinas do dia, em um só lançamento</div></div>
+
+      <input type="hidden" id="rdo-lan-edit-id" value="">
+      <div id="rdo-draft-banner" class="card" style="display:none;border-color:rgba(180,83,9,.45);background:rgba(180,83,9,.06);margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <strong style="color:#b45309">📝 Rascunho local encontrado</strong>
+          <span id="rdo-draft-info" class="ss" style="flex:1">Há um preenchimento não salvo neste aparelho.</span>
+          <button type="button" class="btn btn-ok btn-sm" onclick="restaurarRdoRascunho()">Continuar</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="descartarRdoRascunho()">Descartar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ct">🏗 Identificação</div>
+        <div class="fg"><label for="rdo-lan-obra">Obra / Local *</label><select id="rdo-lan-obra" onchange="renderRdoMaqChecklist();atualizarViagensAtividadeRdo()"><option value="">— Selecione a obra —</option></select></div>
+        <div class="fg" style="margin-bottom:0"><label for="rdo-lan-dt">Data *</label><input type="date" id="rdo-lan-dt" onchange="atualizarViagensAtividadeRdo()"></div>
+        <div class="g2" style="margin:12px 0 0">
+          <div class="fg" style="margin-bottom:0"><label for="rdo-lan-tempo-manha">🌤 Clima — Manhã</label>
+            <select id="rdo-lan-tempo-manha">
+              <option value="">—</option>
+              <option value="sol">☀️ Sol</option>
+              <option value="parcial">⛅ Parcial</option>
+              <option value="nublado">☁️ Nublado</option>
+              <option value="chuva">🌧️ Chuva</option>
+              <option value="tempestade">⛈️ Tempestade</option>
+            </select>
+          </div>
+          <div class="fg" style="margin-bottom:0"><label for="rdo-lan-tempo-tarde">🌙 Clima — Tarde/Noite</label>
+            <select id="rdo-lan-tempo-tarde">
+              <option value="">—</option>
+              <option value="sol">☀️ Sol</option>
+              <option value="parcial">⛅ Parcial</option>
+              <option value="nublado">☁️ Nublado</option>
+              <option value="chuva">🌧️ Chuva</option>
+              <option value="tempestade">⛈️ Tempestade</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ct rdo-sec-head" id="rdo-sec-head-maq" onclick="toggleRdoSecao('maq')">🔧 Máquinas na Obra <span class="rdo-sec-badge" id="rdo-sec-badge-maq">nenhuma</span><span class="rdo-sec-chev" id="rdo-sec-chev-maq">▾</span></div>
+        <div class="rdo-sec-body" id="rdo-sec-maq">
+          <div class="ss" style="margin:-6px 0 10px">Somente equipamentos cadastrados na obra selecionada. Use a observação para registrar parada ou manutenção da máquina.</div>
+          <div id="rdo-lan-maq-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ct rdo-sec-head" id="rdo-sec-head-efetivo" onclick="toggleRdoSecao('efetivo')">👷 Efetivo de Funcionários <span class="rdo-sec-badge" id="rdo-sec-badge-efetivo">nenhum</span><span class="rdo-sec-chev" id="rdo-sec-chev-efetivo">▾</span></div>
+        <div class="rdo-sec-body" id="rdo-sec-efetivo">
+          <div class="fg"><label for="rdo-lan-funcao">Função</label><input type="text" id="rdo-lan-funcao" placeholder="Ex: Pedreiro, Motorista, Operador" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" onkeydown="if(event.key==='Enter')addEfetivoRdo()"></div>
+          <div class="g2" style="margin-bottom:0;align-items:flex-end">
+            <div class="fg" style="margin-bottom:0"><label for="rdo-lan-qtdfunc">Quantidade</label><input type="number" id="rdo-lan-qtdfunc" placeholder="0" min="1" step="1" inputmode="numeric" onkeydown="if(event.key==='Enter')addEfetivoRdo()"></div>
+            <button class="btn btn-ok" style="margin-bottom:0" onclick="addEfetivoRdo()">➕ Adicionar à lista</button>
+          </div>
+          <div id="rdo-lan-efetivo-list" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ct rdo-sec-head" id="rdo-sec-head-atv" onclick="toggleRdoSecao('atv')">🚛 Atividades do Dia <span class="rdo-sec-badge" id="rdo-sec-badge-atv">nenhuma</span><span class="rdo-sec-chev" id="rdo-sec-chev-atv">▾</span></div>
+        <div class="rdo-sec-body" id="rdo-sec-atv">
+          <div class="fg"><label for="rdo-lan-atv">Atividade</label><select id="rdo-lan-atv" onchange="atualizarViagensAtividadeRdo()"><option value="">— Selecione a atividade —</option></select></div>
+          <div class="fg" style="margin-bottom:12px"><label for="rdo-lan-qtd">Viagens da atividade no dia (automático)</label><input type="number" id="rdo-lan-qtd" placeholder="Nenhuma viagem registrada" min="0" step="1" inputmode="numeric" readonly onkeydown="if(event.key==='Enter')addAtividadeRdo()"><div id="rdo-lan-viagens-hint" class="ss" style="margin-top:5px">Selecione a atividade e a data para consultar os transportes do dia.</div></div>
+          <div class="btn-row" style="margin-bottom:0">
+            <button class="btn btn-ok" onclick="addAtividadeRdo()">➕ Adicionar à lista</button>
+          </div>
+          <div id="rdo-lan-atv-list" style="margin-top:12px"></div>
+          <div class="ss" style="margin:10px 0 0">Pode adicionar quantas atividades quiser para o mesmo dia. O material é opcional.</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:0">
+        <div class="ct rdo-sec-head" id="rdo-sec-head-desc" onclick="toggleRdoSecao('desc')">📝 Descrição e Observação <span class="rdo-sec-badge" id="rdo-sec-badge-desc">nenhuma</span><span class="rdo-sec-chev" id="rdo-sec-chev-desc">▾</span></div>
+        <div class="rdo-sec-body" id="rdo-sec-desc">
+          <div class="fg">
+            <label>Descrição das Atividades do Dia</label>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+              <textarea id="rdo-lan-desc-input" placeholder="Ex: Concretagem do pilar P3..." autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" rows="4" style="width:100%;resize:vertical;font-family:inherit;font-size:inherit;padding:12px 14px;border:2px solid var(--bd);border-radius:10px;background:var(--inp);color:var(--tx);box-sizing:border-box;line-height:1.6;min-height:90px"></textarea>
+              <button type="button" class="btn btn-ghost" style="align-self:flex-start;padding:10px 18px;font-size:13px" onclick="addDescItem()">➕ Adicionar descrição</button>
+            </div>
+            <div id="rdo-lan-desc-list" style="margin-top:8px"></div>
+          </div>
+          <div class="fg" style="margin-bottom:0"><label for="rdo-lan-obs">Observação</label><input type="text" id="rdo-lan-obs" placeholder="Opcional" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" oninput="atualizarBadgeDescObs()"></div>
+        </div>
+      </div>
+
+      <div style="margin:14px 0 0">
+        <button class="btn btn-ok" id="rdo-lan-save-btn" onclick="salvarRdoLan()" style="width:100%;padding:16px;font-size:16px;font-weight:800;letter-spacing:.3px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Salvar RDO do Dia</button>
+        <button class="btn btn-ghost" onclick="limparRdoLan()" style="width:100%;margin-top:8px;padding:11px;font-size:13px;opacity:.7">✕ Limpar formulário</button>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="ct" id="rdo-lan-list-titulo">📋 RDOs Lançados</div>
+        <div id="rdo-lan-list"><div class="empty"><div class="ei">📋</div><p>Nenhum lançamento ainda</p></div></div>
+      </div>
+    </div>
+
+    <!-- TAB RELATÓRIO -->
+    <div id="tab-rdoRelatorio" class="tab">
+      <div class="sh"><div class="st">Relatório de <em>RDO</em></div><div class="ss">Atividades, efetivo e máquinas por obra e período</div></div>
+      <div class="card">
+        <div class="ct">🔎 Filtros</div>
+        <div class="fg"><label for="rdorel-obra">Obra / Local *</label><select id="rdorel-obra" onchange="renderRdoRelatorio()"><option value="">— Selecione a obra —</option></select></div>
+        <div class="fg"><label for="rdorel-atv">Atividade</label><select id="rdorel-atv" onchange="renderRdoRelatorio()"><option value="">Todas as atividades</option></select></div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="rdorel-ini">Data Inicial</label><input type="date" id="rdorel-ini" onchange="renderRdoRelatorio()"></div>
+          <div class="fg" style="margin-bottom:0"><label for="rdorel-fim">Data Final</label><input type="date" id="rdorel-fim" onchange="renderRdoRelatorio()"></div>
+        </div>
+        <div class="fg">
+          <label>O que exibir no relatório</label>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <label class="col-chk on" id="lbl-rdorel-show-atv" onclick="toggleRdoRelOpt('atv')">
+              <input type="checkbox" id="rdorel-show-atv" checked onclick="event.stopPropagation();toggleRdoRelOpt('atv')">
+              🚛 Atividades
+            </label>
+            <label class="col-chk on" id="lbl-rdorel-show-efetivo" onclick="toggleRdoRelOpt('efetivo')">
+              <input type="checkbox" id="rdorel-show-efetivo" checked onclick="event.stopPropagation();toggleRdoRelOpt('efetivo')">
+              👷 Efetivo (Diária/Funcionários)
+            </label>
+            <label class="col-chk on" id="lbl-rdorel-show-maquinas" onclick="toggleRdoRelOpt('maquinas')">
+              <input type="checkbox" id="rdorel-show-maquinas" checked onclick="event.stopPropagation();toggleRdoRelOpt('maquinas')">
+              🔧 Máquinas
+            </label>
+            <label class="col-chk on" id="lbl-rdorel-show-clima" onclick="toggleRdoRelOpt('clima')">
+              <input type="checkbox" id="rdorel-show-clima" checked onclick="event.stopPropagation();toggleRdoRelOpt('clima')">
+              🌤 Clima
+            </label>
+          </div>
+          <!-- Painel de seleção de máquinas (aparece quando "Máquinas" está marcado e uma obra está selecionada) -->
+          <div id="rdorel-maq-filtro-wrap" style="display:none;margin-top:10px;border:1.5px solid rgba(21,128,61,.3);border-radius:10px;padding:12px;background:rgba(21,128,61,.05)">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#15803d;margin-bottom:8px">🔧 Selecionar Máquinas para o Relatório</div>
+            <div id="rdorel-maq-filtro-lista"></div>
+            <div style="display:flex;gap:6px;margin-top:10px">
+              <button type="button" class="btn btn-ghost" onclick="rdoRelMaqSelecionarTodas()" style="padding:7px 12px;font-size:12px;flex:1">☑ Selecionar Todas</button>
+              <button type="button" class="btn btn-ghost" onclick="rdoRelMaqDesmarcarTodas()" style="padding:7px 12px;font-size:12px;flex:1">☐ Desmarcar Todas</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-red" onclick="renderRdoRelatorio()">🔎 Filtrar</button>
+          <button class="btn btn-ghost" onclick="limparRdoFiltro()">✕ Limpar</button>
+        </div>
+      </div>
+      <!-- Imprimir -->
+      <div class="btn-row" style="margin-bottom:14px">
+        <button class="btn btn-blu" onclick="printRelatorioRdo()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Imprimir Relatório PDF
+        </button>
+      </div>
+      <!-- Resultado -->
+      <div id="rdorel-totais-wrap" style="display:none">
+        <!-- Cabeçalho da obra -->
+        <div class="card" style="border-color:rgba(21,128,61,.4);background:rgba(21,128,61,.06);margin-bottom:14px">
+          <div class="ct" style="color:#15803d">🏗 Resumo da Obra</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+            <span style="font-size:13px;color:var(--mu)">Obra</span>
+            <span style="font-size:13px;font-weight:700;color:var(--tx);text-align:right;max-width:60%" id="rdorel-nome-obra">—</span>
+          </div>
+          <div id="rdorel-row-atv" style="display:none;justify-content:space-between;align-items:center;padding:4px 0;border-top:1px solid var(--br);margin-top:6px;padding-top:10px">
+            <span style="font-size:13px;color:var(--mu)">Atividade</span>
+            <span style="font-size:13px;font-weight:700;color:#15803d;text-align:right;max-width:60%" id="rdorel-nome-atv">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-top:1px solid var(--br);margin-top:6px;padding-top:10px">
+            <span style="font-size:13px;color:var(--mu)">Período</span>
+            <span style="font-size:12px;font-weight:600;color:var(--mu)" id="rdorel-periodo">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0 4px;border-top:1px solid var(--br);margin-top:6px">
+            <span style="font-size:15px;font-weight:700">Total Geral de Viagens</span>
+            <span style="font-family:'Barlow Condensed',sans-serif;font-size:36px;font-weight:900;color:#15803d;line-height:1" id="rdorel-total-viagens">0</span>
+          </div>
+          <div id="rdorel-row-m3" style="display:none;justify-content:space-between;align-items:center;padding:8px 0 4px;border-top:1px solid var(--br);margin-top:4px">
+            <span style="font-size:14px;font-weight:700;color:#0f766e">Total Geral de M³</span>
+            <span style="font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;color:#0f766e;line-height:1" id="rdorel-total-m3">0</span>
+          </div>
+        </div>
+        <!-- Resumo de efetivo -->
+        <div class="card" style="margin-bottom:14px" id="rdorel-card-efetivo">
+          <div class="ct">👷 Efetivo por Função <span style="font-weight:400;color:var(--mu);font-size:11px;margin-left:6px">(total do período)</span></div>
+          <div id="rdorel-efetivo"></div>
+        </div>
+        <!-- Resumo de máquinas -->
+        <div class="card" style="margin-bottom:14px" id="rdorel-card-maquinas">
+          <div class="ct">🔧 Máquinas Utilizadas <span style="font-weight:400;color:var(--mu);font-size:11px;margin-left:6px">(total do período)</span></div>
+          <div id="rdorel-maquinas"></div>
+        </div>
+        <!-- Resumo por atividade (totais do período, sem repetir datas) -->
+        <div class="card" style="margin-bottom:14px" id="rdorel-card-atv-resumo">
+          <div class="ct">🚛 Resumo por Atividade <span style="font-weight:400;color:var(--mu);font-size:11px;margin-left:6px">(total do período)</span></div>
+          <div id="rdorel-atv-resumo"></div>
+        </div>
+        <!-- Por dia — tudo de um único dia centralizado em um só lugar -->
+        <div class="sh" style="margin:22px 0 10px"><div class="st">Detalhe <em>por Dia</em></div><div class="ss">Cada dia aparece uma única vez, com tudo o que foi lançado nele</div></div>
+        <div id="rdorel-por-dia"></div>
+      </div>
+      <div id="rdorel-empty" class="empty"><div class="ei">🚛</div><p>Selecione uma obra para gerar o relatório</p></div>
+    </div>
+
+  </div><!-- /rdo-scroll -->
+  <nav class="mod-bnav">
+    <button class="nbt" onclick="voltarHome()"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Início</button>
+    <button class="nbt active" data-tab="rdoLancamento" onclick="showTabRdo('rdoLancamento',this)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="8 14 10 16 14 12"/></svg>Lançamento</button>
+    <button class="nbt" data-tab="rdoRelatorio" onclick="showTabRdo('rdoRelatorio',this)"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Relatório</button>
+  </nav>
+</div>
+
+
+<!-- ══ TRANSPORTE DE MATERIAL ══════════════════════════════ -->

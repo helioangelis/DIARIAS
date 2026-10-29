@@ -1,3 +1,21 @@
 [
-  "app.html"
+  "01-head.html",
+  "03-home.html",
+  "04-cadastros.html",
+  "05-maquinas.html",
+  "06-funcctrl.html",
+  "07-refeicao.html",
+  "08-rdo.html",
+  "09-transporte.html",
+  "21-vendor.html",
+  "31-script-core.html",
+  "32-cadastros-js.html",
+  "33-maquinas-js.html",
+  "34-funcctrl-js.html",
+  "35-refeicao-js.html",
+  "36-rdo-js.html",
+  "37-transporte-js.html",
+  "38-finais-js.html",
+  "41-relatorio.html",
+  "51-tail.html"
 ]

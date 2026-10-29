@@ -7,7 +7,7 @@ function baixarInstalador(url, destino) {
   return new Promise((resolve, reject) => {
     let request;
     try { request = new URL(url); } catch { reject(new Error('URL de atualização inválida')); return; }
-    if (request.protocol !== 'https:' || !['ctm-gestao.web.app', 'ctm-gestao.firebaseapp.com', 'github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com'].includes(request.hostname)) {
+    if (request.protocol !== 'https:' || !['angelis-gerenciamento.web.app', 'angelis-gerenciamento.firebaseapp.com', 'github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com'].includes(request.hostname)) {
       reject(new Error('Origem do instalador não autorizada')); return;
     }
     const arquivo = fs.createWriteStream(destino);
@@ -25,14 +25,14 @@ function baixarInstalador(url, destino) {
       res.pipe(arquivo);
       arquivo.once('finish', () => arquivo.close(resolve));
     };
-    request = https.get(request, { headers: { 'User-Agent': 'CTM-Manus-Updater' } }, seguir);
+    request = https.get(request, { headers: { 'User-Agent': 'Angelis-Gerenciamento-Updater' } }, seguir);
     request.on('error', (err) => { arquivo.close(); fs.unlink(destino, () => {}); reject(err); });
   });
 }
 
 ipcMain.handle('download-and-open-update', async (_event, payload = {}) => {
   if (!payload.url) throw new Error('Arquivo de atualização não informado');
-  const destino = path.join(app.getPath('temp'), `CTM-Manus-update-${Date.now()}.exe`);
+  const destino = path.join(app.getPath('temp'), `angelis-gerenciamento-update-${Date.now()}.exe`);
   await baixarInstalador(payload.url, destino);
   const erro = await shell.openPath(destino);
   if (erro) throw new Error(`Download concluído, mas não foi possível abrir o instalador: ${erro}`);
@@ -49,7 +49,7 @@ function createWindow() {
     resizable: true,
     center: true,
     show: false,
-    title: 'CTM Manus',
+    title: 'Angelis Gerenciamento de Obras',
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,

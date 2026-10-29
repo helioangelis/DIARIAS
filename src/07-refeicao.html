@@ -1,0 +1,313 @@
+<div id="screen-refeicao" class="screen" style="min-height:0">
+  <nav class="topnav">
+    <button class="tnb active" data-tab="rCadastro" onclick="showTabR('rCadastro',this)">🏪 Restaurante</button>
+    <button class="tnb" data-tab="rLancamento" onclick="showTabR('rLancamento',this)">📅 Lançamento</button>
+    <button class="tnb" data-tab="rRelatorio" onclick="showTabR('rRelatorio',this)">📊 Relatório</button>
+  </nav>
+  <div class="mod-scroll" id="ref-scroll">
+
+    <!-- TAB CADASTRO RESTAURANTE -->
+    <div id="tab-rCadastro" class="tab active">
+      <div class="sh"><div class="st">Cadastro de <em>Restaurantes</em></div><div class="ss">Cadastre vários fornecedores; cada lançamento fica vinculado ao restaurante escolhido</div></div>
+      <div class="card">
+        <div class="ct">🏪 Dados do Restaurante</div>
+        <input type="hidden" id="rest-id">
+        <div class="fg"><label for="rest-nome">Nome do Restaurante *</label><input type="text" id="rest-nome" placeholder="Ex: Restaurante Bom Sabor" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        <div class="fg"><label for="rest-tel">Telefone / Contato</label><input type="tel" id="rest-tel" placeholder="(34) 9 9999-9999" inputmode="tel"></div>
+        <div class="g2">
+          <div class="fg" style="margin-bottom:0"><label for="rest-vref">Valor Refeição (Almoço) R$</label><input type="number" id="rest-vref" placeholder="0,00" step="0.01" min="0" inputmode="decimal"></div>
+          <div class="fg" style="margin-bottom:0"><label for="rest-vmarm">Valor Marmitex R$ (opcional)</label><input type="number" id="rest-vmarm" placeholder="0,00" step="0.01" min="0" inputmode="decimal"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:0">
+        <div class="ct">🌙 Valores para Janta</div>
+        <div class="g2">
+          <div class="fg" style="margin-bottom:0"><label for="rest-vjanta">Valor Janta R$</label><input type="number" id="rest-vjanta" placeholder="0,00" step="0.01" min="0" inputmode="decimal"></div>
+          <div class="fg" style="margin-bottom:0"><label for="rest-vmarmjanta">Valor Marmitex Janta R$ (opc.)</label><input type="number" id="rest-vmarmjanta" placeholder="0,00" step="0.01" min="0" inputmode="decimal"></div>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:4px">
+      <button class="btn btn-ok" onclick="salvarRestaurante()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span id="rest-btn-label">Incluir Restaurante</span></button>
+      <button type="button" class="btn btn-ghost" onclick="novoRestaurante()">＋ Novo cadastro</button>
+      </div>
+      <!-- Resumo salvo -->
+      <div id="rest-salvo" style="display:none;margin-top:16px">
+        <div class="card" style="border-color:rgba(22,163,74,.4);background:var(--okL)">
+          <div class="ct" style="color:var(--ok)">✅ Restaurante Cadastrado</div>
+          <div id="rest-salvo-info" style="font-size:13px;line-height:1.8;color:var(--tx)"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="ct">📋 Restaurantes cadastrados</div>
+        <div id="rest-list"><div class="empty"><div class="ei">🏪</div><p>Nenhum restaurante cadastrado</p></div></div>
+      </div>
+    </div>
+    <!-- TAB LANÇAMENTO -->
+    <div id="tab-rLancamento" class="tab">
+      <div class="sh"><div class="st">Lançamento de <em>Refeições</em></div><div class="ss">Registre almoços e jantas diariamente</div></div>
+      <div class="card">
+        <div class="ct">📝 Novo Lançamento</div>
+        <div class="fg"><label for="rlan-restaurante">Restaurante / Fornecedor *</label><select id="rlan-restaurante" onchange="rlanAtualizarValor()"><option value="">— Selecione o restaurante —</option></select></div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="rlan-dt">Data *</label><input type="date" id="rlan-dt"></div>
+          <div class="fg" style="margin-bottom:0"><label for="rlan-tipo">Tipo *</label>
+            <select id="rlan-tipo" onchange="rlanAtualizarValor()">
+              <option value="">— Selecione —</option>
+              <option value="almoco">☀️ Almoço</option>
+              <option value="janta">🌙 Janta</option>
+            </select>
+          </div>
+        </div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="rlan-qtd">Quantidade *</label><input type="number" id="rlan-qtd" placeholder="1" min="1" step="1" inputmode="numeric" oninput="rlanCalcTotal()"></div>
+          <div class="fg" style="margin-bottom:0"><label for="rlan-servico">Tipo Serviço</label>
+            <select id="rlan-servico" onchange="rlanAtualizarValor()">
+              <option value="refeicao">🍽️ Refeição</option>
+              <option value="marmitex">📦 Marmitex</option>
+            </select>
+          </div>
+        </div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="rlan-vunit">Valor Unitário R$ (cadastro)</label><input type="number" id="rlan-vunit" placeholder="Cadastre o restaurante" step="0.01" min="0" inputmode="decimal" readonly class="obra-f" oninput="rlanCalcTotal()"></div>
+          <div class="fg" style="margin-bottom:0"><label for="rlan-vtotal">Valor Total R$</label><input type="text" id="rlan-vtotal" readonly placeholder="R$ 0,00" class="obra-f"></div>
+        </div>
+        <div class="fg"><label for="rlan-obra">Obra / Local *</label><select id="rlan-obra"><option value="">— Selecione a obra —</option></select></div>
+        <div class="fg"><label for="rlan-obs">Observação</label><input type="text" id="rlan-obs" placeholder="Ex: Funcionários obra BR-050" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        <button class="btn btn-ok" onclick="lancarRefeicao()" style="margin-top:4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Lançar Refeição</button>
+      </div>
+      <!-- Lista de lançamentos -->
+      <div class="card">
+        <div class="ct">📋 Lançamentos do Período
+          <span style="margin-left:auto;display:flex;gap:8px;align-items:center">
+            <input type="month" id="rlan-filtro-mes" onchange="renderRefLanList()" style="font-size:12px;padding:6px 10px;min-height:36px;width:auto">
+          </span>
+        </div>
+        <div id="ref-lan-list"><div class="empty"><div class="ei">🍽️</div><p>Nenhum lançamento registrado</p></div></div>
+      </div>
+    </div>
+
+    <!-- TAB RELATÓRIO -->
+    <div id="tab-rRelatorio" class="tab">
+      <div class="sh"><div class="st">Relatório de <em>Refeições</em></div><div class="ss">Resumo por período com totais</div></div>
+      <!-- Filtro -->
+      <div class="card">
+        <div class="ct">🔍 Filtro por Período</div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="rrel-dt-ini">Data Início *</label><input type="date" id="rrel-dt-ini" onchange="renderRefRelatorio()"></div>
+          <div class="fg" style="margin-bottom:0"><label for="rrel-dt-fim">Data Fim *</label><input type="date" id="rrel-dt-fim" onchange="renderRefRelatorio()"></div>
+        </div>
+        <div class="g2">
+          <div class="fg" style="margin-bottom:0">
+            <label for="rrel-atalho">Atalhos</label>
+            <select id="rrel-atalho" onchange="rrelAplicarAtalho()">
+              <option value="">— Período personalizado —</option>
+              <option value="hoje">Hoje</option>
+              <option value="semana">Últimos 7 dias</option>
+              <option value="mes">Mês atual</option>
+              <option value="mesAnterior">Mês anterior</option>
+            </select>
+          </div>
+          <div class="fg" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:flex-end">
+            <button class="btn btn-ghost btn-sm" onclick="imprimirRelatorioRef()" style="width:100%;min-height:48px">🖨️ Imprimir</button>
+          </div>
+        </div>
+      </div>
+      <div class="g2" style="margin-bottom:12px"><div class="fg" style="margin-bottom:0"><label for="rrel-restaurante">Restaurante</label><select id="rrel-restaurante" onchange="renderRefRelatorio()"><option value="">Todos os restaurantes</option></select></div><div class="fg" style="margin-bottom:0"><label for="rrel-obra">Obra / Local</label><select id="rrel-obra" onchange="renderRefRelatorio()"><option value="">Todas as obras</option></select></div></div>
+      <!-- Cabeçalho restaurante -->
+      <div id="rrel-rest-hd" style="display:none">
+        <div class="card" style="border-color:rgba(22,163,74,.4)">
+          <div class="ct" style="color:var(--ok)">🏪 Restaurante</div>
+          <div id="rrel-rest-info" style="font-size:13px;line-height:1.9"></div>
+        </div>
+      </div>
+      <!-- Totais em 2 colunas -->
+      <div id="rrel-totais-wrap" style="display:none">
+        <div class="ref-totais">
+          <div class="ref-tot-card">
+            <div class="ref-tot-label">☀️ Almoço</div>
+            <div class="ref-tot-val" id="rrel-almoco-qtd">0</div>
+            <div class="ref-tot-sub" id="rrel-almoco-val">R$ 0,00</div>
+          </div>
+          <div class="ref-tot-card">
+            <div class="ref-tot-label">🌙 Janta</div>
+            <div class="ref-tot-val" style="color:var(--warn)" id="rrel-janta-qtd">0</div>
+            <div class="ref-tot-sub" id="rrel-janta-val">R$ 0,00</div>
+          </div>
+        </div>
+        <!-- Total geral -->
+        <div class="card" style="border-color:rgba(26,58,138,.35);margin-bottom:14px">
+          <div class="ct">💰 Total Geral do Período</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+            <span style="font-size:13px;color:var(--mu)">Total refeições</span>
+            <span class="td-tot" id="rrel-total-qtd">0 refeições</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-top:1px solid var(--br);margin-top:6px;padding-top:10px">
+            <span style="font-size:14px;font-weight:700">Total a pagar</span>
+            <span style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:900;color:var(--ok)" id="rrel-total-val">R$ 0,00</span>
+          </div>
+        </div>
+        <!-- Detalhamento -->
+        <div class="card">
+          <div class="ct">📋 Detalhamento</div>
+          <div id="rrel-detalhe"></div>
+        </div>
+      </div>
+      <div id="rrel-empty" class="empty"><div class="ei">📊</div><p>Selecione um período para gerar o relatório</p></div>
+    </div>
+
+  </div>
+  <!-- bottom nav -->
+  <nav class="mod-bnav">
+    <button class="nbt active" data-tab="rCadastro" onclick="showTabR('rCadastro',this)">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Restaurante
+    </button>
+    <button class="nbt" data-tab="rLancamento" onclick="showTabR('rLancamento',this)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Lançamento
+    </button>
+    <button class="nbt" data-tab="rRelatorio" onclick="showTabR('rRelatorio',this)">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Relatório
+    </button>
+  </nav>
+</div>
+<!-- MODAL EDITAR LANÇAMENTO DE REFEIÇÃO -->
+<div class="modal-bg" id="modal-reflan" role="dialog" aria-modal="true" aria-labelledby="modal-reflan-title" aria-hidden="true" data-close="fecharModalRefLan">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-reflan-title">✎ Editar Lançamento de Refeição <button type="button" class="modal-close" onclick="fecharModalRefLan()" aria-label="Fechar modal" data-modal-close>✕</button></div>
+    <input type="hidden" id="edt-reflan-id">
+    <div class="fg"><label for="edt-reflan-restaurante">Restaurante / Fornecedor *</label><select id="edt-reflan-restaurante" onchange="edtReflanAtualizarValor()"><option value="">— Selecione o restaurante —</option></select></div>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="fg" style="margin-bottom:0"><label for="edt-reflan-dt">Data *</label><input type="date" id="edt-reflan-dt"></div>
+      <div class="fg" style="margin-bottom:0"><label for="edt-reflan-tipo">Tipo *</label>
+        <select id="edt-reflan-tipo" onchange="edtReflanAtualizarValor()">
+          <option value="almoco">☀️ Almoço</option>
+          <option value="janta">🌙 Janta</option>
+        </select>
+      </div>
+    </div>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="fg" style="margin-bottom:0"><label for="edt-reflan-qtd">Quantidade *</label><input type="number" id="edt-reflan-qtd" min="1" step="1" inputmode="numeric" oninput="edtReflanCalcTotal()"></div>
+      <div class="fg" style="margin-bottom:0"><label for="edt-reflan-servico">Tipo Serviço</label>
+        <select id="edt-reflan-servico" onchange="edtReflanAtualizarValor()">
+          <option value="refeicao">🍽️ Refeição</option>
+          <option value="marmitex">📦 Marmitex</option>
+        </select>
+      </div>
+    </div>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="fg" style="margin-bottom:0"><label for="edt-reflan-vunit">Valor Unitário R$ (cadastro)</label><input type="number" id="edt-reflan-vunit" step="0.01" min="0" inputmode="decimal" readonly class="obra-f" oninput="edtReflanCalcTotal()"></div>
+      <div class="fg" style="margin-bottom:0"><label for="edt-reflan-vtotal">Valor Total R$</label><input type="text" id="edt-reflan-vtotal" readonly placeholder="R$ 0,00" class="obra-f"></div>
+    </div>
+    <div class="fg"><label for="edt-reflan-obra">Obra / Local *</label><select id="edt-reflan-obra"><option value="">— Selecione a obra —</option></select></div>
+    <div class="fg" style="margin-bottom:0"><label for="edt-reflan-obs">Observação</label><input type="text" id="edt-reflan-obs" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+    <div class="btn-row" style="margin-top:6px">
+      <button class="btn btn-ok" onclick="salvarEdicaoRefLan()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Salvar Alterações</button>
+      <button type="button" class="btn btn-ghost" onclick="fecharModalRefLan()" style="flex:0;padding:14px 16px;width:auto" aria-label="Cancelar e fechar">✕</button>
+    </div>
+  </div>
+</div>
+<!-- MODAL EDITAR EQUIPAMENTO -->
+<div class="modal-bg" id="modal-eq" role="dialog" aria-modal="true" aria-labelledby="modal-eq-title" aria-hidden="true" data-close="fecharModalEq">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-eq-title">✎ Editar Equipamento <button type="button" class="modal-close" onclick="fecharModalEq()" aria-label="Fechar modal" data-modal-close>✕</button></div>
+    <input type="hidden" id="edt-eq-id">
+    <div class="fg"><label for="edt-eq-mod">Modelo do Equipamento *</label><input type="text" id="edt-eq-mod" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+    <div class="fg"><label for="edt-eq-emp">Empresa</label><input type="text" id="edt-eq-emp" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+    <div class="fg"><label for="edt-eq-obra">Obra</label><select id="edt-eq-obra"><option value="">— Selecione a obra —</option></select></div>
+    <div class="btn-row" style="margin-top:6px">
+      <button class="btn btn-ok" onclick="salvarEdicaoEq()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Salvar Alterações</button>
+      <button type="button" class="btn btn-ghost" onclick="fecharModalEq()" style="flex:0;padding:14px 16px;width:auto" aria-label="Cancelar e fechar">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR ATIVIDADE -->
+<div class="modal-bg" id="modal-atv" role="dialog" aria-modal="true" aria-labelledby="modal-atv-title" aria-hidden="true" data-close="fecharModalAtv">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-atv-title">✎ Editar Atividade <button type="button" class="modal-close" onclick="fecharModalAtv()" aria-label="Fechar modal" data-modal-close>✕</button></div>
+    <input type="hidden" id="edt-atv-id">
+    <div class="fg"><label for="edt-atv-nome">Nome da Atividade *</label><input type="text" id="edt-atv-nome" onkeydown="if(event.key==='Enter')salvarEdicaoAtividade()" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+    <div class="fg" style="margin-bottom:0"><label for="edt-atv-m3">M³ por Viagem <span style="font-size:10px;color:var(--mu)">(opcional)</span></label><input type="number" id="edt-atv-m3" placeholder="Ex: 12" min="0" step="0.1" inputmode="decimal"></div>
+    <div class="btn-row" style="margin-top:6px">
+      <button class="btn btn-ok" onclick="salvarEdicaoAtividade()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Salvar Alterações</button>
+      <button type="button" class="btn btn-ghost" onclick="fecharModalAtv()" style="flex:0;padding:14px 16px;width:auto" aria-label="Cancelar e fechar">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR LANÇAMENTO -->
+<div class="modal-bg" id="modal-lan" role="dialog" aria-modal="true" aria-labelledby="modal-lan-title" aria-hidden="true" data-close="fecharModalLan">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-lan-title">✎ Editar Lançamento <button type="button" class="modal-close" onclick="fecharModalLan()" aria-label="Fechar modal" data-modal-close>✕</button></div>
+    <input type="hidden" id="edt-lan-id">
+    <div class="fg"><label for="edt-lan-eq">Equipamento *</label><select id="edt-lan-eq" onchange="atualizarCardPipaEdit()"></select></div>
+    <div class="card" id="edt-lan-pipa-card" style="display:none;margin:0 0 12px;padding:12px">
+      <div class="ct" style="font-size:12px;margin-bottom:8px">🚚 Tipo de Lançamento</div>
+      <div class="mode-toggle" style="margin-bottom:0">
+        <button type="button" class="mode-btn active" id="edt-btn-lan-horario" onclick="setModoLancPipaEdit('horario')">⏱ Horário</button>
+        <button type="button" class="mode-btn" id="edt-btn-lan-viagem" onclick="setModoLancPipaEdit('viagem')">🚚 Viagens</button>
+      </div>
+      <input type="hidden" id="edt-lan-modo-pipa" value="horario">
+    </div>
+    <div class="fg" id="edt-lan-viagens-wrap" style="display:none">
+      <label for="edt-lan-viagens">Número de Viagens *</label>
+      <input type="number" id="edt-lan-viagens" min="0" step="1" inputmode="numeric">
+    </div>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="fg" style="margin-bottom:0"><label for="edt-lan-dt">Data *</label><input type="date" id="edt-lan-dt"></div>
+      <div class="fg" style="margin-bottom:0" id="edt-lan-frac-select-wrap"><label for="edt-lan-frac">Fracionado?</label>
+        <select id="edt-lan-frac"><option value="0">Não — Início/Término</option><option value="1">Sim — Horas direto</option></select>
+      </div>
+    </div>
+    <div id="edt-lan-horas-fields">
+    <div class="g2" style="margin-bottom:12px">
+      <div class="fg" style="margin-bottom:0"><label for="edt-lan-ini">Início</label><input type="time" id="edt-lan-ini"></div>
+      <div class="fg" style="margin-bottom:0"><label for="edt-lan-ter">Término</label><input type="time" id="edt-lan-ter"></div>
+    </div>
+    <div class="fg"><label for="edt-lan-hfrac">Horas Trabalhadas (se fracionado)</label><input type="number" id="edt-lan-hfrac" step="0.25" min="0" max="24" inputmode="decimal"></div>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="fg" style="margin-bottom:0"><label for="edt-lan-par">Hora Parada (h)</label><input type="number" id="edt-lan-par" step="0.25" min="0" inputmode="decimal"></div>
+      <div class="fg" style="margin-bottom:0"><label for="edt-lan-ref">Refeição (h)</label><input type="number" id="edt-lan-ref" step="0.25" min="0" inputmode="decimal"></div>
+    </div>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="fg" style="margin-bottom:0"><label for="edt-lan-ali">Alimentação (h)</label><input type="number" id="edt-lan-ali" step="0.25" min="0" inputmode="decimal"></div>
+      <div class="fg" style="margin-bottom:0"><label for="edt-lan-dis">À Disposição (h)</label><input type="number" id="edt-lan-dis" step="0.25" min="0" inputmode="decimal"></div>
+    </div>
+    </div>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="fg" style="margin-bottom:0"><label for="edt-lan-abs">Abastecimento (L)</label><input type="number" id="edt-lan-abs" step="1" min="0" inputmode="numeric"></div>
+    </div>
+    <div class="btn-row" style="margin-top:6px">
+      <button class="btn btn-ok" onclick="salvarEdicaoLan()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Salvar Alterações</button>
+      <button type="button" class="btn btn-ghost" onclick="fecharModalLan()" style="flex:0;padding:14px 16px;width:auto" aria-label="Cancelar e fechar">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL EDITAR OBRA ═════════════════════════════════════ -->
+<div class="modal-bg" id="modal-obra" role="dialog" aria-modal="true" aria-labelledby="modal-obra-title" aria-hidden="true" data-close="fecharModalObra">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-obra-title">✎ Editar Obra <button type="button" class="modal-close" onclick="fecharModalObra()" aria-label="Fechar modal" data-modal-close>✕</button></div>
+    <input type="hidden" id="edt-obra-id">
+    <div class="fg"><label for="edt-obra-nome">Nome da Obra / Local *</label><input type="text" id="edt-obra-nome" spellcheck="false" autocorrect="off" autocapitalize="words" onkeydown="if(event.key==='Enter')salvarEdicaoObra()"></div>
+    <div class="btn-row" style="margin-top:6px">
+      <button class="btn btn-ok" onclick="salvarEdicaoObra()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Salvar Alterações</button>
+      <button type="button" class="btn btn-ghost" onclick="fecharModalObra()" style="flex:0;padding:14px 16px;width:auto" aria-label="Cancelar e fechar">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL EDITAR ORIGEM ══════════════════════════════════ -->
+<div class="modal-bg" id="modal-orig" role="dialog" aria-modal="true" aria-labelledby="modal-orig-title" aria-hidden="true" data-close="fecharModalOrig">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-orig-title">✎ Editar Origem <button type="button" class="modal-close" onclick="fecharModalOrig()" aria-label="Fechar modal" data-modal-close>✕</button></div>
+    <input type="hidden" id="edt-orig-id">
+    <div class="fg"><label for="edt-orig-nome">Nome da Origem *</label><input type="text" id="edt-orig-nome" spellcheck="false" autocorrect="off" autocapitalize="words"></div>
+    <div class="fg"><label for="edt-orig-local">Localização / Referência</label><input type="text" id="edt-orig-local" spellcheck="false" autocorrect="off" autocapitalize="on"></div>
+    <div class="btn-row" style="margin-top:6px">
+      <button class="btn btn-ok" onclick="salvarEdicaoOrig()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Salvar Alterações</button>
+      <button type="button" class="btn btn-ghost" onclick="fecharModalOrig()" style="flex:0;padding:14px 16px;width:auto" aria-label="Cancelar e fechar">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RDO ══════════════════════════════════════════════════ -->

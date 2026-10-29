@@ -69,7 +69,7 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function deployManifest({ serviceAccount, siteId = 'ctm-gestao', manifestPath, fetchImpl = fetch, sleepImpl = sleep, maxPolls = 120 }) {
+async function deployManifest({ serviceAccount, siteId = 'angelis-gerenciamento', manifestPath, fetchImpl = fetch, sleepImpl = sleep, maxPolls = 120 }) {
   if (!manifestPath || !fs.existsSync(manifestPath)) throw new Error(`Manifesto não encontrado: ${manifestPath || '(caminho vazio)'}`);
   const manifestBytes = fs.readFileSync(manifestPath);
   const compressed = zlib.gzipSync(manifestBytes, { mtime: 0 });
@@ -126,19 +126,19 @@ async function deployManifest({ serviceAccount, siteId = 'ctm-gestao', manifestP
     `${API_BASE}/${sitePath}/releases?versionName=${encodeURIComponent(versionName)}`,
     token,
     'POST',
-    { message: 'Atualização do manifesto automático do CTM Manus' },
+    { message: 'Atualização do manifesto automático do Angelis Gerenciamento de Obras' },
   );
   return { sourceVersion, versionName, releaseName: release.name, manifestHash };
 }
 
 async function main() {
   const rawCredentials = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (!rawCredentials) throw new Error('O segredo FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO não está configurado.');
+  if (!rawCredentials) throw new Error('O segredo FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO não está configurado.');
   let serviceAccount;
   try { serviceAccount = JSON.parse(rawCredentials); }
-  catch { throw new Error('O segredo FIREBASE_SERVICE_ACCOUNT_CTM_GESTAO não contém JSON válido.'); }
+  catch { throw new Error('O segredo FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO não contém JSON válido.'); }
   const manifestPath = process.argv[2] || 'www/updates/manifest.json';
-  const siteId = process.argv[3] || 'ctm-gestao';
+  const siteId = process.argv[3] || 'angelis-gerenciamento';
   const result = await deployManifest({ serviceAccount, manifestPath, siteId });
   console.log(`Manifesto publicado no Firebase Hosting: ${result.releaseName} (versão clonada ${result.sourceVersion} -> ${result.versionName}).`);
 }

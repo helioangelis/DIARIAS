@@ -1,0 +1,66 @@
+
+<div id="relatorio-overlay">
+  <div id="relatorio-bar">
+    <span class="rb-title">📊 Relatório</span>
+    <div class="rb-actions">
+      <button type="button" class="rb-print" onclick="imprimirRelatorioAtivo()">🖨️ Imprimir</button>
+      <button type="button" class="rb-close" onclick="fecharRelatorio()" aria-label="Fechar relatório">✕ Fechar</button>
+    </div>
+  </div>
+  <iframe id="relatorio-frame"></iframe>
+</div>
+<script>
+window.__relatorioHtmlAtual=null;
+function abrirRelatorio(html){
+  html=html.replace('</head>',`<style>
+@media print{
+  .hdr-left{display:block!important;}
+  .ibox,.tgrid,.summary,.cols,.total-geral{display:block!important;}
+  .ibox .ii{display:inline-block!important;width:47%;vertical-align:top;box-sizing:border-box;margin-bottom:6px;}
+  .tgrid .tc{display:inline-block!important;width:auto;min-width:110px;vertical-align:top;margin-right:8px;margin-bottom:8px;box-sizing:border-box;}
+  .summary .sum-box{display:inline-block!important;width:31%;vertical-align:top;margin-right:1%;box-sizing:border-box;}
+  .cols>div{display:inline-block!important;width:47%;vertical-align:top;box-sizing:border-box;margin-right:2%;}
+  table{page-break-inside:auto;}
+  tr{page-break-inside:avoid;break-inside:avoid;}
+  thead{display:table-header-group;}
+  tfoot{display:table-footer-group;}
+}
+</style></head>`);
+  window.__relatorioHtmlAtual=html;
+  const ov=document.getElementById('relatorio-overlay');
+  const fr=document.getElementById('relatorio-frame');
+  fr.srcdoc=html;
+  ov.classList.add('show');
+}
+function fecharRelatorio(){
+  const ov=document.getElementById('relatorio-overlay');
+  const fr=document.getElementById('relatorio-frame');
+  if(!ov.classList.contains('show'))return;
+  ov.classList.remove('show');
+  fr.srcdoc='about:blank';
+  window.__relatorioHtmlAtual=null;
+}
+async function imprimirRelatorioAtivo(){
+  if(!window.__relatorioHtmlAtual){toast('Nenhum relatório aberto.','err');return;}
+  try{
+    if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Printer){
+      await window.Capacitor.Plugins.Printer.printHtml({name:'Relatório CTM',html:window.__relatorioHtmlAtual});
+    }else{
+      const fr=document.getElementById('relatorio-frame');
+      fr.contentWindow.focus();fr.contentWindow.print();
+    }
+  }catch(e){
+    toast('Não foi possível imprimir: '+(e&&e.message?e.message:'erro desconhecido'),'err');
+  }
+}
+if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App){
+  window.Capacitor.Plugins.App.addListener('backButton',function(){
+    const ov=document.getElementById('relatorio-overlay');
+    if(ov&&ov.classList.contains('show')){
+      fecharRelatorio();
+    }else{
+      window.Capacitor.Plugins.App.exitApp();
+    }
+  });
+}
+</script>

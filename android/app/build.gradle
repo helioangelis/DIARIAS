@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "br.com.ctm.manus"
+    namespace = "br.com.angelis.gerenciamento"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "br.com.ctm.manus"
+        applicationId "br.com.angelis.gerenciamento"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode project.hasProperty('versionCodeOverride') ? project.property('versionCodeOverride').toInteger() : 1

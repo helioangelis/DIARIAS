@@ -1,0 +1,402 @@
+<div id="screen-transporte" class="screen" style="min-height:0">
+  <nav class="topnav">
+    <button class="tnb active" data-tab="transpOrigens" onclick="showTabTransp('transpOrigens',this)">📍 Origens <span id="tnb-cnt-orig" style="background:var(--warnL);color:var(--warn);border:1px solid rgba(245,158,11,.3);border-radius:9px;padding:1px 7px;font-size:10px">0</span></button>
+    <button class="tnb" data-tab="transpLancamento" onclick="showTabTransp('transpLancamento',this)">🏗️ Lançamento</button>
+    <button class="tnb" data-tab="transpChegadaSaida" onclick="showTabTransp('transpChegadaSaida',this)">🚧 Chegada/Saída</button>
+    <button class="tnb" data-tab="transpRelatorio" onclick="showTabTransp('transpRelatorio',this)">📊 Relatório</button>
+  </nav>
+  <div class="mod-scroll" id="transp-scroll">
+
+    <!-- ABA: ORIGENS (padrão) -->
+    <div id="tab-transpOrigens" class="tab active">
+      <div class="sh"><div class="st">Cadastro de <em>Origens</em></div><div class="ss">1º passo — registre os locais de origem do material</div></div>
+      <div class="card">
+        <div class="ct">📍 Nova Origem</div>
+        <div class="fg"><label for="orig-nome">Nome da Origem *</label><input type="text" id="orig-nome" placeholder="Ex: Cascalheira km 34, Pedreira São João..." autocomplete="off" onkeydown="if(event.key==='Enter')cadastrarOrigem()" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        <div class="fg"><label for="orig-local">Localização / Referência</label><input type="text" id="orig-local" placeholder="Ex: Rodovia GO-020 km 12, Uberlândia – MG" autocomplete="off" onkeydown="if(event.key==='Enter')cadastrarOrigem()" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        <button class="btn btn-ok" onclick="cadastrarOrigem()" style="margin-top:4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Cadastrar Origem</button>
+      </div>
+      <div class="card">
+        <div class="ct">📋 Origens Cadastradas</div>
+        <div id="orig-list"><div class="empty"><div class="ei">📍</div><p>Nenhuma origem cadastrada</p></div></div>
+      </div>
+    </div>
+
+    <!-- ABA: LANÇAMENTO -->
+    <div id="tab-transpLancamento" class="tab">
+      <div class="sh"><div class="st">Lançamento de <em>Ticket</em></div><div class="ss">2º passo — registre cada ticket de transporte de material</div></div>
+
+      <div class="seg" style="margin-bottom:14px">
+        <button type="button" class="seg-btn active" data-v="simples" onclick="transpSetModoLan('simples')">⚡ Simples</button>
+        <button type="button" class="seg-btn" data-v="avancado" onclick="transpSetModoLan('avancado')">🔧 Avançado</button>
+      </div>
+
+      <!-- MODO SIMPLES: data, caminhão, material, atividade e quantidade de viagens -->
+      <div id="transp-modo-simples">
+        <div class="card">
+          <div class="ct">⚡ Novo Lançamento Simples</div>
+          <div class="g2" style="margin-bottom:12px">
+            <div class="fg" style="margin-bottom:0"><label for="transps-dt">Data *</label><input type="date" id="transps-dt"></div>
+            <div class="fg" style="margin-bottom:0"><label for="transps-eq">Caminhão *</label>
+              <select id="transps-eq"><option value="">— Selecione —</option></select>
+            </div>
+          </div>
+          <div class="fg"><label for="transps-material">Tipo de Material *</label>
+            <input type="text" id="transps-material" list="transps-material-opts" placeholder="Ex: Terra, Brita, Areia, Entulho..." autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off">
+            <datalist id="transps-material-opts"></datalist>
+          </div>
+          <div class="g2" style="margin-bottom:12px">
+            <div class="fg" style="margin-bottom:0"><label for="transps-atv">Atividade</label>
+              <select id="transps-atv"><option value="">— Selecione (opcional) —</option></select>
+            </div>
+            <div class="fg" style="margin-bottom:0"><label for="transps-qtd">Qtd. Viagens *</label><input type="number" id="transps-qtd" placeholder="0" min="1" step="1" inputmode="numeric"></div>
+          </div>
+          <div class="fg"><label for="transps-m3">M³ por viagem do basculante</label><input type="number" id="transps-m3" placeholder="Opcional" min="0" step="0.01" inputmode="decimal"></div>
+          <div class="fg"><label for="transps-obs">Observações</label><input type="text" id="transps-obs" placeholder="Opcional" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+          <div class="btn-row" style="margin-top:4px">
+            <button class="btn btn-ghost" style="flex:0 0 auto;width:auto;padding:14px 18px" onclick="limparFormTranspSimples()">✕ Limpar</button>
+            <button class="btn btn-ok" onclick="salvarTranspSimples()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Registrar</button>
+          </div>
+          <div id="transps-edit-indicator" style="display:none;margin-top:10px;background:var(--warnL);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--warn);align-items:center;gap:8px">
+            ✏️ <strong>Modo edição</strong> — altere os campos e clique em "Registrar" para salvar.
+            <button class="btn btn-ghost btn-sm" style="margin-left:auto;width:auto" onclick="cancelarEdicaoTranspSimples()">Cancelar</button>
+          </div>
+          <input type="hidden" id="transps-edit-id">
+        </div>
+        <div class="card" style="margin-top:0">
+          <div class="ct" style="justify-content:space-between">
+            🧾 Lançamentos Simples
+            <span id="transps-count" style="font-size:11px;color:var(--mu);font-family:'Barlow Condensed',sans-serif;font-weight:700"></span>
+          </div>
+          <div class="g2" style="margin-bottom:12px">
+            <div class="fg" style="margin-bottom:0"><label for="transps-fil-ini">De</label><input type="date" id="transps-fil-ini" onchange="renderTranspSimplesList()"></div>
+            <div class="fg" style="margin-bottom:0"><label for="transps-fil-fim">Até</label><input type="date" id="transps-fil-fim" onchange="renderTranspSimplesList()"></div>
+          </div>
+          <div class="g3" style="margin-bottom:12px">
+            <div class="fg" style="margin-bottom:0"><label for="transps-fil-eq">Caminhão</label>
+              <select id="transps-fil-eq" onchange="renderTranspSimplesList()"><option value="">Todos os caminhões</option></select>
+            </div>
+            <div class="fg" style="margin-bottom:0"><label for="transps-fil-material">Material</label>
+              <select id="transps-fil-material" onchange="renderTranspSimplesList()"><option value="">Todos os materiais</option></select>
+            </div>
+            <div class="fg" style="margin-bottom:0"><label for="transps-fil-atv">Atividade</label>
+              <select id="transps-fil-atv" onchange="renderTranspSimplesList()"><option value="">Todas as atividades</option></select>
+            </div>
+          </div>
+          <div id="transps-list"><div class="empty"><div class="ei">🎫</div><p>Nenhum lançamento registrado</p></div></div>
+        </div>
+      </div>
+
+      <!-- MODO AVANÇADO: ticket completo com origem/destino/peso (fluxo original, inalterado) -->
+      <div id="transp-modo-avancado" style="display:none">
+      <div class="card">
+        <div class="ct">🏗️ Novo Ticket</div>
+        <button type="button" class="btn btn-ghost" style="margin-bottom:12px" onclick="abrirModalOcr()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="margin-right:6px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>📷 Ler ticket por foto (OCR)</button>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="transp-dt">Data *</label><input type="date" id="transp-dt"></div>
+          <div class="fg" style="margin-bottom:0"><label for="transp-ticket">Nº do Ticket *</label><input type="text" id="transp-ticket" placeholder="Ex: 00123" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        </div>
+        <div class="fg"><label for="transp-origem">Origem *</label>
+          <select id="transp-origem"><option value="">— Selecione a origem —</option></select>
+        </div>
+        <div class="fg"><label for="transp-destino">Obra de Destino *</label>
+          <select id="transp-destino"><option value="">— Selecione a obra —</option></select>
+        </div>
+        <div class="fg"><label for="transp-eq">Equipamento / Caminhão *</label>
+          <select id="transp-eq"><option value="">— Selecione o equipamento —</option></select>
+        </div>
+        <div class="fg"><label for="transp-material">Tipo de Material *</label>
+          <input type="text" id="transp-material" placeholder="Ex: Terra, Brita, Areia, Entulho..." autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off">
+        </div>
+        <div class="fg"><label for="transp-atv">Atividade</label>
+          <select id="transp-atv"><option value="">— Selecione a atividade (opcional) —</option></select>
+        </div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="transp-pb">Peso Bruto (ton) *</label><input type="number" id="transp-pb" placeholder="0,000" step="0.001" min="0" inputmode="decimal"></div>
+          <div class="fg" style="margin-bottom:0"><label for="transp-pl">Peso Líquido (ton) *</label><input type="number" id="transp-pl" placeholder="0,000" step="0.001" min="0" inputmode="decimal"></div>
+        </div>
+        <div class="fg"><label for="transp-obs">Observações</label><input type="text" id="transp-obs" placeholder="Opcional" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        <div class="btn-row" style="margin-top:4px">
+          <button class="btn btn-ghost" style="flex:0 0 auto;width:auto;padding:14px 18px" onclick="limparFormTransp()">✕ Limpar</button>
+          <button class="btn btn-ok" onclick="salvarTransp()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Registrar Ticket</button>
+        </div>
+        <div id="transp-edit-indicator" style="display:none;margin-top:10px;background:var(--warnL);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--warn);align-items:center;gap:8px">
+          ✏️ <strong>Modo edição</strong> — altere os campos e clique em "Registrar Ticket" para salvar.
+          <button class="btn btn-ghost btn-sm" style="margin-left:auto;width:auto" onclick="cancelarEdicaoTransp()">Cancelar</button>
+        </div>
+        <input type="hidden" id="transp-edit-id">
+      </div>
+      <div class="card" style="margin-top:0">
+        <div class="ct" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <span>🧾 Tickets Registrados</span>
+          <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+            <span id="transp-count" style="font-size:11px;color:var(--mu);font-family:'Barlow Condensed',sans-serif;font-weight:700"></span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="exportarTransporteFiltrado()">⇩ CSV</button>
+          </div>
+        </div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="transp-fil-ini">De</label><input type="date" id="transp-fil-ini" onchange="renderTranspList()"></div>
+          <div class="fg" style="margin-bottom:0"><label for="transp-fil-fim">Até</label><input type="date" id="transp-fil-fim" onchange="renderTranspList()"></div>
+        </div>
+        <div class="g3" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="transp-fil-obra">Obra</label>
+            <select id="transp-fil-obra" onchange="renderTranspList()"><option value="">Todas as obras</option></select>
+          </div>
+          <div class="fg" style="margin-bottom:0"><label for="transp-fil-eq">Caminhão</label>
+            <select id="transp-fil-eq" onchange="renderTranspList()"><option value="">Todos os caminhões</option></select>
+          </div>
+          <div class="fg" style="margin-bottom:0"><label for="transp-fil-material">Material</label>
+            <select id="transp-fil-material" onchange="renderTranspList()"><option value="">Todos os materiais</option></select>
+          </div>
+        </div>
+        <div id="transp-resumo-lista" class="transp-totais" style="grid-template-columns:repeat(2,1fr);margin-bottom:12px"></div>
+        <div id="transp-list"><div class="empty"><div class="ei">🎫</div><p>Nenhum ticket registrado</p></div></div>
+      </div>
+      </div>
+    </div>
+
+    <!-- ABA: CHEGADA/SAÍDA DE MATERIAIS NA OBRA -->
+    <div id="tab-transpChegadaSaida" class="tab">
+      <div class="sh"><div class="st">Chegada/Saída de <em>Materiais</em></div><div class="ss">Registre a entrada e saída de materiais diretamente na obra</div></div>
+
+      <div class="card">
+        <div class="ct">🚧 Registrar Movimentação</div>
+        <div class="fg">
+          <label>Tipo</label>
+          <div class="seg" id="matmov-tipo-seg">
+            <button type="button" class="seg-btn active" data-v="chegada" onclick="matMovSetTipo('chegada')">➡️ Chegada na Obra</button>
+            <button type="button" class="seg-btn" data-v="saida" onclick="matMovSetTipo('saida')">⬅️ Saída da Obra</button>
+          </div>
+          <input type="hidden" id="matmov-tipo" value="chegada">
+        </div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="matmov-dt">Data *</label><input type="date" id="matmov-dt"></div>
+          <div class="fg" style="margin-bottom:0"><label for="matmov-hora">Hora *</label><input type="time" id="matmov-hora"></div>
+        </div>
+        <div class="fg"><label for="matmov-obra">Obra *</label>
+          <select id="matmov-obra"><option value="">— Selecione —</option></select>
+        </div>
+        <div class="fg"><label for="matmov-material">Tipo de Material *</label>
+          <input type="text" id="matmov-material" list="matmov-material-opts" placeholder="Ex: Terra, Brita, Areia, Cimento..." autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off">
+          <datalist id="matmov-material-opts"></datalist>
+        </div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="matmov-qtd">Quantidade *</label><input type="number" id="matmov-qtd" placeholder="0" min="0" step="0.01" inputmode="decimal"></div>
+          <div class="fg" style="margin-bottom:0"><label for="matmov-un">Unidade</label>
+            <select id="matmov-un">
+              <option value="m³">m³</option>
+              <option value="ton">ton</option>
+              <option value="kg">kg</option>
+              <option value="un">un</option>
+              <option value="sc">sc (saco)</option>
+              <option value="pç">pç</option>
+              <option value="viagem">viagem(ns)</option>
+            </select>
+          </div>
+        </div>
+        <div class="fg"><label for="matmov-forn">Fornecedor / Transportadora</label><input type="text" id="matmov-forn" placeholder="Opcional" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="matmov-nf">Nota Fiscal</label><input type="text" id="matmov-nf" placeholder="Opcional" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+          <div class="fg" style="margin-bottom:0"><label for="matmov-placa">Placa do Veículo</label><input type="text" id="matmov-placa" placeholder="Opcional" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        </div>
+        <div class="fg"><label for="matmov-obs">Observação</label><input type="text" id="matmov-obs" placeholder="Opcional" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+        <div class="btn-row" style="margin-top:4px">
+          <button class="btn btn-ghost" style="flex:0 0 auto;width:auto;padding:14px 18px" onclick="limparFormMatMov()">✕ Limpar</button>
+          <button class="btn btn-ok" onclick="salvarMatMov()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Registrar</button>
+        </div>
+        <div id="matmov-edit-indicator" style="display:none;margin-top:10px;background:var(--warnL);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--warn);align-items:center;gap:8px">
+          ✏️ <strong>Modo edição</strong> — altere os campos e clique em "Registrar" para salvar.
+          <button class="btn btn-ghost btn-sm" style="margin-left:auto;width:auto" onclick="cancelarEdicaoMatMov()">Cancelar</button>
+        </div>
+        <input type="hidden" id="matmov-edit-id">
+      </div>
+
+      <div class="card">
+        <div class="ct" style="justify-content:space-between">
+          📦 Movimentações Registradas
+          <span id="matmov-count" style="font-size:11px;color:var(--mu);font-family:'Barlow Condensed',sans-serif;font-weight:700"></span>
+        </div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="matmov-fil-ini">De</label><input type="date" id="matmov-fil-ini" onchange="renderMatMovList()"></div>
+          <div class="fg" style="margin-bottom:0"><label for="matmov-fil-fim">Até</label><input type="date" id="matmov-fil-fim" onchange="renderMatMovList()"></div>
+        </div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="matmov-fil-obra">Obra</label>
+            <select id="matmov-fil-obra" onchange="renderMatMovList()"><option value="">Todas as obras</option></select>
+          </div>
+          <div class="fg" style="margin-bottom:0"><label for="matmov-fil-tipo">Tipo</label>
+            <select id="matmov-fil-tipo" onchange="renderMatMovList()">
+              <option value="">Chegada e Saída</option>
+              <option value="chegada">Somente Chegadas</option>
+              <option value="saida">Somente Saídas</option>
+            </select>
+          </div>
+        </div>
+        <div id="matmov-list"><div class="empty"><div class="ei">🚧</div><p>Nenhuma movimentação registrada</p></div></div>
+      </div>
+    </div>
+
+    <!-- ABA: RELATÓRIO -->
+    <div id="tab-transpRelatorio" class="tab">
+      <div class="sh"><div class="st">Relatório de <em>Transporte</em></div><div class="ss">3º passo — consulte e imprima o consolidado</div></div>
+
+      <div class="seg" style="margin-bottom:14px">
+        <button type="button" class="seg-btn" data-v="simples" onclick="transpSetModoRel('simples')">⚡ Simples</button>
+        <button type="button" class="seg-btn active" data-v="avancado" onclick="transpSetModoRel('avancado')">🔧 Avançado</button>
+      </div>
+
+      <!-- RELATÓRIO SIMPLES -->
+      <div id="transprel-simples" style="display:none">
+        <div class="card">
+          <div class="ct">🔍 Filtros</div>
+          <div class="g2" style="margin-bottom:12px">
+            <div class="fg" style="margin-bottom:0"><label for="transprels-ini">De</label><input type="date" id="transprels-ini" onchange="renderTranspSimplesRel()"></div>
+            <div class="fg" style="margin-bottom:0"><label for="transprels-fim">Até</label><input type="date" id="transprels-fim" onchange="renderTranspSimplesRel()"></div>
+          </div>
+          <div class="fg"><label for="transprels-eq">Caminhão</label>
+            <select id="transprels-eq" onchange="renderTranspSimplesRel()"><option value="">Todos os caminhões</option></select>
+          </div>
+          <div class="fg"><label for="transprels-atv">Atividade</label>
+            <select id="transprels-atv" onchange="renderTranspSimplesRel()"><option value="">Todas as atividades</option></select>
+          </div>
+          <div class="fg" style="margin-bottom:0"><label for="transprels-material">Material</label>
+            <select id="transprels-material" onchange="renderTranspSimplesRel()"><option value="">Todos os materiais</option></select>
+          </div>
+          <div class="fg" style="margin-bottom:0;margin-top:12px">
+            <label>O que exibir no relatório</label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <label class="col-chk on" id="lbl-transprels-show-material" onclick="toggleTranspSimplesRelOpt('material')">
+                <input type="checkbox" id="transprels-show-material" checked onclick="event.stopPropagation();toggleTranspSimplesRelOpt('material')">
+                📦 Resumo por Material
+              </label>
+              <label class="col-chk on" id="lbl-transprels-show-atividade" onclick="toggleTranspSimplesRelOpt('atividade')">
+                <input type="checkbox" id="transprels-show-atividade" checked onclick="event.stopPropagation();toggleTranspSimplesRelOpt('atividade')">
+                🚛 Resumo por Atividade
+              </label>
+              <label class="col-chk on" id="lbl-transprels-show-caminhao" onclick="toggleTranspSimplesRelOpt('caminhao')">
+                <input type="checkbox" id="transprels-show-caminhao" checked onclick="event.stopPropagation();toggleTranspSimplesRelOpt('caminhao')">
+                🚚 Resumo por Caminhão
+              </label>
+              <label class="col-chk on" id="lbl-transprels-show-dia" onclick="toggleTranspSimplesRelOpt('dia')">
+                <input type="checkbox" id="transprels-show-dia" checked onclick="event.stopPropagation();toggleTranspSimplesRelOpt('dia')">
+                🗓 Resumo por Dia
+              </label>
+              <label class="col-chk on" id="lbl-transprels-show-detalhe" onclick="toggleTranspSimplesRelOpt('detalhe')">
+                <input type="checkbox" id="transprels-show-detalhe" checked onclick="event.stopPropagation();toggleTranspSimplesRelOpt('detalhe')">
+                📋 Detalhe dos Lançamentos
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="transp-totais" style="grid-template-columns:repeat(2,1fr)">
+          <div class="transp-tot-card"><div class="transp-tot-label">📋 Lançamentos</div><div class="transp-tot-val" id="transprels-cnt">—</div><div class="transp-tot-sub">no período</div></div>
+          <div class="transp-tot-card"><div class="transp-tot-label">🎫 Total de Viagens</div><div class="transp-tot-val" id="transprels-viagens">—</div><div class="transp-tot-sub">viagens</div></div>
+          <div class="transp-tot-card"><div class="transp-tot-label">🚚 Caminhões</div><div class="transp-tot-val" style="color:var(--bluB)" id="transprels-eq-cnt">—</div><div class="transp-tot-sub">diferentes</div></div>
+          <div class="transp-tot-card"><div class="transp-tot-label">📦 Volume total</div><div class="transp-tot-val" style="color:#0f766e" id="transprels-m3">—</div><div class="transp-tot-sub">m³ informados</div></div>
+        </div>
+        <button class="btn btn-ok" onclick="printRelatorioTranspSimples()" style="margin-bottom:14px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Imprimir Relatório Simples
+        </button>
+        <div class="card" style="margin-bottom:14px">
+          <div class="ct">📦 Resumo por Material</div>
+          <div id="transprels-por-material"></div>
+        </div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="ct">🚛 Resumo por Atividade</div>
+          <div id="transprels-por-atv"></div>
+        </div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="ct">🚚 Resumo por Caminhão</div>
+          <div id="transprels-por-eq"></div>
+        </div>
+        <div class="card">
+          <div class="ct">🗓 Resumo por Dia</div>
+          <div id="transprels-por-dia"></div>
+        </div>
+      </div>
+
+      <!-- RELATÓRIO AVANÇADO (fluxo original, inalterado) -->
+      <div id="transprel-avancado">
+      <div class="card">
+        <div class="ct">🔍 Filtros</div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="fg" style="margin-bottom:0"><label for="trel-ini">De</label><input type="date" id="trel-ini" onchange="renderTranspRel()"></div>
+          <div class="fg" style="margin-bottom:0"><label for="trel-fim">Até</label><input type="date" id="trel-fim" onchange="renderTranspRel()"></div>
+        </div>
+        <div class="fg"><label for="trel-origem">Origem</label>
+          <select id="trel-origem" onchange="renderTranspRel()"><option value="">Todas as origens</option></select>
+        </div>
+        <div class="fg"><label for="trel-destino">Obra de Destino</label>
+          <select id="trel-destino" onchange="renderTranspRel()"><option value="">Todas as obras</option></select>
+        </div>
+        <div class="fg"><label for="trel-atv">Atividade</label>
+          <select id="trel-atv" onchange="renderTranspRel()"><option value="">Todas as atividades</option></select>
+        </div>
+        <div class="fg"><label for="trel-eq">Caminhão</label>
+          <select id="trel-eq" onchange="renderTranspRel()"><option value="">Todos os caminhões</option></select>
+        </div>
+        <div class="fg" style="margin-bottom:0"><label for="trel-material">Material</label>
+          <select id="trel-material" onchange="renderTranspRel()"><option value="">Todos os materiais</option></select>
+        </div>
+      </div>
+      <div class="transp-totais" style="grid-template-columns:repeat(2,1fr)">
+        <div class="transp-tot-card"><div class="transp-tot-label">📋 Atividades</div><div class="transp-tot-val" id="trel-atv-cnt">—</div><div class="transp-tot-sub">no período</div></div>
+        <div class="transp-tot-card"><div class="transp-tot-label">🎫 Total de Viagens</div><div class="transp-tot-val" id="trel-cnt">—</div><div class="transp-tot-sub">tickets</div></div>
+        <div class="transp-tot-card"><div class="transp-tot-label">⚖️ Material Total</div><div class="transp-tot-val" id="trel-pl-tot">—</div><div class="transp-tot-sub">ton. líquidas</div></div>
+        
+        <div class="transp-tot-card"><div class="transp-tot-label">🚚 Equipamentos</div><div class="transp-tot-val" style="color:var(--bluB)" id="trel-eq-cnt">—</div><div class="transp-tot-sub">diferentes</div></div>
+      </div>
+      <button class="btn btn-ok" onclick="printRelatorioTransp()" style="margin-bottom:14px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Imprimir Relatório
+      </button>
+      <div id="trel-por-atv"></div>
+      <div id="trel-empty" class="empty" style="display:none"><div class="ei">🏗️</div><p>Nenhum ticket no período selecionado</p></div>
+      </div>
+    </div>
+
+  </div><!-- /transp-scroll -->
+  <nav class="mod-bnav">
+    <button class="nbt" onclick="voltarHome()"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Início</button>
+    <button class="nbt active" data-tab="transpOrigens" onclick="showTabTransp('transpOrigens',this)"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 5.25 8 13 8 13s8-7.75 8-13a8 8 0 00-8-8z"/></svg>Origens</button>
+    <button class="nbt" data-tab="transpLancamento" onclick="showTabTransp('transpLancamento',this)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="8 14 10 16 14 12"/></svg>Lançamento</button>
+    <button class="nbt" data-tab="transpChegadaSaida" onclick="showTabTransp('transpChegadaSaida',this)"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Cheg./Saída</button>
+    <button class="nbt" data-tab="transpRelatorio" onclick="showTabTransp('transpRelatorio',this)"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Relatório</button>
+  </nav>
+</div>
+
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<!-- MODAL OCR TICKET -->
+<div class="gh-modal-bg" id="ocr-modal" role="dialog" aria-modal="true" aria-labelledby="ocr-modal-title" aria-describedby="ocr-modal-sub" aria-hidden="true">
+  <div class="gh-modal-box" tabindex="-1" style="max-height:88vh;overflow-y:auto">
+    <div class="gh-modal-title" id="ocr-modal-title">📷 Ler ticket por foto</div>
+    <div class="gh-modal-sub" id="ocr-modal-sub" role="status" aria-live="polite">Selecione ou tire uma foto do ticket impresso</div>
+
+    <div style="margin:14px 0">
+      <input type="file" id="ocr-file-input" accept="image/*" capture="environment" style="width:100%">
+    </div>
+    <div id="ocr-preview" style="text-align:center;margin-bottom:10px"></div>
+    <div class="gh-progress" id="ocr-progress" role="log" aria-live="polite" aria-relevant="additions"></div>
+
+    <div id="ocr-fields" style="display:none;margin-top:10px">
+      <p style="font-size:12px;color:var(--mu);margin:0 0 10px">Confira e corrija os campos abaixo antes de usar — o OCR pode errar algum dígito.</p>
+      <div class="g2" style="margin-bottom:12px">
+        <div class="fg" style="margin-bottom:0"><label for="ocr-f-data">Data</label><input type="date" id="ocr-f-data"></div>
+        <div class="fg" style="margin-bottom:0"><label for="ocr-f-ticket">Nº do Ticket</label><input type="text" id="ocr-f-ticket" autocomplete="off" spellcheck="false"></div>
+      </div>
+      <div class="fg"><label for="ocr-f-placa">Placa do Caminhão</label><input type="text" id="ocr-f-placa" autocomplete="off" spellcheck="false"></div>
+      <div class="fg"><label for="ocr-f-material">Material (Item)</label><input type="text" id="ocr-f-material" autocomplete="off" spellcheck="false"></div>
+      <div class="g2" style="margin-bottom:12px">
+        <div class="fg" style="margin-bottom:0"><label for="ocr-f-pb">Peso Bruto (ton)</label><input type="number" id="ocr-f-pb" step="0.001" min="0" inputmode="decimal"></div>
+        <div class="fg" style="margin-bottom:0"><label for="ocr-f-pl">Peso Líquido (ton)</label><input type="number" id="ocr-f-pl" step="0.001" min="0" inputmode="decimal"></div>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-top:6px">
+      <button type="button" class="btn btn-ok" id="ocr-btn-usar" style="display:none" onclick="ocrPreencherFormulario()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Usar estes dados</button>
+      <button type="button" class="btn btn-ghost" onclick="fecharModalOcr()">Cancelar</button>
+    </div>
+  </div>
+</div>

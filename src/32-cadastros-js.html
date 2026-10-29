@@ -1,0 +1,223 @@
+/* ══ SUB-TAB NAV — CADASTROS GERAIS ═══════════════════════ */
+function showTabCad(id,btn){
+  _ativarAba('#screen-cadastros','tab-',id,'cad-scroll');
+  if(id==='cadEquip'){renderEqList();popularSelectsObra();}
+
+  if(id==='cadObra'){renderObraList();}
+  if(id==='cadAtv'){renderRdoAtvList();}
+}
+
+/* ══ MENU SUPERIOR DESKTOP ═════════════════════════════════ */
+function fecharDesktopMenus(){
+  document.querySelectorAll('.desktop-menu-dropdown.show').forEach(function(menu){menu.classList.remove('show');});
+  document.querySelectorAll('.desktop-menu-btn[aria-expanded="true"]').forEach(function(btn){btn.setAttribute('aria-expanded','false');});
+}
+function toggleDesktopMenu(id,event){
+  if(event)event.stopPropagation();
+  const menu=document.getElementById(id);if(!menu)return;
+  const abrir=!menu.classList.contains('show');
+  fecharDesktopMenus();
+  if(abrir){
+    menu.classList.add('show');
+    const btn=menu.parentElement.querySelector('.desktop-menu-btn');
+    if(btn)btn.setAttribute('aria-expanded','true');
+  }
+}
+document.addEventListener('click',function(event){
+  if(!event.target.closest('#desktop-menu'))fecharDesktopMenus();
+});
+
+/* ══ SUB-TAB NAV ══════════════════════════════════════════ */
+function showTab(id,btn,type){
+  _ativarAba('#screen-maquinas','tab-',id,'maq-scroll');
+  if(id==='lancamento'){fillLanSel();renderLanList();}
+  if(id==='relatorio'){renderColSelector();fillFilSel();renderRel();}
+  if(id==='manutencao'){fillManutSel();renderManutList();}
+  if(id==='movEquip'){fillMovSel();renderMovList();}
+  if(id==='abastecimento'){fillAbastSel();renderAbastList();}
+}
+
+/* ══ SUB-TAB NAV — FUNCIONÁRIOS ═══════════════════════════ */
+function showTabFC(id,btn,type){
+  _ativarAba('#screen-funcctrl','tab-fc-',id,'funcctrl-scroll');
+  if(id==='cadastro'){renderFuncList();}
+  if(id==='diaria'){fillDiaSel();renderDiaList();}
+  if(id==='diaria-maq'){fillDiaMaqSel();renderDiaMaqList();}
+  if(id==='relatorio'){fillFilFunc();renderRelFunc();}
+}
+
+/* ══ CADASTRO ═════════════════════════════════════════════ */
+function cadastrar(){
+  const mod=document.getElementById('eq-mod').value.trim();
+  const emp=document.getElementById('eq-emp').value.trim()||'Angelis Gerenciamento de Obras';
+  const obra=document.getElementById('eq-obra').value.trim();
+  if(!mod){toast('Informe o modelo do equipamento!','err');return;}
+  const duplicado=DB.eqs.find(e=>e.mod.trim().toLowerCase()===mod.toLowerCase()&&
+    (e.emp||'').trim().toLowerCase()===emp.toLowerCase()&&
+    (e.obra||'').trim().toLowerCase()===obra.toLowerCase());
+  if(duplicado){toast('Equipamento já cadastrado para esta empresa e obra!','err');return;}
+  DB.eqs=[...DB.eqs,{id:uid(),mod,emp,obra}];
+  document.getElementById('eq-mod').value='';document.getElementById('eq-emp').value='';document.getElementById('eq-obra').value='';
+  renderEqList();toast('Equipamento cadastrado!');
+  agendarBackupLocal();
+}
+function deletarEq(id){
+  const eq=DB.eqs.find(e=>e.id===id);
+  const qtdLans=DB.lans.filter(l=>l.eqId===id).length;
+  const msg=qtdLans>0
+    ?`Remover este equipamento?\n\nIsso também excluirá ${qtdLans} lançamento(s)/movimentação(ões) registrados para "${eq?.mod||''}".\n\nEsta ação não pode ser desfeita.`
+    :'Remover este equipamento?';
+  if(!confirm(msg))return;
+  DB.eqs=DB.eqs.filter(e=>e.id!==id);
+  DB.lans=DB.lans.filter(l=>l.eqId!==id);
+  renderEqList();
+  toast(qtdLans>0?`Equipamento e ${qtdLans} lançamento(s) removidos.`:'Equipamento removido.');
+  agendarBackupLocal();
+}
+function abrirEditEq(id){
+  const e=DB.eqs.find(x=>x.id===id);if(!e)return;
+  document.getElementById('edt-eq-id').value=e.id;
+  document.getElementById('edt-eq-mod').value=e.mod||'';
+  document.getElementById('edt-eq-emp').value=e.emp||'';
+  setObraSelectValue('edt-eq-obra',e.obra||'');
+  abrirModalA11y('modal-eq');
+}
+function fecharModalEq(){fecharModalA11y('modal-eq');}
+function salvarEdicaoEq(){
+  const id=document.getElementById('edt-eq-id').value;
+  const mod=document.getElementById('edt-eq-mod').value.trim();
+  const emp=document.getElementById('edt-eq-emp').value.trim()||'Angelis Gerenciamento de Obras';
+  const obra=document.getElementById('edt-eq-obra').value.trim();
+  if(!mod){toast('Informe o modelo do equipamento!','err');return;}
+  DB.eqs=DB.eqs.map(e=>e.id===id?{...e,mod,emp,obra}:e);
+  fecharModalEq();renderEqList();toast('Equipamento atualizado!');
+  agendarBackupLocal();
+}
+function renderEqList(){
+  const eqs=DB.eqs;updateDBStatus();
+  const el=document.getElementById('eq-list');
+  if(!eqs.length){el.innerHTML='<div class="empty"><div class="ei">🔧</div><p>Nenhum equipamento cadastrado</p></div>';return;}
+  el.innerHTML='<div class="eqlist">'+eqs.map(e=>`
+    <div class="eqitem">
+      <div style="flex:1;min-width:0">
+        <div class="eqname">⚙️ ${esc(e.mod)}</div>
+        <div class="eqsub">🏢 ${esc(e.emp)}</div>
+        ${e.obra?`<div class="eqobra">🏗 ${esc(e.obra)}</div>`:''}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        <span class="tag">Ativo</span>
+        <button class="btn btn-edit btn-sm" onclick="abrirEditEq('${e.id}')">✎ Editar</button>
+        <button class="btn btn-er btn-sm" onclick="deletarEq('${e.id}')">✕</button>
+      </div>
+    </div>`).join('')+'</div>';
+}
+
+/* ══ AUTO-OBRA ════════════════════════════════════════════ */
+function autoObra(){
+  const eqId=document.getElementById('lan-eq').value;
+  document.getElementById('lan-obra').value=DB.eqs.find(e=>e.id===eqId)?.obra||'';
+  renderLanList();
+}
+
+/* ══ CADASTRO DE OBRAS ════════════════════════════════════ */
+function cadastrarObra(){
+  const nome=document.getElementById('obra-nome').value.trim();
+  if(!nome){toast('Informe o nome da obra!','err');return;}
+  const duplicado=DB.obras.find(o=>o.nome.toLowerCase()===nome.toLowerCase());
+  if(duplicado){toast('Obra já cadastrada!','err');return;}
+  DB.obras=[...DB.obras,{id:uid(),nome}];
+  document.getElementById('obra-nome').value='';
+  renderObraList();popularSelectsObra();
+  toast('Obra cadastrada!');
+  agendarBackupLocal();
+}
+function contarUsosObra(nome){
+  const neq=DB.eqs.filter(e=>e.obra===nome).length;
+  const ndi=DB.diarias.filter(d=>d.obra===nome).length;
+  const nrd=DB.rdoLans.filter(l=>l.obra===nome).length;
+  return neq+ndi+nrd;
+}
+function deletarObra(id){
+  const o=DB.obras.find(x=>x.id===id);if(!o)return;
+  const qtd=contarUsosObra(o.nome);
+  const msg=qtd>0
+    ?`Remover a obra "${o.nome}"?\n\nEla está sendo usada em ${qtd} registro(s) (equipamentos, diárias ou RDO). Os registros existentes NÃO serão apagados, mas a obra sairá da lista de seleção.\n\nEsta ação não pode ser desfeita.`
+    :`Remover a obra "${o.nome}"?`;
+  if(!confirm(msg))return;
+  DB.obras=DB.obras.filter(x=>x.id!==id);
+  renderObraList();popularSelectsObra();
+  toast('Obra removida.');
+  agendarBackupLocal();
+}
+function renderObraList(){
+  const obras=DB.obras;updateDBStatus();
+  const el=document.getElementById('obra-list');if(!el)return;
+  if(!obras.length){el.innerHTML='<div class="empty"><div class="ei">🏗</div><p>Nenhuma obra cadastrada</p></div>';return;}
+  el.innerHTML='<div class="eqlist">'+[...obras].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(o=>{
+    const qtd=contarUsosObra(o.nome);
+    return`<div class="eqitem">
+      <div style="flex:1;min-width:0">
+        <div class="eqname">🏗 ${esc(o.nome)}</div>
+        <div class="eqsub">${qtd} registro(s) usando esta obra</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        <span class="tag">Ativa</span>
+        <button class="btn btn-edit btn-sm" onclick="abrirEditObra('${o.id}')">✎ Editar</button>
+        <button class="btn btn-er btn-sm" onclick="deletarObra('${o.id}')">✕</button>
+      </div>
+    </div>`;
+  }).join('')+'</div>';
+}
+function abrirEditObra(id){
+  const o=DB.obras.find(x=>x.id===id);if(!o)return;
+  document.getElementById('edt-obra-id').value=o.id;
+  document.getElementById('edt-obra-nome').value=o.nome||'';
+  abrirModalA11y('modal-obra');
+}
+function fecharModalObra(){fecharModalA11y('modal-obra');}
+function salvarEdicaoObra(){
+  const id=document.getElementById('edt-obra-id').value;
+  const nome=document.getElementById('edt-obra-nome').value.trim();
+  if(!nome){toast('Informe o nome da obra!','err');return;}
+  const obraAtual=DB.obras.find(o=>o.id===id);
+  const nomeAntigo=obraAtual?.nome;
+  const duplicado=DB.obras.find(o=>o.id!==id&&o.nome.toLowerCase()===nome.toLowerCase());
+  if(duplicado){toast('Já existe uma obra com esse nome!','err');return;}
+  // Atualiza o nome em todos os registros que referenciam esta obra
+  DB.obras=DB.obras.map(o=>o.id===id?{...o,nome}:o);
+  if(nomeAntigo&&nomeAntigo!==nome){
+    DB.eqs=DB.eqs.map(e=>e.obra===nomeAntigo?{...e,obra:nome}:e);
+    DB.diarias=DB.diarias.map(d=>d.obra===nomeAntigo?{...d,obra:nome}:d);
+    DB.rdoLans=DB.rdoLans.map(l=>l.obra===nomeAntigo?{...l,obra:nome}:l);
+    DB.lans=DB.lans.map(l=>l.obra===nomeAntigo?{...l,obra:nome}:l);
+  }
+  fecharModalObra();renderObraList();popularSelectsObra();toast('Obra atualizada!');
+  agendarBackupLocal();
+}
+
+/* Preenche todos os <select> de obra do app com o cadastro central,
+   preservando o valor atualmente selecionado em cada um. */
+function popularSelectsObra(){
+  const obras=[...DB.obras].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  ['eq-obra','edt-eq-obra','dia-obra','edt-dia-obra','rdo-lan-obra','rlan-obra','edt-reflan-obra','rrel-obra','transp-destino','trel-destino','matmov-obra','matmov-fil-obra'].forEach(id=>{
+    const sel=document.getElementById(id);if(!sel)return;
+    const cur=sel.value;
+    let opts=obras.map(o=>`<option value="${esc(o.nome)}">${esc(o.nome)}</option>`).join('');
+    if(cur&&!obras.some(o=>o.nome===cur))opts+=`<option value="${esc(cur)}">${esc(cur)} (não cadastrada)</option>`;
+    const placeholder=(id.startsWith('trel')||id==='matmov-fil-obra'||id==='rrel-obra')?'Todas as obras':'— Selecione a obra —';
+    sel.innerHTML=`<option value="">${placeholder}</option>`+opts;
+    sel.value=cur||'';
+  });
+}
+/* Define o valor de um <select> de obra, criando uma opção temporária
+   se o valor não estiver no cadastro central (ex: dado antigo/editado). */
+function setObraSelectValue(selId,value){
+  popularSelectsObra();
+  const sel=document.getElementById(selId);if(!sel)return;
+  if(value&&![...sel.options].some(o=>o.value===value)){
+    const opt=document.createElement('option');
+    opt.value=value;opt.textContent=value+' (não cadastrada)';
+    sel.appendChild(opt);
+  }
+  sel.value=value||'';
+}
