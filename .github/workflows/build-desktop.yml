@@ -73,6 +73,7 @@ jobs:
 
       - name: Ler versao do aplicativo
         id: app_version
+        shell: bash
         run: echo "version=$(tr -d '[:space:]' < VERSION_NAME)" >> "$GITHUB_OUTPUT"
 
       - name: Publicar Desktop no repositório público de instaladores
