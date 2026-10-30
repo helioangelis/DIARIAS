@@ -32,6 +32,9 @@ ok('sair limpa dados locais do aparelho', auth.includes('function limparDadosLoc
 ok('contas trocadas não herdam dados locais', auth.includes('function preverContaDiferente(') && src('31-script-core.html').includes('preverContaDiferente(user.uid)'));
 ok('nav bloqueia módulos sem login', src('31-script-core.html').includes('!fsUserUid()') && src('31-script-core.html').includes('mostrarTelaLogin();return;'));
 
+const jsChain = ['31-script-core.html', '315-authperfil-js.html', '32-cadastros-js.html', '33-maquinas-js.html', '34-funcctrl-js.html', '35-refeicao-js.html', '36-rdo-js.html', '37-transporte-js.html', '38-finais-js.html'];
+ok('bloco JS único (sem <script> aninhado)', jsChain.filter(f => /<\/?script/i.test(src(f))).length === 2 && src('31-script-core.html').trimStart().startsWith('<script>') && src('38-finais-js.html').trimEnd().endsWith('</script>'));
+
 // EMP_NOME/EMP_FOOTER — fallback correto sem firebase
 const iniN = auth.indexOf('function EMP_NOME()');
 const fimN = auth.indexOf('function eMaster()');

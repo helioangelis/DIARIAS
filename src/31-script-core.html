@@ -91,6 +91,10 @@ try{
   fsDb=firebase.firestore();
 }catch(e){console.warn('Firebase init falhou',e);}
 
+let fsUser=null;
+function fsUserUid(){return fsUser&&fsUser.uid?fsUser.uid:null;}
+function fsUserEmail(){return fsUser&&fsUser.email?fsUser.email:'';}
+
 function fsCollection(){const u=fsUserUid();return u&&fsDb?fsDb.collection('usuarios').doc(u).collection('dados'):null;}
 function fsClone(value){if(value===undefined)return undefined;try{return JSON.parse(JSON.stringify(value));}catch(e){return value;}}
 function fsSame(a,b){try{return JSON.stringify(a)===JSON.stringify(b);}catch(e){return a===b;}}

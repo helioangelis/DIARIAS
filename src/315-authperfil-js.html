@@ -1,14 +1,11 @@
-<script>
 /* ══ AUTENTICAÇÃO MULTIEMPRESA ═════════════════════════════
    Cada empresa tem uma conta (e-mail + senha) e dados isolados em
    usuarios/{uid}/dados. O criador do sistema é MASTER: a primeira conta
    criada reivindica config/master e, a partir daí, somente o MASTER pode
    trocar o master. Contas em teste têm limite de dias e de registros
    (config/limites); o MASTER nunca é limitado.
+   fsUser/fsUserUid ficam no core (31) para o estado do Firebase.
 ══════════════════════════════════════════════════════════ */
-let fsUser=null;
-function fsUserUid(){return fsUser&&fsUser.uid?fsUser.uid:null;}
-function fsUserEmail(){return fsUser&&fsUser.email?fsUser.email:'';}
 
 /* ══ PERFIL DA EMPRESA ═════════════════════════════════════ */
 let EMP={razao:'',cnpj:'',contato:'',cidade:'',cor:'',criadoEm:0};
@@ -233,4 +230,3 @@ function preencherFormPerfil(){
 function prepararPerfilScreen(){
   preencherFormPerfil();pintarCoresPerfil();atualizarPerfilInfo();
 }
-</script>
