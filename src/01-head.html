@@ -19,6 +19,23 @@
   --er:#c41c1c;--warn:#b45309;--warnL:rgba(245,158,11,.13);
   --r:12px;--bnav:64px;
 }
+/* AUTENTICAÇÃO MULTIEMPRESA — oculta navegação sem conta ativa */
+body.sem-auth .topnav,body.sem-auth .mod-bnav,body.sem-auth #desktop-menu,body.sem-auth .btn-back,body.sem-auth .hsp{display:none!important}
+.login-scroll{padding:18px 12px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh}
+.login-box{max-width:420px;width:100%;margin-top:20px}
+.login-brand{margin-bottom:14px}
+.login-title{font-size:30px;font-weight:800;color:var(--red);letter-spacing:-.4px}
+.login-sub{font-size:14px;font-weight:600;color:var(--mu);margin-top:2px}
+.login-desc{font-size:13px;color:var(--mu);margin-top:10px;line-height:1.45}
+.login-alternar{margin-top:14px;text-align:center;font-size:13px;color:var(--mu)}
+.login-alternar a{color:var(--bluB);font-weight:600}
+.login-erro{margin-top:10px;color:var(--er);font-size:13px;min-height:18px;text-align:center}
+.login-rodape{margin-top:12px;color:var(--mu);font-size:12px;text-align:center}
+.pf-cores{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.pf-cor-swatch{width:34px;height:34px;border-radius:10px;border:2px solid transparent;cursor:pointer}
+.pf-cor-swatch.on{border-color:var(--tx);box-shadow:0 0 0 3px rgba(0,0,0,.08)}
+.pf-cor-input{width:34px;height:34px;padding:0;border:1px dashed var(--br);border-radius:10px;background:transparent;cursor:pointer}
+.pf-aviso{border:1px solid rgba(180,83,9,.35);background:var(--warnL);color:var(--warn);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5;margin-bottom:14px}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overscroll-behavior:none}
 body{font-family:'Barlow',sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;min-height:100%}
@@ -457,6 +474,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
         <button type="button" onclick="voltarHome();fecharDesktopMenus()">Início</button>
         <button type="button" onclick="exportData();fecharDesktopMenus()">Exportar backup JSON</button>
         <button type="button" onclick="importData();fecharDesktopMenus()">Importar backup JSON</button>
+        <button type="button" onclick="abrirModulo('perfil');fecharDesktopMenus()">Minha empresa (perfil)</button>
         <div class="desktop-menu-separator"></div>
         <button type="button" onclick="fecharApp()">Fechar aplicativo</button>
       </div>
@@ -478,6 +496,8 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
         <button type="button" onclick="document.getElementById('app-search').focus();fecharDesktopMenus()">Buscar função</button>
         <button type="button" onclick="document.getElementById('backup-card')?.scrollIntoView({behavior:'smooth'});fecharDesktopMenus()">Backup local</button>
         <button type="button" onclick="verificarAtualizacao();fecharDesktopMenus()">Atualizar aplicativo</button>
+        <div class="desktop-menu-separator"></div>
+        <button type="button" onclick="authSairPerguntar();fecharDesktopMenus()">Sair da conta</button>
       </div>
     </div>
     <span class="hsp"></span>

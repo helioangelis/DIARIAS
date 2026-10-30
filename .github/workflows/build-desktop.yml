@@ -45,6 +45,7 @@ jobs:
           npm run test:backup-local
           npm run test:update
           npm run test:desktop-ui
+          npm run test:multiempresa
 
       - name: Build Windows installer
         run: npm run electron:build

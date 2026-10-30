@@ -66,6 +66,9 @@ jobs:
       - name: Test Firebase e backup local
         run: npm run test:backup-local
 
+      - name: Test Multiempresa (login/perfil/limites)
+        run: npm run test:multiempresa
+
       - name: Test Atualizacao
         run: npm run test:update
 

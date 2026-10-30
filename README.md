@@ -7,8 +7,11 @@ Base funcional restaurada a partir da **tag `build-62` do CTMGESTAO**, escolhida
 - Origem funcional: `helioangelis/CTMGESTAO`, tag `build-62`;
 - Código: `src/` dividido em **módulos por tela** (markup + JavaScript de cada módulo em arquivos próprios), listados em `src/manifest.json` e unidos pelo build;
 - Build: `scripts/build.js` — une os módulos em `www/index.html`;
-- Dados: projeto Firebase **`angelis-gerenciamento`** (Firestore em São Paulo, `southamerica-east1`), coleção `ctm_data`;
-- Regras de Firestore em modo produção: escrita e leitura exigem `request.auth != null`;
+- Dados: projeto Firebase **`angelis-gerenciamento`** (Firestore em São Paulo, `southamerica-east1`);
+- Multiempresa: cada empresa tem conta própria (Firebase Auth e-mail/senha) e dados isolados em `usuarios/{uid}/dados`;
+- Regras de Firestore em modo produção: fechadas por padrão, acesso por dono da conta + MASTER (criador do sistema) para manutenção;
+- Perfil da empresa: nome, CNPJ/contato, cidade e cor de destaque aplicados ao cabeçalho, telas e relatórios impressos;
+- Contas de teste: limite de dias e de registros (`config/limites`), MASTER sempre ilimitado;
 - Backup local: salvo no aparelho em `CTM_Manus/backup_local.json`;
 - Backup GitHub: removido do aplicativo.
 

@@ -1,0 +1,26 @@
+<div id="screen-login" class="screen">
+  <div class="login-scroll">
+    <div class="card login-box">
+      <div class="login-brand">
+        <div class="login-title">Angelis</div>
+        <div class="login-sub">Gerenciamento de Obras</div>
+        <p class="login-desc">Entre com a conta da sua empresa. Cada empresa tem dados privados — ninguém vê dados de outra.</p>
+      </div>
+      <div class="fg"><label for="lg-email">E-mail da empresa *</label>
+        <input type="email" id="lg-email" placeholder="voce@suaempresa.com.br" autocomplete="email" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="fg"><label for="lg-senha">Senha *</label>
+        <input type="password" id="lg-senha" placeholder="mínimo 6 caracteres" autocomplete="current-password">
+      </div>
+      <button class="btn btn-new" id="lg-btn-principal" onclick="authPrincipal()" style="width:100%;margin-top:4px">Entrar</button>
+      <div class="fg" style="margin-top:10px">
+        <button class="btn bk-btn" id="lg-link-esqueci" onclick="authRecuperar()" style="width:100%;background:transparent;border:1px solid var(--br);color:var(--mu)">Esqueci minha senha</button>
+      </div>
+      <p class="login-alternar">Ainda não tem conta? <a href="javascript:authAlternarModo()">Criar conta da empresa</a></p>
+      <p class="login-erro" id="lg-erro"></p>
+    </div>
+    <p class="login-rodape">Dúvidas sobre a conta? Fale com o criador do sistema.</p>
+  </div>
+</div>
+
+<!-- ══ HOME ════════════════════════════════════════════════ -->

@@ -166,7 +166,7 @@ function printRelatorioCadastro(tipo){
     cols=['#','Modelo do Equipamento','Empresa','Obra'];
     rows=list.map((e,i)=>{
       const qtdLans=DB.lans.filter(l=>l.eqId===e.id).length;
-      return [i+1, e.mod, e.emp||'Angelis Gerenciamento de Obras', e.obra||'—', `${qtdLans} lanç.`];
+      return [i+1, e.mod, e.emp||EMP_NOME(), e.obra||'—', `${qtdLans} lanç.`];
     });
     totalLabel=`${list.length} equipamento(s) cadastrado(s)`;
   }else if(tipo==='func'){
@@ -236,7 +236,7 @@ tr.ev td{background:#f9f9ff}
 <div class="hdr">
   <div class="hdr-left">
     <img src="${LOGO}" alt="CTM" style="height:36px;width:auto;object-fit:contain;margin-right:12px;flex-shrink:0">
-    <div><div class="co-name">Angelis Gerenciamento de Obras</div><div class="co-sub">${esc(titulo)} — ${esc(subtitulo)}</div></div>
+    <div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">${esc(titulo)} — ${esc(subtitulo)}</div></div>
   </div>
   <div class="pi"><div>Emitido em:</div><div><strong>${now}</strong></div><div>${esc(totalLabel)}</div></div>
 </div>
@@ -246,7 +246,7 @@ tr.ev td{background:#f9f9ff}
   <tbody>${tbody}</tbody>
 </table>
 <div class="foot">
-  <span>Angelis Gerenciamento de Obras · Uberlândia, MG</span>
+  <span>${esc(EMP_FOOTER())}</span>
   <span>Gerado automaticamente • ${now}</span>
 </div>
 
@@ -983,7 +983,7 @@ td.m3c{color:#0f766e;font-weight:700;font-size:12px;text-align:right}
 <div class="hdr">
   <div class="hdr-left">
     ${logoSrc?`<img src="${logoSrc}" alt="CTM">`:''}
-    <div><div class="co-name">Angelis Gerenciamento de Obras</div><div class="co-sub">Relatório Diário de Obra (RDO) — Uberlândia · MG</div></div>
+    <div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">Relatório Diário de Obra (RDO) — Uberlândia · MG</div></div>
   </div>
   <div class="pi"><div>Emitido em:</div><div><strong>${now}</strong></div><div>RDOs no período: <strong>${lans.length}</strong></div></div>
 </div>
@@ -1045,7 +1045,7 @@ ${showMaq?`<div class="stitle">🔧 Máquinas Utilizadas</div>
   <tbody>${linhasMaq}</tbody>
 </table>`:''}
 <div class="foot">
-  <span>Angelis Gerenciamento de Obras · Uberlândia, MG</span>
+  <span>${esc(EMP_FOOTER())}</span>
   <span>Gerado automaticamente • ${now}</span>
 </div>
 

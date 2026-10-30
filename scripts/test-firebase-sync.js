@@ -76,7 +76,7 @@ keys.forEach(key => {
 assert(source.includes("fsCollection().onSnapshot(function(snapshot)"), 'Firebase synchronization must listen for remote changes');
 assert(source.includes('fsDb.runTransaction(function(transaction)'), 'Firebase writes should merge against the latest document');
 assert(source.includes('function fsScheduleRetry(key)'), 'failed/offline writes must be retried with controlled backoff');
-assert(source.includes('function fsSignInAnonymously()') && source.includes('fsAuthRetryDelay=Math.min'), 'anonymous authentication should retry after transient failures');
+assert(source.includes('function fsSemSessao()') && source.includes('Math.min(fsAuthRetryDelay,2000)'), 'sem conta ativa o aplicativo abre a tela de login em vez de logar anônimo');
 assert(source.includes('Sincronização pendente: ${pendentes} módulo(s)'), 'the header should distinguish pending Firebase writes');
 assert(source.includes("ctm_eqs:['fillLanSel','fillDiaMaqSel','transpPopularSelects','transpSimplesPopularSelects'"), 'equipment changes must refresh all dependent equipment selects');
 assert(source.includes("ctm_rdoatv:['fillRdoSels','fillRdoRelSel','transpPopularSelects','transpSimplesPopularSelects'"), 'activity changes must refresh RDO and transport selects');

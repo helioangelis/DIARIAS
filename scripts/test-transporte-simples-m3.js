@@ -33,6 +33,8 @@ let relatorioImpresso = '';
 Object.assign(sandbox, {
   DB: {eqs:[],rdoAtv:[]},
   document: {getElementById:() => ({value:'',checked:true}),querySelector:() => null},
+  EMP_NOME:() => 'Angelis Gerenciamento de Obras',
+  EMP_FOOTER:() => 'Angelis Gerenciamento de Obras · Uberlândia, MG',
   transpSimplesFiltrarLans:() => lans,
   toast:() => {},
   abrirRelatorio:(html) => { relatorioImpresso = html; },
@@ -40,6 +42,8 @@ Object.assign(sandbox, {
 vm.runInNewContext(`${source.slice(printStart, printEnd)}; this.imprimir = printRelatorioTranspSimples;`, sandbox);
 sandbox.imprimir();
 const checks = [
+  ['impresso do transporte simples traz o nome da empresa', relatorioImpresso.includes('Angelis Gerenciamento de Obras') && relatorioImpresso.includes('Uberlândia, MG')],
+  ['impresso do transporte simples não tem nome fixo duplicado', !relatorioImpresso.includes('<span>Angelis Gerenciamento de Obras · Uberlândia, MG</span><span>')],
   ['m³ informado é reconhecido', sandbox.informado(lans[0]) === true],
   ['registro legado sem volume continua válido', sandbox.informado(lans[1]) === false],
   ['m³ igual a zero é um valor informado', sandbox.informado({m3PorViagem:0}) === true],

@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() {
+      return request.auth != null;
+    }
+
+    function docMaster() {
+      return get(/databases/$(database)/documents/config/master);
+    }
+    function existeMaster() {
+      return exists(/databases/$(database)/documents/config/master);
+    }
+    function souMaster() {
+      return existeMaster() && request.auth.uid == docMaster().data.uid;
+    }
+
+    // Quem é o MASTER do sistema (criador). Somente o MASTER pode trocar de master.
+    match /config/master {
+      allow read: if logado();
+      allow create: if logado() && !existeMaster();
+      allow update, delete: if souMaster();
+    }
+
+    // Limites do período de teste (dias / registros) — alteráveis só pelo MASTER.
+    match /config/limites {
+      allow read: if logado();
+      allow write: if souMaster();
+    }
+
+    // Dados de cada empresa: isolados por conta; MASTER mantém acesso de manutenção.
+    match /usuarios/{empresa}/dados/{chave} {
+      allow read, write: if logado() && (request.auth.uid == empresa || souMaster());
+    }
+
+    // Perfil público da empresa (nome, cnpj, contato, cor).
+    match /usuarios/{empresa}/perfil/{documento} {
+      allow read: if logado() && (request.auth.uid == empresa || souMaster());
+      allow create, update: if logado() && request.auth.uid == empresa;
+      allow delete: if false;
+    }
+
+    // Listagem de empresas somente para o MASTER (navegação de suporte).
+    match /usuarios/{empresa} {
+      allow list: if souMaster();
+      allow get: if logado() && (request.auth.uid == empresa || souMaster());
+    }
+
+    // Todo o resto é fechado — inclusive a antiga coleção ctm_data.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

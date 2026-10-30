@@ -1,0 +1,236 @@
+<script>
+/* ══ AUTENTICAÇÃO MULTIEMPRESA ═════════════════════════════
+   Cada empresa tem uma conta (e-mail + senha) e dados isolados em
+   usuarios/{uid}/dados. O criador do sistema é MASTER: a primeira conta
+   criada reivindica config/master e, a partir daí, somente o MASTER pode
+   trocar o master. Contas em teste têm limite de dias e de registros
+   (config/limites); o MASTER nunca é limitado.
+══════════════════════════════════════════════════════════ */
+let fsUser=null;
+function fsUserUid(){return fsUser&&fsUser.uid?fsUser.uid:null;}
+function fsUserEmail(){return fsUser&&fsUser.email?fsUser.email:'';}
+
+/* ══ PERFIL DA EMPRESA ═════════════════════════════════════ */
+let EMP={razao:'',cnpj:'',contato:'',cidade:'',cor:'',criadoEm:0};
+let MASTER_UID=null,LIMITES={dias:15,maxRegistros:50};
+const CORES_EMPRESA=[['#1a3a8a','Azul empresarial'],['#15803d','Verde obra'],['#92400e','Âmbar'],
+  ['#6d28d9','Roxo'],['#9f1239','Vinho'],['#1f2937','Grafite']];
+const TELAS_COM_DADOS=['cadastros','maquinas','funcctrl','refeicao','rdo','transporte'];
+function perfilRef(){const u=fsUserUid();return u&&fsDb?fsDb.collection('usuarios').doc(u).collection('perfil').doc('empresa'):null;}
+function configRef(doc){return fsDb?fsDb.collection('config').doc(doc):null;}
+function EMP_NOME(){return (EMP&&EMP.razao?EMP.razao:'').trim()||'Angelis Gerenciamento de Obras';}
+function EMP_FOOTER(){return EMP_NOME()+' · '+((EMP&&EMP.cidade?EMP.cidade:'').trim()||'Uberlândia, MG');}
+function eMaster(){return !!fsUserUid()&&fsUserUid()===MASTER_UID;}
+
+function authModoNova(){return document.getElementById('lg-btn-principal').dataset.modo==='nova';}
+function authAlternarModo(modal){
+  const nova=modal!==undefined?modal:!authModoNova();
+  const btn=document.getElementById('lg-btn-principal');
+  btn.dataset.modo=nova?'nova':'entrar';
+  btn.textContent=nova?'Criar conta da empresa':'Entrar';
+  document.getElementById('lg-link-esqueci').style.display=nova?'none':'';
+  const alt=document.querySelector('.login-alternar a');
+  if(alt)alt.textContent=nova?'Já tenho conta — entrar':'Criar conta da empresa';
+  const sn=document.getElementById('lg-senha');sn.placeholder=nova?'mínimo 6 caracteres':'sua senha';
+  document.getElementById('lg-erro').textContent='';
+}
+function authMensagemErro(e){
+  const code=e&&e.code?e.code:'';
+  const mapa={
+    'auth/invalid-email':'E-mail inválido — confira o endereço.',
+    'auth/user-not-found':'Não existe conta com este e-mail. Crie uma conta nova.',
+    'auth/wrong-password':'Senha incorreta.',
+    'auth/invalid-credential':'E-mail ou senha incorretos.',
+    'auth/email-already-in-use':'Este e-mail já tem conta. Use Entrar ou troque a senha.',
+    'auth/weak-password':'Senha fraca — use ao menos 6 caracteres.',
+    'auth/too-many-requests':'Muitas tentativas. Aguarde um pouco e tente de novo.',
+    'auth/network-request-failed':'Sem internet — conecte-se para entrar.',
+    'auth/operation-not-allowed':'Login por e-mail/senha indisponível para o criador do sistema.'
+  };
+  return mapa[code]||('Erro no login: '+(code||'desconhecido'));
+}
+function authMostrarErro(msg){document.getElementById('lg-erro').textContent=msg;}
+function authPrincipal(){
+  if(!fsDb)return authMostrarErro('Banco indisponível neste momento.');
+  const em=(document.getElementById('lg-email').value||'').trim();
+  const sn=document.getElementById('lg-senha').value||'';
+  if(!em){return authMostrarErro('Digite o e-mail da empresa.');}
+  if(sn.length<6){return authMostrarErro('A senha precisa ter ao menos 6 caracteres.');}
+  authMostrarErro('');
+  const nova=authModoNova();
+  const tarefa=nova?firebase.auth().createUserWithEmailAndPassword(em,sn):firebase.auth().signInWithEmailAndPassword(em,sn);
+  tarefa.then(function(){fsAuthRetryDelay=1000;})
+    .catch(function(e){authMostrarErro(authMensagemErro(e));console.warn('Login falhou',e&&e.code);});
+}
+function authRecuperar(){
+  const em=(document.getElementById('lg-email').value||'').trim();
+  if(!em){return authMostrarErro('Digite o e-mail para receber a recuperação.');}
+  firebase.auth().sendPasswordResetEmail(em).then(function(){
+    authMostrarErro('');toast('E-mail de recuperação enviado para '+em+' (verifique o lixo eletrônico).','ok');
+  }).catch(function(e){authMostrarErro(authMensagemErro(e));});
+}
+function authSair(){firebase.auth().signOut().catch(function(e){toast('Não foi possível sair: '+(e&&e.code||e),'err');});}
+function authSairPerguntar(){
+  if(!fsUserUid())return;
+  if(confirm('Sair da conta?\n\nOs dados ficam salvos na nuvem da sua empresa e voltam quando você entrar de novo. Neste aparelho eles serão apagados.'))authSair();
+}
+
+/* ══ TELA LOGIN / ESTADO ═══════════════════════════════════ */
+function mostrarTelaLogin(){
+  document.body.classList.add('sem-auth');
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  const sc=document.getElementById('screen-login');if(sc)sc.classList.add('active');
+  authAlternarModo(false);
+  const u=dbLocalEmail();document.getElementById('lg-email').value=u;
+}
+function esconderTelaLogin(){document.body.classList.remove('sem-auth');const sc=document.getElementById('screen-login');if(sc)sc.classList.remove('active');}
+function dbLocalEmail(){try{return localStorage.getItem('ctm_conta_email')||'';}catch(e){return '';}}
+function dbSalvarEmail(v){try{localStorage.setItem('ctm_conta_email',(v||'').trim());}catch(e){}}
+
+function limparDadosLocais(){
+  try{
+    const mortos=[];
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('ctm_')===0)mortos.push(k);}
+    mortos.forEach(function(k){localStorage.removeItem(k);});
+  }catch(e){console.warn('Limpeza local falhou:',e);}
+}
+function preverContaDiferente(uidNovo){
+  let corrija=false;
+  try{corrija=localStorage.getItem('ctm_conta_uid')&&localStorage.getItem('ctm_conta_uid')!==uidNovo;}catch(e){corrija=true;}
+  try{if(!localStorage.getItem('ctm_conta_uid'))corrija=FS_KEYS.some(function(k){return fsLocalValue(k)!==undefined;});}catch(e){}
+  if(corrija)limparDadosLocais();
+  try{localStorage.setItem('ctm_conta_uid',uidNovo);}catch(e){}
+}
+
+/* ══ MASTER / LIMITES / TRIAL ══════════════════════════════ */
+function fsCarregarMaster(){
+  const ref=configRef('master');if(!ref)return Promise.resolve();
+  return ref.get().then(function(s){MASTER_UID=s.exists&&s.data()?s.data().uid:null;});
+}
+function fsCarregarLimites(){
+  const ref=configRef('limites');if(!ref)return Promise.resolve();
+  return ref.get().then(function(s){
+    if(s.exists&&s.data()){
+      const d=s.data();
+      if(Number(d.dias)>0)LIMITES.dias=Number(d.dias);
+      if(Number(d.maxRegistros)>0)LIMITES.maxRegistros=Number(d.maxRegistros);
+    }
+  });
+}
+function fsCarregarPerfilEmpresa(){
+  const ref=perfilRef();if(!ref)return Promise.resolve();
+  return ref.get().then(function(s){
+    if(s.exists&&s.data()){
+      const d=s.data();
+      EMP.razao=d.razao||'';EMP.cnpj=d.cnpj||'';EMP.contato=d.contato||'';EMP.cidade=d.cidade||'';EMP.cor=d.cor||'';
+      EMP.criadoEm=d.criadoEm&&typeof d.criadoEm.toMillis==='function'?d.criadoEm.toMillis():(Number(d.criadoEmMs)||0);
+    }else{
+      ref.set({razao:'',cnpj:'',contato:'',cidade:'',cor:'',criadoEmMs:Date.now(),
+        criadoEm:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(e){console.warn('Perfil inicial falhou:',e.code||e);});
+    }
+  });
+}
+function tentarReivindicarMaster(){
+  const u=fsUserUid();if(!u)return Promise.resolve(false);
+  const ref=configRef('master');if(!ref)return Promise.resolve(false);
+  return fsDb.runTransaction(function(tr){
+    return tr.get(ref).then(function(s){
+      if(s.exists)throw new Error('Master já reivindicado por outra conta.');
+      tr.set(ref,{uid:u,reivindicadoEm:Date.now()});
+    });
+  }).then(function(){MASTER_UID=u;toast('Conta do criador (MASTER) ativada neste e-mail.','ok');return true;})
+    .catch(function(){return false;});
+}
+function fsTotalRegistros(){
+  let t=0;
+  if(typeof FS_KEYS==='function'||Array.isArray(FS_KEYS)){
+    FS_KEYS.forEach(function(key){const v=fsLocalValue(key);if(Array.isArray(v))t+=v.length;else if(v)t++;});
+  }
+  return t;
+}
+function fsTrialEstado(){
+  if(eMaster())return{master:true,restantes:Infinity,usados:0,max:LIMITES.maxRegistros,expirou:false};
+  const base=EMP.criadoEm||0;
+  const dias=Math.floor((Date.now()-base)/86400000);
+  const restantes=Math.max(0,(LIMITES.dias||0)-dias);
+  const usados=fsTotalRegistros();
+  return{master:false,restantes:restantes,usados:usados,max:LIMITES.maxRegistros,expirou:restantes<=0||usados>=(LIMITES.maxRegistros)};
+}
+function trialExpirado(){const e=fsTrialEstado();return e.master?false:e.expirou;}
+function bloquearModuloTela(id){
+  if(!trialExpirado())return false;
+  if(!TELAS_COM_DADOS.includes(id))return false;
+  toast('Teste encerrado — exporte o backup e fale com o criador do sistema para liberar a empresa.','err');
+  voltarHome();
+  return true;
+}
+
+/* ══ UI DO PERFIL ══════════════════════════════════════════ */
+function aplicarEmpresaNaUI(){
+  const rz=EMP_NOME(),subAtual=(EMP.razao||'').trim();
+  const hs=document.getElementById('hdr-sub');
+  if(hs&&subAtual)hs.textContent=subAtual;
+  const hc=document.getElementById('home-company-name');if(hc)hc.textContent=rz;
+  const hb=document.getElementById('home-city');if(hb)hb.textContent='📍 '+EMP_FOOTER().split(' · ').slice(1).join(' · ');
+  const eq=document.getElementById('eq-emp');if(eq&&subAtual&&!eq.value)eq.value=subAtual;
+  if(EMP.cor){
+    document.documentElement.style.setProperty('--red',EMP.cor);
+    document.documentElement.style.setProperty('--bluB',EMP.cor);
+  }
+}
+function atualizarPerfilInfo(){
+  const info=document.getElementById('pf-info');if(!info)return;
+  const est=fsTrialEstado();
+  let texto='Conta: '+fsUserEmail();
+  texto+=est.master?' · perfil MASTER (criador do sistema)':est.expirou?' · TESTE ENCERRADO':' · teste: '+est.restantes+' dia(s) · '+est.usados+'/'+est.max+' registros';
+  info.textContent=texto;
+  const av=document.getElementById('pf-aviso');if(!av)return;
+  if(!est.master&&est.expirou){
+    av.style.display='';av.textContent='⚠ Teste encerrado. Os módulos de lançamento ficam bloqueados, mas o backup continua liberado. Fale com o criador do sistema para liberar a empresa.';
+  }else if(!est.master&&est.restantes<=3){
+    av.style.display='';av.textContent='⏳ Teste em fim: restam '+est.restantes+' dia(s) e '+Math.max(0,est.max-est.usados)+' registro(s).';
+  }else av.style.display='none';
+}
+function salvarPerfilEmpresa(){
+  const ref=perfilRef();if(!ref){toast('Entre com a conta antes de salvar.','err');return;}
+  if(!eMaster()&&trialExpirado()){toast('Teste encerrado — não é possível alterar. Fale com o criador do sistema.','err');return;}
+  const razao=(document.getElementById('pf-razao').value||'').trim();
+  if(razao.length<3){toast('Informe o nome da empresa (mín. 3 letras).','err');return;}
+  const dados={
+    razao:razao,
+    cnpj:(document.getElementById('pf-cnpj').value||'').trim(),
+    contato:(document.getElementById('pf-contato').value||'').trim(),
+    cidade:(document.getElementById('pf-cidade').value||'').trim(),
+    cor:EMP.cor||'',
+    criadoEmMs:EMP.criadoEm||Date.now(),
+    atualizadoEm:Date.now()
+  };
+  ref.set(dados,{merge:true}).then(function(){
+    EMP.razao=dados.razao;EMP.cnpj=dados.cnpj;EMP.contato=dados.contato;EMP.cidade=dados.cidade;
+    aplicarEmpresaNaUI();atualizarPerfilInfo();
+    toast('Dados da empresa salvos e sincronizados!','ok');
+  }).catch(function(e){toast('Erro ao salvar perfil: '+(e&&e.code||e),'err');});
+}
+function escolherCorEmpresa(cor){
+  EMP.cor=cor;
+  document.querySelectorAll('.pf-cor-swatch').forEach(function(el){el.className='pf-cor-swatch'+(el.dataset.cor===cor?' on':'');});
+  aplicarEmpresaNaUI();
+}
+function pintarCoresPerfil(){
+  const caixa=document.getElementById('pf-cores');if(!caixa)return;
+  caixa.innerHTML=CORES_EMPRESA.map(function(c){
+    const on=EMP.cor===c[0]?' on':'';
+    return '<button type="button" class="pf-cor-swatch'+on+'" data-cor="'+c[0]+'" title="'+c[1]+'" style="background:'+c[0]+'" onclick="escolherCorEmpresa(\''+c[0]+'\')" aria-label="Cor '+c[1]+'"></button>';
+  }).join('')+'<input type="color" class="pf-cor-input" value="'+(EMP.cor||'#1a3a8a')+'" oninput="escolherCorEmpresa(this.value)" aria-label="Cor personalizada">';
+}
+function preencherFormPerfil(){
+  document.getElementById('pf-razao').value=EMP.razao||'';
+  document.getElementById('pf-cnpj').value=EMP.cnpj||'';
+  document.getElementById('pf-contato').value=EMP.contato||'';
+  document.getElementById('pf-cidade').value=EMP.cidade||'';
+}
+/* gancho usado por abrirModulo */
+function prepararPerfilScreen(){
+  preencherFormPerfil();pintarCoresPerfil();atualizarPerfilInfo();
+}
+</script>

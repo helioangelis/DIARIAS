@@ -50,10 +50,18 @@ check('versionName is controlled separately', /^(1\.\d+)$/.test(versionName) && 
 check('release has temporary installable signing', androidGradle.includes('release') && androidGradle.includes('signingConfig signingConfigs.debug'));
 check('package identity is Angelis', pkg.name === 'angelis-gerenciamento' && pkg.build?.appId === 'br.com.angelis.gerenciamento.desktop');
 check('no ctm-gestao credential remains', !modulos.includes('AIzaSyCqvAExQYfvpI9sYc7lUDY8XskT9U9Fvag') && !modulos.includes('projectId: "ctm-gestao"'));
+// multiempresa
+const autenticacao = modulos.includes('02-login.html') ? true : manifest.includes('02-login.html');
+check('multiempresa: login por e-mail/senha (sem anônimo)', !modulos.includes('signInAnonymously') && modulos.includes('signInWithEmailAndPassword') && modulos.includes('screen-login'));
+check('multiempresa: dados isolados por conta', modulos.includes("collection('usuarios').doc(u).collection('dados')"));
+const regrasFs = fs.existsSync(path.join(root, 'firestore.rules')) ? read('firestore.rules') : '';
+check('multiempresa: regras fecham o banco por padrão', regrasFs.includes('match /{document=**}') && regrasFs.includes('allow read, write: if false;'));
+check('multiempresa: perfil da empresa nos relatórios', modulos.includes('EMP_NOME()') && modulos.includes('EMP_FOOTER()') && modulos.includes('screen-perfil'));
+check('multiempresa: limite de teste configurável', modulos.includes('maxRegistros') && modulos.includes('bloquearModuloTela(id)'));
 
 const failed = checks.filter((item) => !item.ok);
 for (const item of checks) {
   console.log(`${item.ok ? 'PASS' : 'FAIL'} ${item.name}${item.detail ? ` (${item.detail})` : ''}`);
 }
 if (failed.length) process.exit(1);
-console.log(`Baseline Angelis (build-62 base): ${checks.length} checks passed.`);
+console.log(`Baseline Angelis (build-62 base + multiempresa): ${checks.length} checks passed.`);

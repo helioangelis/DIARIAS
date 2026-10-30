@@ -605,7 +605,7 @@ td.ticket{font-weight:800;color:#b45309;font-size:11px}
 <div class="hdr">
   <div class="hdr-left">
     ${logoSrc?`<img src="${logoSrc}" alt="CTM">`:''}
-    <div><div class="co-name">Angelis Gerenciamento de Obras</div><div class="co-sub">Relatório de Transporte de Material — Uberlândia · MG</div></div>
+    <div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">Relatório de Transporte de Material — Uberlândia · MG</div></div>
   </div>
   <div class="pi"><div>Emitido em:</div><div><strong>${now}</strong></div><div>Tickets no período: <strong>${lans.length}</strong></div></div>
 </div>
@@ -626,7 +626,7 @@ td.ticket{font-weight:800;color:#b45309;font-size:11px}
 </div>
 ${blocosAtv}
 <div class="foot">
-  <span>Angelis Gerenciamento de Obras · Uberlândia, MG</span>
+  <span>${esc(EMP_FOOTER())}</span>
   <span>Gerado automaticamente • ${now}</span>
 </div>
 
@@ -706,6 +706,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
   updateDBStatus();
   destacarCamposObrigatorios();
   configurarAbasA11y();
+  // multiempresa: sem conta ativa, abre a tela de login; com conta, garante a tela home
+  if(typeof fsUserUid==='function'&&!fsUserUid()){if(typeof mostrarTelaLogin==='function')mostrarTelaLogin();}
+  else if(typeof atualizarPerfilInfo==='function')atualizarPerfilInfo();
   const ne=DB.eqs.length,nl=DB.lans.length,nf=DB.func.length,nd=DB.diarias.length,nrl=DB.rdoLans.length,nr=DB.refLans.length,nra=DB.rdoAtv.length,no=DB.obras.length,nori=DB.origens.length,ntr=DB.transpLans.length,nma=DB.manuts.length,nmo=DB.movObra.length,nts=DB.transpSimples.length,nab=DB.abasts.length,nmm=DB.matMov.length,temRest=!!DB.restaurante;
   setTimeout(()=>{
     if(ne===0&&nl===0&&nf===0&&nd===0&&nr===0&&nrl===0&&nra===0&&no===0&&nori===0&&ntr===0&&nma===0&&nmo===0&&nts===0&&nab===0&&nmm===0&&!temRest){

@@ -892,7 +892,7 @@ td.num{text-align:right;font-weight:700;font-family:'Arial Narrow',Arial,sans-se
 <div class="hdr">
   <div class="hdr-left">
     ${logoSrc?`<img src="${logoSrc}" alt="CTM">`:''}
-    <div><div class="co-name">Angelis Gerenciamento de Obras</div><div class="co-sub">Relatório Simples de Transporte de Material — Uberlândia · MG</div></div>
+    <div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">Relatório Simples de Transporte de Material — Uberlândia · MG</div></div>
   </div>
   <div class="pi"><div>Emitido em:</div><div><strong>${now}</strong></div><div>Lançamentos no período: <strong>${lans.length}</strong></div></div>
 </div>
@@ -913,7 +913,7 @@ ${secCaminhao}
 ${secDia}
 ${secDetalhe}
 <div class="foot">
-  <span>Angelis Gerenciamento de Obras · Uberlândia, MG</span>
+  <span>${esc(EMP_FOOTER())}</span>
   <span>Gerado automaticamente • ${now}</span>
 </div>
 

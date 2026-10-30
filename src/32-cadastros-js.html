@@ -49,7 +49,7 @@ function showTabFC(id,btn,type){
 /* ══ CADASTRO ═════════════════════════════════════════════ */
 function cadastrar(){
   const mod=document.getElementById('eq-mod').value.trim();
-  const emp=document.getElementById('eq-emp').value.trim()||'Angelis Gerenciamento de Obras';
+  const emp=document.getElementById('eq-emp').value.trim()||EMP_NOME();
   const obra=document.getElementById('eq-obra').value.trim();
   if(!mod){toast('Informe o modelo do equipamento!','err');return;}
   const duplicado=DB.eqs.find(e=>e.mod.trim().toLowerCase()===mod.toLowerCase()&&
@@ -86,7 +86,7 @@ function fecharModalEq(){fecharModalA11y('modal-eq');}
 function salvarEdicaoEq(){
   const id=document.getElementById('edt-eq-id').value;
   const mod=document.getElementById('edt-eq-mod').value.trim();
-  const emp=document.getElementById('edt-eq-emp').value.trim()||'Angelis Gerenciamento de Obras';
+  const emp=document.getElementById('edt-eq-emp').value.trim()||EMP_NOME();
   const obra=document.getElementById('edt-eq-obra').value.trim();
   if(!mod){toast('Informe o modelo do equipamento!','err');return;}
   DB.eqs=DB.eqs.map(e=>e.id===id?{...e,mod,emp,obra}:e);

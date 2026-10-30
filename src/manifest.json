@@ -1,5 +1,6 @@
 [
   "01-head.html",
+  "02-login.html",
   "03-home.html",
   "04-cadastros.html",
   "05-maquinas.html",
@@ -7,8 +8,10 @@
   "07-refeicao.html",
   "08-rdo.html",
   "09-transporte.html",
+  "13-perfil.html",
   "21-vendor.html",
   "31-script-core.html",
+  "315-authperfil-js.html",
   "32-cadastros-js.html",
   "33-maquinas-js.html",
   "34-funcctrl-js.html",

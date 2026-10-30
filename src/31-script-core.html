@@ -91,7 +91,7 @@ try{
   fsDb=firebase.firestore();
 }catch(e){console.warn('Firebase init falhou',e);}
 
-function fsCollection(){return fsDb.collection('ctm_data');}
+function fsCollection(){const u=fsUserUid();return u&&fsDb?fsDb.collection('usuarios').doc(u).collection('dados'):null;}
 function fsClone(value){if(value===undefined)return undefined;try{return JSON.parse(JSON.stringify(value));}catch(e){return value;}}
 function fsSame(a,b){try{return JSON.stringify(a)===JSON.stringify(b);}catch(e){return a===b;}}
 function fsLocalValue(key){try{const raw=localStorage.getItem(key);return raw===null?undefined:JSON.parse(raw);}catch(e){return undefined;}}
@@ -245,7 +245,7 @@ function fsScheduleRetry(key){
   fsRetryTimers[key]=setTimeout(function(){delete fsRetryTimers[key];fsFlushKey(key);},delay);
 }
 function fsFlushKey(key){
-  if(!fsDb||!fsReady||!fsHydrated)return Promise.resolve(false);
+  if(!fsDb||!fsReady||!fsHydrated||!fsCollection())return Promise.resolve(false);
   if(fsSyncInFlight[key])return fsSyncInFlight[key];
   const pending=fsOutboxRead()[key];if(!pending)return Promise.resolve(true);
   const ref=fsCollection().doc(key),writeAt=Date.now();
@@ -289,7 +289,7 @@ function fsFlushKey(key){
 }
 function fsFlushAll(){return Promise.all(FS_KEYS.map(function(key){return fsFlushKey(key);}));}
 function fsPullAll(){
-  if(!fsDb){if(fsOnlineReadyResolve)fsOnlineReadyResolve();return Promise.resolve();}
+  if(!fsDb||!fsCollection()){if(fsOnlineReadyResolve)fsOnlineReadyResolve();return Promise.resolve();}
   return fsCollection().get().then(function(snap){
     const encontrados=new Set(),mudaram=[];
     snap.forEach(function(doc){
@@ -310,7 +310,7 @@ function fsPullAll(){
   }).catch(function(e){console.warn('Firestore pull falhou (offline?)',e.code||e);});
 }
 function fsStartLiveSync(){
-  if(!fsDb||fsLiveUnsubscribe)return;
+  if(!fsDb||!fsCollection()||fsLiveUnsubscribe)return;
   fsLiveUnsubscribe=fsCollection().onSnapshot(function(snapshot){
     const mudaram=[];
     snapshot.docChanges().forEach(function(change){
@@ -324,33 +324,41 @@ function fsStartLiveSync(){
     if(typeof updateDBStatus==='function')updateDBStatus();
   },function(e){console.warn('Listener Firebase falhou:',e.code||e);});
 }
-function fsSignInAnonymously(){
-  if(!fsDb||fsAuthInFlight||firebase.auth().currentUser)return;
+function fsSemSessao(){
+  if(fsAuthInFlight||fsUserUid())return;
   fsAuthInFlight=true;
-  firebase.auth().signInAnonymously().then(function(){fsAuthRetryDelay=1000;}).catch(function(e){
-    console.warn('Login anonimo falhou',e.code||e);
+  Promise.resolve(typeof mostrarTelaLogin==='function'?mostrarTelaLogin():null).then(function(){
     if(fsOnlineReadyResolve)fsOnlineReadyResolve();
-    if(!fsAuthRetryTimer){
-      const wait=fsAuthRetryDelay;fsAuthRetryDelay=Math.min(fsAuthRetryDelay*2,60000);
-      fsAuthRetryTimer=setTimeout(function(){fsAuthRetryTimer=null;fsSignInAnonymously();},wait);
-    }
-  }).finally(function(){fsAuthInFlight=false;});
+    return fsAuthRetryTimer?null:new Promise(function(res){setTimeout(res,Math.min(fsAuthRetryDelay,2000));});
+  }).then(function(){
+    fsAuthInFlight=false;
+  });
 }
 if(fsDb){
   firebase.auth().onAuthStateChanged(function(user){
     if(user){
+      const mudou=fsUserUid()!==user.uid;
+      fsUser=user;
       if(fsAuthRetryTimer){clearTimeout(fsAuthRetryTimer);fsAuthRetryTimer=null;}
       fsReady=true;
       if(typeof updateDBStatus==='function')updateDBStatus();
-      fsPullAll().then(function(){fsHydrated=true;fsStartLiveSync();return fsFlushAll();}).then(function(){if(typeof updateDBStatus==='function')updateDBStatus();}).finally(function(){if(fsOnlineReadyResolve)fsOnlineReadyResolve();});
-    }else{fsReady=false;fsHydrated=false;fsSignInAnonymously();}
+      if(mudou&&typeof preverContaDiferente==='function')preverContaDiferente(user.uid);
+      if(mudou&&typeof onAuthEntrou==='function')onAuthEntrou(user);
+      fsPullAll().then(function(){fsHydrated=true;fsStartLiveSync();return fsFlushAll();}).then(function(){if(mudou&&typeof aplicarEmpresaNaUI==='function')aplicarEmpresaNaUI();if(typeof updateDBStatus==='function')updateDBStatus();}).finally(function(){if(fsOnlineReadyResolve)fsOnlineReadyResolve();});
+    }else{
+      const antes=fsUserUid();
+      fsUser=null;fsReady=false;fsHydrated=false;
+      if(typeof updateDBStatus==='function')updateDBStatus();
+      if(antes&&typeof onAuthSaiu==='function')onAuthSaiu();
+      fsSemSessao();
+    }
   });
-  fsSignInAnonymously();
+  fsSemSessao();
 }
 if(typeof window!=='undefined')window.addEventListener('online',function(){
   if(!fsDb)return;
   if(typeof updateDBStatus==='function')updateDBStatus();
-  if(!firebase.auth().currentUser){fsSignInAnonymously();return;}
+  if(!fsUserUid())return;
   fsPullAll().then(function(){fsHydrated=true;return fsFlushAll();}).then(function(){fsStartLiveSync();if(typeof updateDBStatus==='function')updateDBStatus();});
 });
 if(typeof window!=='undefined')window.addEventListener('offline',function(){if(typeof updateDBStatus==='function')updateDBStatus();});
@@ -710,6 +718,7 @@ const HDRS={
   refeicao:    {title:'Refeições',        sub:'Controle de Alimentação',      back:true},
   rdo:         {title:'RDO',              sub:'Relatório Diário de Operações',back:true},
   transporte:  {title:'Transporte',       sub:'Controle de Transporte de Material',back:true},
+  perfil:      {title:'Minha Empresa',    sub:'Dados nos relatórios e na sua conta',back:true},
 };
 const SEARCH_INDEX=[
   {label:'Chegada / Saída de Máquina',desc:'Registrar movimentação de entrada ou saída de equipamento na obra (com horímetro)',modulo:'maquinas',tab:'movEquip',fn:'showTab',kw:'chegada saida movimentacao horimetro obra entrada maquina equipamento'},
@@ -728,7 +737,8 @@ const SEARCH_INDEX=[
   {label:'Lançamento de Refeições',desc:'Lançar almoço ou janta de um dia',modulo:'refeicao',tab:'rLancamento',fn:'showTabR',kw:'refeicao almoco janta lancamento comida'},
   {label:'Relatório de Refeições',desc:'Relatório de consumo de refeições por período',modulo:'refeicao',tab:'rRelatorio',fn:'showTabR',kw:'relatorio refeicao consumo almoco janta'},
   {label:'RDO — Diário de Obra',desc:'Lançamento diário de atividades e efetivo da obra',modulo:'rdo',kw:'rdo diario obra atividade efetivo'},
-  {label:'Transporte de Material',desc:'Registro de tickets de transporte de material',modulo:'transporte',kw:'transporte ticket material peso caminhao'}
+  {label:'Transporte de Material',desc:'Registro de tickets de transporte de material',modulo:'transporte',kw:'transporte ticket material peso caminhao'},
+  {label:'Minha Empresa',desc:'Dados da sua empresa nos relatórios, conta e sair',modulo:'perfil',kw:'perfil empresa cadastro razao cnpj conta sair personalizar cor'}
 ];
 function normalizarBusca(s){
   return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -764,9 +774,12 @@ function irParaBusca(i){
   document.getElementById('app-search-results').innerHTML='';
 }
 function abrirModulo(id){
+  if(typeof bloquearModuloTela==='function'&&bloquearModuloTela(id))return;
+  if(typeof fsUserUid==='function'&&!fsUserUid()){if(typeof mostrarTelaLogin==='function')mostrarTelaLogin();return;}
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('screen-'+id).classList.add('active');
   updateHeader(id);
+  if(id==='perfil'&&typeof prepararPerfilScreen==='function')prepararPerfilScreen();
   if(id==='cadastros'){document.getElementById('cad-scroll').scrollTop=0;renderEqList();renderObraList();renderRdoAtvList();popularSelectsObra();}
   if(id==='maquinas'){document.getElementById('maq-scroll').scrollTop=0;popularSelectsObra();fillLanSel();renderEqList();}
   if(id==='funcctrl'){document.getElementById('funcctrl-scroll').scrollTop=0;popularSelectsObra();renderFuncList();fillDiaSel();renderDiaList();fillDiaMaqSel();renderDiaMaqList();}
@@ -797,7 +810,8 @@ function voltarHome(){
 function updateHeader(id){
   const cfg=HDRS[id]||HDRS.home;
   document.getElementById('hdr-title').textContent=cfg.title;
-  document.getElementById('hdr-sub').textContent=cfg.sub;
+  const razao=(typeof EMP!=='undefined'&&EMP&&EMP.razao)?EMP.razao.trim():'';
+  document.getElementById('hdr-sub').textContent=id==='home'&&razao?razao:cfg.sub;
   let ex=document.getElementById('hdr-back');
   if(cfg.back){
     if(!ex){const b=document.createElement('button');b.id='hdr-back';b.className='btn-back';

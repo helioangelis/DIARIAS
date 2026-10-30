@@ -1,0 +1,35 @@
+<div id="screen-perfil" class="screen">
+  <div class="cad-scroll" id="perfil-scroll">
+    <div class="pf-aviso" id="pf-aviso" style="display:none"></div>
+    <div class="card" style="margin-bottom:14px">
+      <h3 style="margin-bottom:12px;border-bottom:1px solid var(--br);padding-bottom:10px">🏢 Dados da sua empresa</h3>
+      <p style="color:var(--mu);font-size:13px;margin-bottom:12px">Estes dados preenchem automaticamente o cabeçalho do aplicativo, as telas e os relatórios impressos.</p>
+      <div class="fg"><label for="pf-razao">Nome da empresa *</label>
+        <input type="text" id="pf-razao" placeholder="Razão social ou como deve imprimir" maxlength="80">
+      </div>
+      <div class="fg"><label for="pf-cnpj">CNPJ / CPF</label>
+        <input type="text" id="pf-cnpj" placeholder="opcional" maxlength="20">
+      </div>
+      <div class="fg"><label for="pf-contato">Telefone / e-mail</label>
+        <input type="text" id="pf-contato" placeholder="opcional" maxlength="60">
+      </div>
+      <div class="fg"><label for="pf-cidade">Cidade / UF (rodapé dos relatórios)</label>
+        <input type="text" id="pf-cidade" placeholder="Uberlândia, MG" maxlength="40">
+      </div>
+      <div class="fg"><label>Cor de destaque (menus e relatórios)</label>
+        <div class="pf-cores" id="pf-cores"></div>
+      </div>
+      <button class="btn btn-new" id="pf-salvar" onclick="salvarPerfilEmpresa()" style="width:100%">Salvar dados da empresa</button>
+    </div>
+    <div class="card" style="margin-bottom:18px">
+      <h3 style="margin-bottom:12px;border-bottom:1px solid var(--br);padding-bottom:10px">👤 Sua conta</h3>
+      <p id="pf-info" style="color:var(--mu);font-size:13px;margin-bottom:12px">—</p>
+      <div class="backup-btns">
+        <button class="bkp-btn bkp-export" onclick="exportData()">💾 Backup</button>
+        <button class="bkp-btn bkp-import" onclick="authSairPerguntar()">🚪 Sair da conta</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ VENDOR ══════════════════════════════════════════════ -->
