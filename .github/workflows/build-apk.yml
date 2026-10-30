@@ -44,6 +44,8 @@ jobs:
         run: npm run build:html
 
       - name: Verify baseline
+        env:
+          APP_BUILD: ${{ github.run_number }}
         run: npm run test:baseline
 
       - name: Test Transporte e tickets

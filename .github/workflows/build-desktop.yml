@@ -33,6 +33,8 @@ jobs:
 
       - name: Verify baseline and modules
         shell: bash
+        env:
+          APP_BUILD: ${{ github.run_number }}
         run: |
           npm run test:baseline
           npm run test:transporte
