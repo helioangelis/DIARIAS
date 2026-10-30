@@ -72,6 +72,28 @@ function authSairPerguntar(){
   if(confirm('Sair da conta?\n\nOs dados ficam salvos na nuvem da sua empresa e voltam quando você entrar de novo. Neste aparelho eles serão apagados.'))authSair();
 }
 
+/* ══ GANCHOS DE ESTADO DA CONTA (chamados pelo core) ═══════ */
+function onAuthEntrou(user){
+  document.body.classList.remove('sem-auth');
+  esconderTelaLogin();
+  dbSalvarEmail(user&&user.email);
+  const boasVindas=Promise.all([fsCarregarMaster(),fsCarregarLimites(),fsCarregarPerfilEmpresa()]);
+  boasVindas.then(function(){
+    if(MASTER_UID)return null;
+    return tentarReivindicarMaster();
+  }).then(function(){
+    aplicarEmpresaNaUI();
+    if(typeof prepararPerfilScreen==='function')prepararPerfilScreen();
+    if(typeof voltarHome==='function')voltarHome();
+    atualizarPerfilInfo();
+    toast(eMaster()?'Bem-vindo! Conta do criador (MASTER) ativa.':'Bem-vindo! Dados da '+EMP_NOME()+' sincronizados.','ok');
+  }).catch(function(e){console.warn('Perfil/master após login falhou:',e&&(e.code||e.message)||e);});
+}
+function onAuthSaiu(){
+  limparDadosLocais();
+  mostrarTelaLogin();
+}
+
 /* ══ TELA LOGIN / ESTADO ═══════════════════════════════════ */
 function mostrarTelaLogin(){
   document.body.classList.add('sem-auth');

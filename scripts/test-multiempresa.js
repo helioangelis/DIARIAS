@@ -31,6 +31,8 @@ ok('menu desktop tem perfil e sair', src('01-head.html').includes("abrirModulo('
 ok('sair limpa dados locais do aparelho', auth.includes('function limparDadosLocais()') && auth.includes("confirm('Sair da conta?"));
 ok('contas trocadas não herdam dados locais', auth.includes('function preverContaDiferente(') && src('31-script-core.html').includes('preverContaDiferente(user.uid)'));
 ok('nav bloqueia módulos sem login', src('31-script-core.html').includes('!fsUserUid()') && src('31-script-core.html').includes('mostrarTelaLogin();return;'));
+ok('login fecha a tela e carrega perfil (ganchos de estado)', src('31-script-core.html').includes('onAuthEntrou(user)') && auth.includes('function onAuthEntrou(') && auth.includes('esconderTelaLogin();') && auth.includes('tentarReivindicarMaster()') && auth.includes('aplicarEmpresaNaUI();'));
+ok('saiu volta para o login com aparelho limpo', auth.includes('function onAuthSaiu(){') && auth.includes('limparDadosLocais();') && auth.includes('mostrarTelaLogin();'));
 
 const jsChain = ['31-script-core.html', '315-authperfil-js.html', '32-cadastros-js.html', '33-maquinas-js.html', '34-funcctrl-js.html', '35-refeicao-js.html', '36-rdo-js.html', '37-transporte-js.html', '38-finais-js.html'];
 ok('bloco JS único (sem <script> aninhado)', jsChain.filter(f => /<\/?script/i.test(src(f))).length === 2 && src('31-script-core.html').trimStart().startsWith('<script>') && src('38-finais-js.html').trimEnd().endsWith('</script>'));
