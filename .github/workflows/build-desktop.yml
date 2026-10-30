@@ -71,13 +71,17 @@ jobs:
             exit 1
           fi
 
+      - name: Ler versao do aplicativo
+        id: app_version
+        run: echo "version=$(tr -d '[:space:]' < VERSION_NAME)" >> "$GITHUB_OUTPUT"
+
       - name: Publicar Desktop no repositório público de instaladores
         uses: softprops/action-gh-release@v2
         with:
           repository: helioangelis/Angelis-Gerenciamento-Releases
           token: ${{ secrets.RELEASES_REPO_TOKEN }}
           tag_name: angelis-desktop-${{ github.run_number }}
-          name: "Angelis Gerenciamento de Obras Desktop — build ${{ github.run_number }}"
+          name: "Angelis Gerenciamento de Obras v${{ steps.app_version.outputs.version }} — Desktop build ${{ github.run_number }}"
           generate_release_notes: true
           files: |
             release-assets/angelis-gerenciamento-desktop.exe
