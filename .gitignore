@@ -6,3 +6,4 @@ android/local.properties
 *.apk
 dist-electron/
 www/index.html
+.firebase/
