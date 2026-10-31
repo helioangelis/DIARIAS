@@ -1,18 +1,17 @@
 # Angelis Gerenciamento de Obras
 
-Base funcional restaurada a partir da **tag `build-62` do CTMGESTAO**, escolhida como referência estável, e transformada em aplicativo próprio com infraestrutura independente.
+Aplicativo próprio, multiempresa, com infraestrutura independente (Firebase, assinatura, atualização e identidade visual).
 
-## Base de referência
+## Arquitetura
 
-- Origem funcional: `helioangelis/CTMGESTAO`, tag `build-62`;
 - Código: `src/` dividido em **módulos por tela** (markup + JavaScript de cada módulo em arquivos próprios), listados em `src/manifest.json` e unidos pelo build;
 - Build: `scripts/build.js` — une os módulos em `www/index.html`;
 - Dados: projeto Firebase **`angelis-gerenciamento`** (Firestore em São Paulo, `southamerica-east1`);
 - Multiempresa: cada empresa tem conta própria (Firebase Auth e-mail/senha) e dados isolados em `usuarios/{uid}/dados`;
 - Regras de Firestore em modo produção: fechadas por padrão, acesso por dono da conta + MASTER (criador do sistema) para manutenção;
-- Perfil da empresa: nome, CNPJ/contato, cidade e cor de destaque aplicados ao cabeçalho, telas e relatórios impressos;
+- Perfil da empresa: nome, CNPJ/contato, cidade, cor de destaque e **logotipo** (upload de imagem ou monograma com as iniciais) aplicados ao cabeçalho, à tela inicial e aos relatórios impressos;
 - Contas de teste: limite de dias e de registros (`config/limites`), MASTER sempre ilimitado;
-- Backup local: salvo no aparelho em `CTM_Manus/backup_local.json`;
+- Backup local: salvo no aparelho em `Angelis/backup_local.json`;
 - Backup GitHub: removido do aplicativo.
 
 ## Identidade
@@ -21,7 +20,7 @@ Base funcional restaurada a partir da **tag `build-62` do CTMGESTAO**, escolhida
 - Android: `br.com.angelis.gerenciamento`;
 - Desktop: `br.com.angelis.gerenciamento.desktop`.
 
-O aplicativo coexistirá com o CTM Manus/CTM Gestão atuais sem exigir desinstalação de nenhum deles.
+O aplicativo é independente e não depende de nenhum outro sistema instalado.
 
 ## Interface desktop
 
@@ -116,4 +115,4 @@ npm run test:baseline
 
 ## Próxima etapa — proteção da base estável
 
-Antes de novas alterações funcionais, o projeto executa `test:baseline`. Essa verificação confirma que a aplicação continua baseada na escala e nos módulos da build-62, que o Firebase aponta para o projeto próprio `angelis-gerenciamento`, que o canal de atualização usa o Firebase Hosting próprio e que a identidade permanece Angelis.
+Antes de novas alterações funcionais, o projeto executa `test:baseline`. Essa verificação confirma que a aplicação mantém a escala e os módulos atuais, que o Firebase aponta para o projeto próprio `angelis-gerenciamento`, que o canal de atualização usa o Firebase Hosting próprio e que a identidade permanece Angelis.

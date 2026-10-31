@@ -35,6 +35,8 @@ Object.assign(sandbox, {
   document: {getElementById:() => ({value:'',checked:true}),querySelector:() => null},
   EMP_NOME:() => 'Angelis Gerenciamento de Obras',
   EMP_FOOTER:() => 'Angelis Gerenciamento de Obras · Uberlândia, MG',
+  EMP_CIDADE:() => 'Uberlândia, MG',
+  logoEmpresaHTML:() => '<span class="logo-mono">AG</span>',
   transpSimplesFiltrarLans:() => lans,
   toast:() => {},
   abrirRelatorio:(html) => { relatorioImpresso = html; },

@@ -327,8 +327,6 @@ function imprimirRelatorioRef(){
   const janLans=lans.filter(l=>l.tipo==='janta');
   const colAlm=almLans.map(l=>`<tr><td>${fmtDate(l.dt)}</td><td>${esc(l.restauranteNome||listarRestaurantes().find(r=>r.id===l.restauranteId)?.nome||'Não informado')}</td><td>${esc(l.obra||'Sem obra/local')}</td><td>${l.qtd}</td><td>R$ ${fmt2(l.vunit)}</td><td><strong>R$ ${fmt2(l.vtotal)}</strong></td></tr>`).join('');
   const colJan=janLans.map(l=>`<tr><td>${fmtDate(l.dt)}</td><td>${esc(l.restauranteNome||listarRestaurantes().find(r=>r.id===l.restauranteId)?.nome||'Não informado')}</td><td>${esc(l.obra||'Sem obra/local')}</td><td>${l.qtd}</td><td>R$ ${fmt2(l.vunit)}</td><td><strong>R$ ${fmt2(l.vtotal)}</strong></td></tr>`).join('');
-  const logoEl=document.querySelector('#app-header img');
-  const logoSrc=logoEl?logoEl.src:'';
   const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
   <title>Relatório Refeições ${mesFmt}</title>
   <style>
@@ -362,7 +360,7 @@ function imprimirRelatorioRef(){
     @media print{body{padding:16px 20px}}
   </style></head><body>
   <div class="hd">
-    ${logoSrc?`<img src="${logoSrc}" alt="CTM">`:''}
+    ${logoEmpresaHTML(36)}
     <div class="hd-txt">
       <h1>Relatório de Refeições</h1>
       <p>Período: ${mesFmt} · Gerado em ${new Date().toLocaleString('pt-BR')}</p>

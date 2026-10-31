@@ -126,7 +126,7 @@ function fillLanSel(){
 function salvar(){
   const eqId=document.getElementById('lan-eq').value;const dt=document.getElementById('lan-dt').value;
   if(!eqId||!dt){toast('Selecione equipamento e data!','err');return;}
-  const eq=DB.eqs.find(e=>e.id===eqId)||{mod:'—',emp:'CTM',obra:''};
+  const eq=DB.eqs.find(e=>e.id===eqId)||{mod:'—',emp:EMP_NOME(),obra:''};
   const modoPipa=document.getElementById('lan-modo-pipa')?.value||'horario';
   const ehViagem=isPipa(eqId)&&modoPipa==='viagem';
   if(ehViagem){
@@ -252,7 +252,7 @@ function salvarEdicaoLan(){
   const eqId=document.getElementById('edt-lan-eq').value;
   const dt=document.getElementById('edt-lan-dt').value;
   if(!eqId||!dt){toast('Selecione equipamento e data!','err');return;}
-  const eq=DB.eqs.find(e=>e.id===eqId)||{mod:'—',emp:'CTM',obra:''};
+  const eq=DB.eqs.find(e=>e.id===eqId)||{mod:'—',emp:EMP_NOME(),obra:''};
   const modoPipa=document.getElementById('edt-lan-modo-pipa')?.value||'horario';
   const ehViagem=isPipa(eqId)&&modoPipa==='viagem';
   if(ehViagem){

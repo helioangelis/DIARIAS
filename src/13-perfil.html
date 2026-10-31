@@ -13,6 +13,15 @@
       <div class="fg"><label for="pf-contato">Telefone / e-mail</label>
         <input type="text" id="pf-contato" placeholder="opcional" maxlength="60">
       </div>
+      <div class="fg"><label>Logotipo da empresa</label>
+        <div class="pf-logo-row">
+          <div class="pf-logo-preview" id="pf-logo-preview"></div>
+          <label class="pf-logo-btn" for="pf-logo-file">🖼️ Escolher imagem</label>
+          <input type="file" id="pf-logo-file" accept="image/*" style="display:none" onchange="perfilLogoUpload(this)">
+          <button type="button" class="pf-logo-btn" onclick="removerLogoEmpresa()">Remover</button>
+        </div>
+        <p class="pf-hint">PNG ou JPG. Sem logo, usamos um selo com as iniciais da empresa.</p>
+      </div>
       <div class="fg"><label for="pf-cidade">Cidade / UF (rodapé dos relatórios)</label>
         <input type="text" id="pf-cidade" placeholder="Uberlândia, MG" maxlength="40">
       </div>

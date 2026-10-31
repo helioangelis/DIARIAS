@@ -27,7 +27,7 @@ check('update channel uses own Firebase Hosting', modulos.includes('https://ange
 check('updater whitelist allows own domain and GitHub', /angelis-gerenciamento\\.web\\.app/.test(modulos) && modulos.includes('github\\.com'));
 check('all core modules remain in source', ['RDO', 'TRANSPORTE', 'REFEIÇÕES', 'CHEGADA/SAÍDA DE MATERIAIS'].every((marker) => modulos.includes(marker)));
 check('GitHub token is not embedded', !/ghp_[A-Za-z0-9]{20,}/.test(modulos));
-check('real operational backup is absent', !fs.existsSync(path.join(root, 'CTM-backup.json')));
+check('real operational backup is absent', !fs.existsSync(path.join(root, 'CTM-backup.json')) && !fs.existsSync(path.join(root, 'Angelis-backup.json')));
 check('generated bundle is large enough', bundle.length > 470000, `${bundle.length} bytes`);
 
 // reconstruir o bundle a partir dos módulos (igual ao build.js) e comparar

@@ -387,7 +387,7 @@ function exportarTransporteFiltrado(){
   if(!lans.length){toast('Nenhum ticket filtrado para exportar.','err');return;}
   const blob=new Blob([montarCsvTransporte(lans)],{type:'text/csv;charset=utf-8'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=`CTM-tickets-transporte-${todayISO()}.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  a.href=url;a.download=`tickets-transporte-${todayISO()}.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
   toast(`CSV exportado: ${lans.length} ticket(s).`);
 }
 
@@ -854,8 +854,6 @@ function printRelatorioTranspSimples(){
 <table><thead><tr><th>Data</th><th>Caminhão</th><th>Material</th><th>Atividade</th><th>Viagens</th>${temM3?'<th>M³/viagem</th><th>Volume total</th>':''}</tr></thead>
 <tbody>${linhasDetalhe}</tbody></table>`:'';
 
-  const logoEl=document.querySelector('#app-header img');
-  const logoSrc=logoEl?logoEl.src:'';
 
   const html=`<!DOCTYPE html><html lang="pt-BR"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -891,8 +889,8 @@ td.num{text-align:right;font-weight:700;font-family:'Arial Narrow',Arial,sans-se
 </style></head><body>
 <div class="hdr">
   <div class="hdr-left">
-    ${logoSrc?`<img src="${logoSrc}" alt="CTM">`:''}
-    <div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">Relatório Simples de Transporte de Material — Uberlândia · MG</div></div>
+    ${logoEmpresaHTML(36)}
+    <div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">Relatório Simples de Transporte de Material — ${esc(EMP_CIDADE())}</div></div>
   </div>
   <div class="pi"><div>Emitido em:</div><div><strong>${now}</strong></div><div>Lançamentos no período: <strong>${lans.length}</strong></div></div>
 </div>

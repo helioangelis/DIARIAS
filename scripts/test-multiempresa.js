@@ -37,6 +37,17 @@ ok('saiu volta para o login com aparelho limpo', auth.includes('function onAuthS
 const jsChain = ['31-script-core.html', '315-authperfil-js.html', '32-cadastros-js.html', '33-maquinas-js.html', '34-funcctrl-js.html', '35-refeicao-js.html', '36-rdo-js.html', '37-transporte-js.html', '38-finais-js.html'];
 ok('bloco JS único (sem <script> aninhado)', jsChain.filter(f => /<\/?script/i.test(src(f))).length === 2 && src('31-script-core.html').trimStart().startsWith('<script>') && src('38-finais-js.html').trimEnd().endsWith('</script>'));
 
+// ── identidade própria: sem marca CTM, sem logo embutido ──
+ok('nenhuma referência à marca CTM nos fontes', !/CTM/.test(source));
+ok('nenhum logo embutido em base64', !/data:image\/(png|jpeg);base64/i.test(source));
+ok('logo da empresa é componentizado (logoEmpresaHTML/monograma)', auth.includes('function logoEmpresaHTML(') && auth.includes('function EMP_INICIAIS()'));
+ok('header e hero usam o logo dinâmico', src('01-head.html').includes('id="hdr-logo"') && src('03-home.html').includes('id="hero-logo"') && auth.includes("getElementById('hdr-logo')") && auth.includes("getElementById('hero-logo')"));
+ok('relatórios imprimem o logo/nome da empresa', ['34-funcctrl-js.html', '35-refeicao-js.html', '36-rdo-js.html', '37-transporte-js.html', '38-finais-js.html'].every(f => src(f).includes('logoEmpresaHTML(')));
+ok('perfil permite enviar e remover logo', src('13-perfil.html').includes('id="pf-logo-file"') && src('13-perfil.html').includes('perfilLogoUpload(this)') && auth.includes('function perfilLogoUpload(') && auth.includes('function removerLogoEmpresa()'));
+ok('logo é salvo no perfil da empresa', auth.includes('logo:EMP.logo') && auth.includes('EMP.logo=d.logo'));
+ok('primeiro acesso abre o assistente de identidade', auth.includes('if(EMP_NOVO){') && auth.includes("abrirModulo('perfil')") && auth.includes('Personalize a identidade da sua empresa'));
+ok('backup local fora da pasta antiga (Angelis/)', src('34-funcctrl-js.html').includes("path:'Angelis/backup_local.json'") && !source.includes('CTM_Manus'));
+
 // EMP_NOME/EMP_FOOTER — fallback correto sem firebase
 const iniN = auth.indexOf('function EMP_NOME()');
 const fimN = auth.indexOf('function eMaster()');

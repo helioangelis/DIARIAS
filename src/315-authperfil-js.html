@@ -8,7 +8,8 @@
 ══════════════════════════════════════════════════════════ */
 
 /* ══ PERFIL DA EMPRESA ═════════════════════════════════════ */
-let EMP={razao:'',cnpj:'',contato:'',cidade:'',cor:'',criadoEm:0};
+let EMP={razao:'',cnpj:'',contato:'',cidade:'',cor:'',logo:'',criadoEm:0};
+let EMP_NOVO=false;
 let MASTER_UID=null,LIMITES={dias:15,maxRegistros:50};
 const CORES_EMPRESA=[['#1a3a8a','Azul empresarial'],['#15803d','Verde obra'],['#92400e','Âmbar'],
   ['#6d28d9','Roxo'],['#9f1239','Vinho'],['#1f2937','Grafite']];
@@ -17,6 +18,19 @@ function perfilRef(){const u=fsUserUid();return u&&fsDb?fsDb.collection('usuario
 function configRef(doc){return fsDb?fsDb.collection('config').doc(doc):null;}
 function EMP_NOME(){return (EMP&&EMP.razao?EMP.razao:'').trim()||'Angelis Gerenciamento de Obras';}
 function EMP_FOOTER(){return EMP_NOME()+' · '+((EMP&&EMP.cidade?EMP.cidade:'').trim()||'Uberlândia, MG');}
+function EMP_CIDADE(){return (EMP&&EMP.cidade?EMP.cidade:'').trim()||'Uberlândia, MG';}
+function EMP_INICIAIS(){
+  const rz=EMP_NOME().replace(/[^0-9A-Za-zÀ-ÿ ]+/g,' ').trim();
+  const partes=rz.split(/\s+/).filter(function(p){return p && !/^(de|da|do|das|dos|e|ltda|me|epp|sa|s\/a|associados)$/i.test(p);});
+  if(!partes.length)return 'AG';
+  if(partes.length===1)return partes[0].slice(0,2).toUpperCase();
+  return (partes[0][0]+partes[1][0]).toUpperCase();
+}
+function logoEmpresaHTML(altura){
+  const h=altura||38;
+  if(EMP&&EMP.logo)return '<img src="'+EMP.logo+'" alt="'+esc(EMP_NOME())+'" style="height:'+h+'px;width:auto;max-width:'+Math.round(h*3)+'px;object-fit:contain;border-radius:6px;display:block">';
+  return '<span class="logo-mono" aria-hidden="true" style="height:'+h+'px;min-width:'+h+'px;font-size:'+Math.round(h*.46)+'px">'+esc(EMP_INICIAIS())+'</span>';
+}
 function eMaster(){return !!fsUserUid()&&fsUserUid()===MASTER_UID;}
 
 function authModoNova(){return document.getElementById('lg-btn-principal').dataset.modo==='nova';}
@@ -84,9 +98,14 @@ function onAuthEntrou(user){
   }).then(function(){
     aplicarEmpresaNaUI();
     if(typeof prepararPerfilScreen==='function')prepararPerfilScreen();
-    if(typeof voltarHome==='function')voltarHome();
+    if(EMP_NOVO){
+      if(typeof abrirModulo==='function')abrirModulo('perfil');
+      toast('Conta criada! Personalize a identidade da sua empresa: nome, logo e cor.','ok');
+    }else{
+      if(typeof voltarHome==='function')voltarHome();
+      toast(eMaster()?'Bem-vindo! Conta do criador (MASTER) ativa.':'Bem-vindo! Dados da '+EMP_NOME()+' sincronizados.','ok');
+    }
     atualizarPerfilInfo();
-    toast(eMaster()?'Bem-vindo! Conta do criador (MASTER) ativa.':'Bem-vindo! Dados da '+EMP_NOME()+' sincronizados.','ok');
   }).catch(function(e){console.warn('Perfil/master após login falhou:',e&&(e.code||e.message)||e);});
 }
 function onAuthSaiu(){
@@ -141,10 +160,12 @@ function fsCarregarPerfilEmpresa(){
   return ref.get().then(function(s){
     if(s.exists&&s.data()){
       const d=s.data();
-      EMP.razao=d.razao||'';EMP.cnpj=d.cnpj||'';EMP.contato=d.contato||'';EMP.cidade=d.cidade||'';EMP.cor=d.cor||'';
+      EMP.razao=d.razao||'';EMP.cnpj=d.cnpj||'';EMP.contato=d.contato||'';EMP.cidade=d.cidade||'';EMP.cor=d.cor||'';EMP.logo=d.logo||'';
       EMP.criadoEm=d.criadoEm&&typeof d.criadoEm.toMillis==='function'?d.criadoEm.toMillis():(Number(d.criadoEmMs)||0);
+      EMP_NOVO=false;
     }else{
-      ref.set({razao:'',cnpj:'',contato:'',cidade:'',cor:'',criadoEmMs:Date.now(),
+      EMP_NOVO=true;
+      ref.set({razao:'',cnpj:'',contato:'',cidade:'',cor:'',logo:'',criadoEmMs:Date.now(),
         criadoEm:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(e){console.warn('Perfil inicial falhou:',e.code||e);});
     }
   });
@@ -189,6 +210,8 @@ function aplicarEmpresaNaUI(){
   const rz=EMP_NOME(),subAtual=(EMP.razao||'').trim();
   const hs=document.getElementById('hdr-sub');
   if(hs&&subAtual)hs.textContent=subAtual;
+  const hl=document.getElementById('hdr-logo');if(hl)hl.innerHTML=logoEmpresaHTML(38);
+  const hero=document.getElementById('hero-logo');if(hero)hero.innerHTML=logoEmpresaHTML(72);
   const hc=document.getElementById('home-company-name');if(hc)hc.textContent=rz;
   const hb=document.getElementById('home-city');if(hb)hb.textContent='📍 '+EMP_FOOTER().split(' · ').slice(1).join(' · ');
   const eq=document.getElementById('eq-emp');if(eq&&subAtual&&!eq.value)eq.value=subAtual;
@@ -204,7 +227,9 @@ function atualizarPerfilInfo(){
   texto+=est.master?' · perfil MASTER (criador do sistema)':est.expirou?' · TESTE ENCERRADO':' · teste: '+est.restantes+' dia(s) · '+est.usados+'/'+est.max+' registros';
   info.textContent=texto;
   const av=document.getElementById('pf-aviso');if(!av)return;
-  if(!est.master&&est.expirou){
+  if(EMP_NOVO&&!(EMP.razao||'').trim()){
+    av.style.display='';av.textContent='🎨 Bem-vindo! Este é o seu primeiro acesso: escolha o nome da empresa, envie o logo e a cor de destaque. Tudo isso aparece no app e nos relatórios impressos.';
+  }else if(!est.master&&est.expirou){
     av.style.display='';av.textContent='⚠ Teste encerrado. Os módulos de lançamento ficam bloqueados, mas o backup continua liberado. Fale com o criador do sistema para liberar a empresa.';
   }else if(!est.master&&est.restantes<=3){
     av.style.display='';av.textContent='⏳ Teste em fim: restam '+est.restantes+' dia(s) e '+Math.max(0,est.max-est.usados)+' registro(s).';
@@ -221,14 +246,47 @@ function salvarPerfilEmpresa(){
     contato:(document.getElementById('pf-contato').value||'').trim(),
     cidade:(document.getElementById('pf-cidade').value||'').trim(),
     cor:EMP.cor||'',
+    logo:EMP.logo||'',
     criadoEmMs:EMP.criadoEm||Date.now(),
     atualizadoEm:Date.now()
   };
   ref.set(dados,{merge:true}).then(function(){
     EMP.razao=dados.razao;EMP.cnpj=dados.cnpj;EMP.contato=dados.contato;EMP.cidade=dados.cidade;
-    aplicarEmpresaNaUI();atualizarPerfilInfo();
+    EMP_NOVO=false;
+    aplicarEmpresaNaUI();atualizarPerfilInfo();pintarPreviewLogo();
     toast('Dados da empresa salvos e sincronizados!','ok');
   }).catch(function(e){toast('Erro ao salvar perfil: '+(e&&e.code||e),'err');});
+}
+/* ══ LOGO DA EMPRESA ═══════════════════════════════════════ */
+function pintarPreviewLogo(){
+  const pv=document.getElementById('pf-logo-preview');if(!pv)return;
+  pv.innerHTML=EMP.logo?'<img src="'+EMP.logo+'" alt="Logotipo">':logoEmpresaHTML(56);
+}
+function perfilLogoUpload(input){
+  const arq=input.files&&input.files[0];if(!arq)return;
+  if(!/^image\//.test(arq.type)){toast('Escolha um arquivo de imagem (PNG/JPG).','err');return;}
+  const leitor=new FileReader();
+  leitor.onload=function(){
+    const img=new Image();
+    img.onload=function(){
+      const max=256, escala=Math.min(1,max/Math.max(img.width,img.height));
+      const cv=document.createElement('canvas');
+      cv.width=Math.max(1,Math.round(img.width*escala));cv.height=Math.max(1,Math.round(img.height*escala));
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      EMP.logo=cv.toDataURL('image/jpeg',0.85);
+      pintarPreviewLogo();aplicarEmpresaNaUI();
+      if(EMP.logo.length>200000){toast('Imagem muito grande — escolha uma mais simples.','err');EMP.logo='';pintarPreviewLogo();aplicarEmpresaNaUI();return;}
+      toast('Logo carregado. Clique em "Salvar dados da empresa".','ok');
+    };
+    img.onerror=function(){toast('Não foi possível ler a imagem.','err');};
+    img.src=leitor.result;
+  };
+  leitor.onerror=function(){toast('Não foi possível abrir o arquivo.','err');};
+  leitor.readAsDataURL(arq);
+}
+function removerLogoEmpresa(){
+  EMP.logo='';pintarPreviewLogo();aplicarEmpresaNaUI();
+  toast('Logo removido do rascunho. Salve para aplicar na nuvem.','ok');
 }
 function escolherCorEmpresa(cor){
   EMP.cor=cor;
@@ -247,8 +305,9 @@ function preencherFormPerfil(){
   document.getElementById('pf-cnpj').value=EMP.cnpj||'';
   document.getElementById('pf-contato').value=EMP.contato||'';
   document.getElementById('pf-cidade').value=EMP.cidade||'';
+  pintarPreviewLogo();
 }
 /* gancho usado por abrirModulo */
 function prepararPerfilScreen(){
-  preencherFormPerfil();pintarCoresPerfil();atualizarPerfilInfo();
+  preencherFormPerfil();pintarCoresPerfil();atualizarPerfilInfo();pintarPreviewLogo();
 }

@@ -47,7 +47,7 @@ service cloud.firestore {
       allow get: if logado() && (request.auth.uid == empresa || souMaster());
     }
 
-    // Todo o resto é fechado — inclusive a antiga coleção ctm_data.
+    // Todo o resto é fechado — inclusive coleções legadas.
     match /{document=**} {
       allow read, write: if false;
     }

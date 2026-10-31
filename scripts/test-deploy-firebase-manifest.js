@@ -12,7 +12,7 @@ async function run() {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const serviceAccount = {
     type: 'service_account',
-    client_email: 'ctm-deploy@example.iam.gserviceaccount.com',
+    client_email: 'angelis-deploy@example.iam.gserviceaccount.com',
     private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }),
     token_uri: 'https://oauth2.googleapis.com/token',
   };
@@ -25,7 +25,7 @@ async function run() {
   assert.strictEqual(claims.iss, serviceAccount.client_email);
   assert.strictEqual(claims.exp - claims.iat, 3600);
 
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ctm-firebase-manifest-'));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'angelis-firebase-manifest-'));
   const manifestPath = path.join(directory, 'manifest.json');
   const manifest = JSON.stringify({ apk: { version: '1.1.0', build: 52, fileName: 'angelis-gerenciamento.apk', url: 'https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-build-52/angelis-gerenciamento.apk' } });
   fs.writeFileSync(manifestPath, `${manifest}\n`);

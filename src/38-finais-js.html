@@ -46,7 +46,7 @@ function salvarManut(){
   const dtIni=document.getElementById('manut-dtini').value;
   const hIni=document.getElementById('manut-hini').value;
   if(!eqId||!dtIni||!hIni){toast('Selecione equipamento, data e hora de início!','err');return;}
-  const eq=DB.eqs.find(e=>e.id===eqId)||{mod:'—',emp:'CTM'};
+  const eq=DB.eqs.find(e=>e.id===eqId)||{mod:'—',emp:EMP_NOME()};
   DB.manuts=[{
     id:uid(),eqId,eqMod:eq.mod,eqEmp:eq.emp,
     dtIni,hIni,obsIni:document.getElementById('manut-obs').value.trim(),
@@ -196,7 +196,7 @@ function salvarAbast(){
   if(!eqId){toast('Selecione o equipamento!','err');return;}
   if(!dt){toast('Informe a data!','err');return;}
   if(!lt||lt<=0){toast('Informe o total abastecido (litros)!','err');return;}
-  const eq=DB.eqs.find(e=>e.id===eqId)||{mod:'—',emp:'CTM',obra:''};
+  const eq=DB.eqs.find(e=>e.id===eqId)||{mod:'—',emp:EMP_NOME(),obra:''};
   DB.abasts=[{
     id:uid(),eqId,eqMod:eq.mod,eqEmp:eq.emp,obra:eq.obra||'',
     data:dt,litros:lt,tipo,ts:new Date().toISOString()
@@ -293,7 +293,7 @@ function salvarMovObra(){
   const hora=document.getElementById('mov-hora').value;
   const horimetro=document.getElementById('mov-horim').value;
   if(!eqId||!dt||!hora){toast('Selecione equipamento, data e hora!','err');return;}
-  const eq=DB.eqs.find(e=>e.id===eqId)||{mod:'—',emp:'CTM'};
+  const eq=DB.eqs.find(e=>e.id===eqId)||{mod:'—',emp:EMP_NOME()};
   const tipo=document.getElementById('mov-tipo').value;
   DB.movObra=[{
     id:uid(),eqId,eqMod:eq.mod,eqEmp:eq.emp,tipo,
@@ -563,8 +563,6 @@ function printRelatorioTransp(){
     </table>`;
   }).join('');
 
-  const logoEl=document.querySelector('#app-header img');
-  const logoSrc=logoEl?logoEl.src:'';
 
   const html=`<!DOCTYPE html><html lang="pt-BR"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -604,8 +602,8 @@ td.ticket{font-weight:800;color:#b45309;font-size:11px}
 </style></head><body>
 <div class="hdr">
   <div class="hdr-left">
-    ${logoSrc?`<img src="${logoSrc}" alt="CTM">`:''}
-    <div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">Relatório de Transporte de Material — Uberlândia · MG</div></div>
+    ${logoEmpresaHTML(36)}
+    <div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">Relatório de Transporte de Material — ${esc(EMP_CIDADE())}</div></div>
   </div>
   <div class="pi"><div>Emitido em:</div><div><strong>${now}</strong></div><div>Tickets no período: <strong>${lans.length}</strong></div></div>
 </div>
@@ -707,6 +705,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   destacarCamposObrigatorios();
   configurarAbasA11y();
   // multiempresa: sem conta ativa, abre a tela de login; com conta, garante a tela home
+  if(typeof aplicarEmpresaNaUI==='function')aplicarEmpresaNaUI();
   if(typeof fsUserUid==='function'&&!fsUserUid()){if(typeof mostrarTelaLogin==='function')mostrarTelaLogin();}
   else if(typeof atualizarPerfilInfo==='function')atualizarPerfilInfo();
   const ne=DB.eqs.length,nl=DB.lans.length,nf=DB.func.length,nd=DB.diarias.length,nrl=DB.rdoLans.length,nr=DB.refLans.length,nra=DB.rdoAtv.length,no=DB.obras.length,nori=DB.origens.length,ntr=DB.transpLans.length,nma=DB.manuts.length,nmo=DB.movObra.length,nts=DB.transpSimples.length,nab=DB.abasts.length,nmm=DB.matMov.length,temRest=!!DB.restaurante;
