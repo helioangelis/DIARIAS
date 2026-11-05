@@ -37,6 +37,7 @@ Object.assign(sandbox, {
   EMP_FOOTER:() => 'Angelis Gerenciamento de Obras · Uberlândia, MG',
   EMP_CIDADE:() => 'Uberlândia, MG',
   logoEmpresaHTML:() => '<span class="logo-mono">AG</span>',
+  relKitCSS:() => '<style>mock-kit</style>',
   transpSimplesFiltrarLans:() => lans,
   toast:() => {},
   abrirRelatorio:(html) => { relatorioImpresso = html; },

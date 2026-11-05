@@ -14,12 +14,6 @@ window.__relatorioHtmlAtual=null;
 function abrirRelatorio(html){
   html=html.replace('</head>',`<style>
 @media print{
-  .hdr-left{display:block!important;}
-  .ibox,.tgrid,.summary,.cols,.total-geral{display:block!important;}
-  .ibox .ii{display:inline-block!important;width:47%;vertical-align:top;box-sizing:border-box;margin-bottom:6px;}
-  .tgrid .tc{display:inline-block!important;width:auto;min-width:110px;vertical-align:top;margin-right:8px;margin-bottom:8px;box-sizing:border-box;}
-  .summary .sum-box{display:inline-block!important;width:31%;vertical-align:top;margin-right:1%;box-sizing:border-box;}
-  .cols>div{display:inline-block!important;width:47%;vertical-align:top;box-sizing:border-box;margin-right:2%;}
   table{page-break-inside:auto;}
   tr{page-break-inside:avoid;break-inside:avoid;}
   thead{display:table-header-group;}

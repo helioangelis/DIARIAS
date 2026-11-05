@@ -858,35 +858,7 @@ function printRelatorioTranspSimples(){
   const html=`<!DOCTYPE html><html lang="pt-BR"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Relatório Simples de Transporte — ${periodoTxt}</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:Arial,sans-serif;font-size:10.5px;color:#111;background:#fff;padding:18px}
-.hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;padding-bottom:12px;border-bottom:4px solid #1a3a8a}
-.hdr-left{display:flex;align-items:center}
-.hdr-left img{height:36px;width:auto;object-fit:contain;margin-right:12px;flex-shrink:0}
-.co-name{font-size:16px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;color:#1a3a8a}
-.co-sub{font-size:9px;color:#888;letter-spacing:.8px;text-transform:uppercase;margin-top:2px}
-.pi{text-align:right;font-size:10px;color:#666;line-height:1.6}
-.ibox{background:#fffbf0;border:1px solid #fde68a;border-left:4px solid #b45309;border-radius:4px;padding:10px 16px;margin-bottom:14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.ii label{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:#888;margin-bottom:1px}
-.ii span{font-size:13px;font-weight:700;color:#111}
-.ii .obra{color:#b45309}
-.stitle{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#b45309;border-bottom:1px solid #e0e0e0;padding-bottom:5px;margin:14px 0 10px}
-.tgrid{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
-.tc{border:1px solid #e0e0e0;border-radius:6px;padding:10px 14px;text-align:center;min-width:110px;flex:1}
-.tc label{font-size:9px;text-transform:uppercase;letter-spacing:.7px;color:#888;display:block;margin-bottom:3px}
-.tc span{font-size:18px;font-weight:900;color:#b45309;display:block}
-.tc span.g{color:#16a34a}.tc span.r{color:#c41c1c}.tc span.b{color:#1a3a8a}
-table{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:10px}
-th{background:#1a3a8a;color:#fff;padding:7px 8px;text-align:left;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;white-space:nowrap}
-td{padding:5px 8px;border-bottom:1px solid #efefef;vertical-align:top}
-tr.ev td{background:#fffbf0}
-td.num{text-align:right;font-weight:700;font-family:'Arial Narrow',Arial,sans-serif;color:#15803d}
-.tf td{background:#b45309!important;color:#fff!important;font-weight:700;padding:8px;border:none;font-size:10.5px}
-.tf .num{color:#fef3c7!important;font-size:12px;text-align:right}
-.foot{border-top:1px solid #e0e0e0;padding-top:8px;margin-top:10px;display:flex;justify-content:space-between;font-size:9px;color:#bbb}
-@media print{body{padding:8px}@page{margin:12mm 8mm;size:A4 landscape}}
-</style></head><body>
+${relKitCSS("#b45309","landscape")}</head><body>
 <div class="hdr">
   <div class="hdr-left">
     ${logoEmpresaHTML(36)}
