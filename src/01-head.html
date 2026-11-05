@@ -135,14 +135,31 @@ button:focus-visible,.btn:focus-visible,.tnb:focus-visible,.nbt:focus-visible,.m
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* BACKUP */
-.backup-card{background:var(--s1);border:1.5px solid rgba(37,80,204,.35);border-radius:12px;padding:16px;margin-bottom:4px}
-.db-counts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.db-count{display:flex;align-items:center;gap:5px;background:var(--s2);border:1px solid var(--br);border-radius:20px;padding:4px 10px;font-size:12px;font-weight:600}
-.db-count .n{color:var(--red);font-weight:800;font-size:14px;font-family:'Barlow Condensed',sans-serif}
-.db-count span{color:var(--mu)}
-.backup-hint{font-size:11px;color:var(--mu);line-height:1.5;margin-bottom:12px}
-.backup-hint strong{color:var(--er)}
 .backup-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* TELA BACKUP & DADOS */
+.bkp-sync{display:flex;align-items:center;gap:12px;background:linear-gradient(105deg,var(--blu),var(--bluB));border-radius:12px;padding:14px 16px;color:#fff;margin-bottom:14px}
+.bkp-sync-dot{width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.25);flex-shrink:0}
+.bkp-sync-txt b{display:block;font-size:14px;letter-spacing:.2px}
+.bkp-sync-txt span{font-size:11px;opacity:.85}
+.bkp-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bkp-count{background:var(--s2);border:1px solid var(--br);border-radius:10px;text-align:center;padding:10px 4px}
+.bkp-count b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:20px;color:var(--bluB);letter-spacing:.4px}
+.bkp-count span{font-size:10px;color:var(--mu)}
+.bkp-place{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px dashed var(--br)}
+.bkp-place:first-of-type{border-top:none;padding-top:0}
+.bkp-place-ic{font-size:18px;line-height:1.2;flex-shrink:0}
+.bkp-place-tx b{font-size:13px;color:var(--tx)}
+.bkp-place-tx p{font-size:12px;color:var(--mu);line-height:1.5;margin:2px 0 4px}
+.bkp-place-tx em{font-style:normal;font-size:11px;color:var(--ok);font-weight:600}
+.bkp-note{color:var(--mu);font-size:12px;line-height:1.55;margin-top:12px}
+/* ATALHO DE BACKUP NA HOME */
+.bkp-strip{display:flex;align-items:center;gap:12px;background:var(--s1);border:1px solid var(--br);border-radius:12px;padding:14px;margin-bottom:18px;cursor:pointer;transition:all .15s}
+.bkp-strip:active{transform:scale(.99);background:var(--bluL)}
+.bkp-strip-ic{font-size:20px;flex-shrink:0}
+.bkp-strip-tx b{display:block;font-size:13px;color:var(--tx)}
+.bkp-strip-tx span{font-size:11px;color:var(--mu)}
+.bkp-strip-go{margin-left:auto;color:var(--bluB);font-size:12px;font-weight:700;white-space:nowrap}
+
 .bkp-btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border:none;border-radius:8px;font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;cursor:pointer;transition:all .18s}
 .bkp-export{background:var(--bluB);color:#fff}.bkp-export:active{background:var(--blu);transform:scale(.98)}
 .bkp-import{background:transparent;color:var(--bluB);border:1.5px solid rgba(37,80,204,.45)}.bkp-import:active{background:var(--bluL)}
@@ -501,7 +518,8 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
       <button class="desktop-menu-btn" type="button" aria-expanded="false" onclick="toggleDesktopMenu('desktop-menu-ajuda',event)">Ajuda <span class="chevron">▼</span></button>
       <div id="desktop-menu-ajuda" class="desktop-menu-dropdown">
         <button type="button" onclick="document.getElementById('app-search').focus();fecharDesktopMenus()">Buscar função</button>
-        <button type="button" onclick="document.getElementById('backup-card')?.scrollIntoView({behavior:'smooth'});fecharDesktopMenus()">Backup local</button>
+        <button type="button" onclick="abrirModulo('backup');fecharDesktopMenus()">Backup &amp; dados</button>
+        <button type="button" onclick="abrirModulo('perfil');fecharDesktopMenus()">Minha empresa</button>
         <button type="button" onclick="verificarAtualizacao();fecharDesktopMenus()">Atualizar aplicativo</button>
         <div class="desktop-menu-separator"></div>
         <button type="button" onclick="authSairPerguntar();fecharDesktopMenus()">Sair da conta</button>

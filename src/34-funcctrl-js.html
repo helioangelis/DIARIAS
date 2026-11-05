@@ -1423,7 +1423,24 @@ async function salvarBackupNativoManual(){
     toast('📱 Esse backup só funciona no aplicativo instalado (APK).','err');return;
   }
   const ok=await salvarBackupNativo(montarBackupJSON());
+  if(ok){try{localStorage.setItem('angelis_bkp_aparelho_ts',String(Date.now()));}catch{}}
+  prepararBackupScreen();
   toast(ok?'📱 Backup salvo no aparelho (Angelis/backup_local.json).':'⚠ Não foi possível salvar o backup no aparelho.',ok?'ok':'err');
+}
+
+/* ══ TELA BACKUP & DADOS ═══════════════════════════════════ */
+function prepararBackupScreen(){
+  const Cap=window.Capacitor;
+  const nativo=!!(Cap&&typeof Cap.isNativePlatform==='function'&&Cap.isNativePlatform());
+  const botApar=document.getElementById('btn-bkp-aparelho');
+  if(botApar)botApar.hidden=!nativo;
+  const info=document.getElementById('bkp-aparelho-info');
+  if(info){
+    let ts=0;
+    try{ts=Number(localStorage.getItem('angelis_bkp_aparelho_ts')||'0');}catch{}
+    info.textContent=nativo?(ts?'✓ Última cópia salva: '+new Date(ts).toLocaleString('pt-BR'):'✓ Gravada pelo app a cada alteração'):'Disponível no APK instalado';
+  }
+  if(typeof pintaEstadoSinc==='function')pintaEstadoSinc();
 }
 
 let _backupLocalTimer=null;

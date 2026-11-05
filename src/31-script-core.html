@@ -425,6 +425,8 @@ function updateDBStatus(){
   const cf=document.getElementById('cnt-func'),cd=document.getElementById('cnt-diarias');
   if(cf)cf.textContent=nf;if(cd)cd.textContent=nd;
   const co=document.getElementById('cnt-obras');if(co)co.textContent=no;
+  const ct=document.getElementById('bkp-total');
+  if(ct)ct.textContent=ne+nl+nf+nd+nr+nrl+nra+no+nori+ntr+DB.manuts.length+DB.movObra.length+DB.transpSimples.length+DB.abasts.length+DB.matMov.length;
   const al=document.getElementById('alert-empty');
   if(al)al.className='alert-empty'+(ne===0&&nl===0&&nf===0&&nd===0&&nr===0&&nrl===0?' show':'');
   const lt=document.getElementById('live-txt');
@@ -444,15 +446,29 @@ function updateDBStatus(){
   // badge origens no módulo transporte
   const bOrig=document.getElementById('tnb-cnt-orig');
   if(bOrig)bOrig.textContent=nori;
+  pintaEstadoSinc();
+}
+
+/* ══ ESTADO DE SINCRONIZAÇÃO (cabeçalho + tela Backup) ════ */
+function estadoSincInfo(){
+  const pendentes=Object.keys(fsOutboxRead()).length;
+  const online=typeof navigator==='undefined'||navigator.onLine!==false;
+  const estado=!fsDb?'local':!online?'offline':(!fsReady||!fsHydrated?'connecting':(pendentes?'pending':'synced'));
+  const titulo=estado==='synced'?'Salvando na nuvem ✓':estado==='pending'?'Salvando na nuvem…':estado==='offline'?'Offline — nada se perde':estado==='connecting'?'Conectando na nuvem…':'Somente no aparelho';
+  const sub=estado==='synced'?'todo lançamento já está salvo na sua conta':estado==='pending'?`${pendentes} alteração(ões) vão para a nuvem em instantes`:estado==='offline'?'as alterações seguem quando a internet voltar':estado==='connecting'?'seus dados aparecem em instantes':'sem nuvem nesta instalação — use as cópias locais';
+  const cor=estado==='synced'?'#18a66a':(estado==='pending'||estado==='connecting')?'#e6a700':estado==='offline'?'#d35400':'#7b8794';
+  return {estado,titulo,sub,cor};
+}
+function pintaEstadoSinc(){
+  const st=estadoSincInfo();
   const live=document.querySelector('.live'),dot=live&&live.querySelector('.dot');
-  if(live){
-    const pendentes=Object.keys(fsOutboxRead()).length;
-    const online=typeof navigator==='undefined'||navigator.onLine!==false;
-    const estado=!fsDb?'local':!online?'offline':(!fsReady||!fsHydrated?'connecting':(pendentes?'pending':'synced'));
-    const descricao=estado==='synced'?'Sincronizado com Firebase':estado==='pending'?`Sincronização pendente: ${pendentes} módulo(s)`:estado==='offline'?'Offline: alterações serão sincronizadas quando houver conexão':estado==='connecting'?'Conectando e sincronizando com Firebase':'Somente armazenamento local';
-    live.title=descricao;live.setAttribute('aria-label',descricao);
-    if(dot){const cor=estado==='synced'?'#18a66a':(estado==='pending'||estado==='connecting')?'#e6a700':estado==='offline'?'#d35400':'#7b8794';dot.style.background=cor;dot.style.boxShadow=`0 0 0 3px ${cor}22`;}
-  }
+  if(live){live.title=st.sub;live.setAttribute('aria-label',st.sub);}
+  if(dot){dot.style.background=st.cor;dot.style.boxShadow=`0 0 0 3px ${st.cor}22`;}
+  const bd=document.getElementById('bkp-sync-dot'),bt=document.getElementById('bkp-sync-title'),bs=document.getElementById('bkp-sync-sub'),bn=document.getElementById('bkp-nuvem-estado');
+  if(bd){bd.style.background=st.cor;bd.style.boxShadow=`0 0 0 4px ${st.cor}22`;}
+  if(bt)bt.textContent=st.titulo;
+  if(bs)bs.textContent=st.sub;
+  if(bn)bn.textContent=st.estado==='synced'?'✓ Sincronizado agora':st.estado==='pending'?'⏳ Sincronizando alterações':st.estado==='offline'?'⏸ Pausado — retoma quando voltar':st.estado==='connecting'?'⏳ Conectando…':'—';
 }
 
 /* ══ EXPORT/IMPORT ════════════════════════════════════════ */
@@ -723,6 +739,7 @@ const HDRS={
   rdo:         {title:'RDO',              sub:'Relatório Diário de Operações',back:true},
   transporte:  {title:'Transporte',       sub:'Controle de Transporte de Material',back:true},
   perfil:      {title:'Minha Empresa',    sub:'Dados nos relatórios e na sua conta',back:true},
+  backup:      {title:'Backup',           sub:'Cópias de segurança e sincronização',back:true},
 };
 const SEARCH_INDEX=[
   {label:'Chegada / Saída de Máquina',desc:'Registrar movimentação de entrada ou saída de equipamento na obra (com horímetro)',modulo:'maquinas',tab:'movEquip',fn:'showTab',kw:'chegada saida movimentacao horimetro obra entrada maquina equipamento'},
@@ -742,7 +759,8 @@ const SEARCH_INDEX=[
   {label:'Relatório de Refeições',desc:'Relatório de consumo de refeições por período',modulo:'refeicao',tab:'rRelatorio',fn:'showTabR',kw:'relatorio refeicao consumo almoco janta'},
   {label:'RDO — Diário de Obra',desc:'Lançamento diário de atividades e efetivo da obra',modulo:'rdo',kw:'rdo diario obra atividade efetivo'},
   {label:'Transporte de Material',desc:'Registro de tickets de transporte de material',modulo:'transporte',kw:'transporte ticket material peso caminhao'},
-  {label:'Minha Empresa',desc:'Dados da sua empresa nos relatórios, conta e sair',modulo:'perfil',kw:'perfil empresa cadastro razao cnpj conta sair personalizar cor'}
+  {label:'Minha Empresa',desc:'Dados da sua empresa nos relatórios, conta e sair',modulo:'perfil',kw:'perfil empresa cadastro razao cnpj conta sair personalizar cor'},
+  {label:'Backup & dados',desc:'Cópias de segurança: nuvem automática, copia no aparelho, baixar ou restaurar arquivo .json',modulo:'backup',kw:'backup dados copia nuvem restaurar exportar importar json segurança salvar'}
 ];
 function normalizarBusca(s){
   return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -784,6 +802,7 @@ function abrirModulo(id){
   document.getElementById('screen-'+id).classList.add('active');
   updateHeader(id);
   if(id==='perfil'&&typeof prepararPerfilScreen==='function')prepararPerfilScreen();
+  if(id==='backup'&&typeof prepararBackupScreen==='function')prepararBackupScreen();
   if(id==='cadastros'){document.getElementById('cad-scroll').scrollTop=0;renderEqList();renderObraList();renderRdoAtvList();popularSelectsObra();}
   if(id==='maquinas'){document.getElementById('maq-scroll').scrollTop=0;popularSelectsObra();fillLanSel();renderEqList();}
   if(id==='funcctrl'){document.getElementById('funcctrl-scroll').scrollTop=0;popularSelectsObra();renderFuncList();fillDiaSel();renderDiaList();fillDiaMaqSel();renderDiaMaqList();}

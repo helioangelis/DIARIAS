@@ -16,7 +16,7 @@
     "test:rdo": "node scripts/test-rdo.js",
     "test:refeicoes": "node scripts/test-refeicoes.js",
     "test:update": "node scripts/test-update.js && node scripts/test-deploy-firebase-manifest.js",
-    "test:backup-local": "node scripts/test-backup-local.js && node scripts/test-firebase-sync.js",
+    "test:backup-local": "node scripts/test-backup-local.js && node scripts/test-firebase-sync.js && node scripts/test-backup-ui.js",
     "test:desktop-ui": "node scripts/test-desktop-ui.js",
     "test:multiempresa": "node scripts/test-multiempresa.js"
   },

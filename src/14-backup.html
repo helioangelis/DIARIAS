@@ -1,0 +1,42 @@
+<div id="screen-backup" class="screen">
+  <div class="cad-scroll" id="backup-scroll">
+    <div class="card" style="margin-bottom:14px">
+      <div class="bkp-sync" role="status">
+        <span class="bkp-sync-dot" id="bkp-sync-dot"></span>
+        <div class="bkp-sync-txt"><b id="bkp-sync-title">Sincronizando…</b><span id="bkp-sync-sub">conectando com a nuvem</span></div>
+      </div>
+      <div class="bkp-counts">
+        <div class="bkp-count"><b id="bkp-total">0</b><span>registros</span></div>
+        <div class="bkp-count"><b id="cnt-eqs">0</b><span>equipamentos</span></div>
+        <div class="bkp-count"><b id="cnt-lans">0</b><span>lançamentos</span></div>
+        <div class="bkp-count"><b id="cnt-func">0</b><span>funcionários</span></div>
+        <div class="bkp-count"><b id="cnt-diarias">0</b><span>diárias</span></div>
+        <div class="bkp-count"><b id="cnt-obras">0</b><span>obras</span></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:18px">
+      <h3 style="margin-bottom:12px;border-bottom:1px solid var(--br);padding-bottom:10px">💾 Cópias de segurança</h3>
+      <p style="color:var(--mu);font-size:13px;margin-bottom:12px">Os dados da sua empresa ficam guardados em dois lugares, sem você precisar lembrar:</p>
+      <div class="bkp-place">
+        <span class="bkp-place-ic">☁️</span>
+        <div class="bkp-place-tx">
+          <b>Nuvem — automático</b>
+          <p>Cada lançamento vai direto para a nuvem da sua conta. Trocar de aparelho, atualizar o app ou limpar o navegador não apaga nada.</p>
+          <em id="bkp-nuvem-estado">—</em>
+        </div>
+      </div>
+      <div class="bkp-place">
+        <span class="bkp-place-ic">📱</span>
+        <div class="bkp-place-tx">
+          <b>No aparelho (APK)</b>
+          <p>Cópia local em <b>Angelis/backup_local.json</b>, gravada pelo próprio app a cada alteração — funciona até sem internet.</p>
+          <em id="bkp-aparelho-info">—</em>
+        </div>
+      </div>
+      <button class="btn btn-blu" onclick="exportData()" style="margin:14px 0 8px">⬇️ Baixar backup (.json)</button>
+      <button class="btn btn-ghost" onclick="importData()">⬆️ Restaurar de um arquivo .json</button>
+      <button class="btn btn-ghost" id="btn-bkp-aparelho" onclick="salvarBackupNativoManual()" hidden>📱 Salvar cópia no aparelho agora</button>
+      <p class="bkp-note">O arquivo .json inclui equipamentos, lançamentos, funcionários, diárias, refeições, RDO, transportes e mais. Restaurar substitui os dados atuais pelos do arquivo — em caso de dúvida, fale com o criador do sistema.</p>
+    </div>
+  </div>
+</div>

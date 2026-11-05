@@ -23,7 +23,8 @@ ok('regras: somente master lista empresas', regras.includes('allow list: if souM
 ok('limites de teste configuráveis pelo master', regras.includes('match /config/limites') && auth.includes('LIMITES.dias') && auth.includes('maxRegistros'));
 ok('conta nova nasce vazia (sem seed automático)', auth.includes('criadoEm:firebase.firestore.FieldValue.serverTimestamp()') && !auth.includes('d.equipamentos=[{'));
 ok('bloqueio de módulos ao fim do teste', src('31-script-core.html').includes('bloquearModuloTela(id)') && auth.includes('TELAS_COM_DADOS'));
-ok('backup permanece na tela de fim de teste', src('13-perfil.html').includes('exportData()'));
+ok('backup permanece acessível no fim do teste (tela Backup & dados)', src('14-backup.html').includes('exportData()') && src('14-backup.html').includes('importData()') && !auth.includes("'backup'"));
+ok('atalho de backup na home e no perfil', src('03-home.html').includes("abrirModulo('backup')") && src('13-perfil.html').includes("abrirModulo('backup')"));
 ok('cabeçalho/relatórios usam nome da empresa', source.includes('EMP_NOME()') && source.includes('EMP_FOOTER()'));
 ok('nome fixo não restou nos relatórios', !['34-funcctrl-js.html', '36-rdo-js.html', '37-transporte-js.html', '38-finais-js.html'].some(f => src(f).includes('>Angelis Gerenciamento de Obras</div>')));
 ok('hero da home personalizada', src('03-home.html').includes('id="home-company-name"') && src('03-home.html').includes('Minha empresa'));

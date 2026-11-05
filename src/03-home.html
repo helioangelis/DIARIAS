@@ -91,23 +91,16 @@
     <!-- ALERTA VAZIO -->
     <div class="alert-empty" id="alert-empty" style="margin-top:14px">
       <div class="alert-empty-icon">⚠️</div>
-      <div class="alert-empty-text"><strong>Banco vazio</strong>Se tiver lançamentos anteriores, carregue o backup abaixo.</div>
+      <div class="alert-empty-text"><strong>Banco vazio</strong>Se tiver lançamentos anteriores, abra <b>Backup &amp; dados</b> abaixo e toque em Restaurar.</div>
     </div>
-    <div class="divider-line"><span>Dados &amp; Backup</span></div>
-    <div id="backup-card" class="backup-card">
-      <div class="db-counts">
-        <div class="db-count"><span class="n" id="cnt-eqs">0</span><span>equipamentos</span></div>
-        <div class="db-count"><span class="n" id="cnt-lans">0</span><span>lançamentos</span></div>
-        <div class="db-count"><span class="n" id="cnt-func">0</span><span>funcionários</span></div>
-        <div class="db-count"><span class="n" id="cnt-diarias">0</span><span>diárias</span></div>
-        <div class="db-count"><span class="n" id="cnt-obras">0</span><span>obras</span></div>
+    <div class="divider-line"><span>Backup &amp; dados</span></div>
+    <div class="bkp-strip" onclick="abrirModulo('backup')" role="button" tabindex="0" aria-label="Abrir Backup e dados">
+      <span class="bkp-strip-ic" aria-hidden="true">☁️</span>
+      <div class="bkp-strip-tx">
+        <b>Tudo salvo automaticamente na nuvem</b>
+        <span>Cópias de segurança, baixar ou restaurar arquivo .json</span>
       </div>
-      <p class="backup-hint"><strong>⚠ Exporte diariamente</strong> — o banco local pode ser limpo pelo navegador.</p>
-      <div class="backup-btns">
-        <button class="bkp-btn bkp-export" onclick="exportData()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>💾 Salvar Backup</button>
-        <button class="bkp-btn bkp-import" onclick="importData()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>📂 Carregar Backup</button>
-        <button class="bkp-btn bkp-import" onclick="salvarBackupNativoManual()" title="Grava uma cópia de segurança no armazenamento do aparelho — funciona mesmo sem internet (somente no APK)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>📱 Backup no aparelho</button>
-      </div>
+      <span class="bkp-strip-go">Abrir ›</span>
     </div>
   </div>
 </div>
