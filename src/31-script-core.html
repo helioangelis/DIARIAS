@@ -111,7 +111,13 @@ function fsDelta(base,next){
     const upserts=[];after.forEach(function(value,id){if(!before.has(id)||!fsSame(before.get(id),value))upserts.push(fsClone(value));});
     const deletes=[];before.forEach(function(value,id){if(!after.has(id))deletes.push(id);});
     if(!upserts.length&&!deletes.length)return null;
-    return{type:'array',upserts:upserts,deletes:deletes};
+    // AUD-FIX 3: guarda snapshot "base" (o que o aparelho VEU ao editar) para
+    // permitir merge 3-way por item no flush — sem isso, dois dispositivos
+    // offline sobrescrevem o item inteiro uns dos outros (perda silenciosa).
+    const tocados=new Set(upserts.map(function(v){return fsRecordId(v);}).concat(deletes));
+    const bases=[];
+    before.forEach(function(v,id){if(tocados.has(id))bases.push(fsClone(v));});
+    return{type:'array',upserts:upserts,deletes:deletes,bases:bases};
   }
   return{type:'replace',value:fsClone(next)};
 }
@@ -128,6 +134,51 @@ function fsApplyDelta(base,delta){
   });
   return result;
 }
+/* AUD-FIX 3: merge 3-way por item usando o snapshot "base" do delta.
+   - item editado por nós e não modificado remotamente → nossa versão vence;
+   - item editado por nós E remotamente desde a base → merge por CAMPO
+     (o campo remoto preservado, campos que remoto não mexeu levam nossos valores);
+   - item que remoto perdeu (outro device deletou) e estávamos editando →
+     respeita a deleção (não reviver item zumbi);
+   - delete de item que o remoto editou desde a base → NÃO deleta (dado editado
+     por outro aparelho sobrevive; a nossa deleção fica como conflito visível).
+   Deltas antigos sem "bases" se comportam exatamente como fsApplyDelta. */
+function fsApplyDelta3(base,delta){
+  if(!delta)return fsClone(base);
+  if(delta.type!=='array')return fsApplyDelta(base,delta);
+  let result=Array.isArray(base)?fsClone(base):[];
+  const bases=new Map((delta.bases||[]).map(function(v){return[fsRecordId(v),v];}));
+  const removed=new Set(delta.deletes||[]);
+  if(removed.size){
+    result=result.filter(function(item){
+      const id=fsRecordId(item);
+      if(!removed.has(id))return true;
+      const b=bases.get(id);
+      return b!==undefined&&!fsSame(item,b);
+    });
+  }
+  (delta.upserts||[]).forEach(function(item){
+    const id=fsRecordId(item);if(id===null)return;
+    const b=bases.get(id);
+    const index=result.findIndex(function(existing){return fsRecordId(existing)===id;});
+    if(index<0){
+      if(b===undefined)result.push(fsClone(item));
+      // b definido + remoto sem o item: outro device deletou → respeita deleção
+    }else{
+      const cur=result[index];
+      if(b!==undefined&&!fsSame(cur,b)){
+        const out=fsClone(cur);
+        for(const k in item){
+          if(Object.prototype.hasOwnProperty.call(item,k)&&fsSame(cur[k],b[k]))out[k]=fsClone(item[k]);
+        }
+        result[index]=out;
+      }else{
+        result[index]=fsClone(item);
+      }
+    }
+  });
+  return result;
+}
 function fsQueueDelta(key,delta,now){
   if(!delta)return false;
   const outbox=fsOutboxRead(),existing=outbox[key];
@@ -140,6 +191,14 @@ function fsQueueDelta(key,delta,now){
       (delta.deletes||[]).forEach(function(id){upserts.delete(id);deletes.add(id);});
       (delta.upserts||[]).forEach(function(value){const id=fsRecordId(value);if(id!==null){deletes.delete(id);upserts.set(id,fsClone(value));}});
       existing.upserts=Array.from(upserts.values());existing.deletes=Array.from(deletes);
+      // AUD-FIX 3: bases — atualizar com a base da delta mais recente e descartar
+      // bases de ids que deixaram de estar pendentes (foi re-upsertado OU apagado):
+      const baseMap=new Map((existing.bases||[]).map(function(v){return[fsRecordId(v),fsClone(v)];}));
+      (delta.bases||[]).forEach(function(v){const id=fsRecordId(v);if(id!==null)baseMap.set(id,fsClone(v));});
+      const pend=new Set();
+      upserts.forEach(function(v,id){pend.add(id);});
+      deletes.forEach(function(id){pend.add(id);});
+      existing.bases=Array.from(baseMap.entries()).filter(function(e){return pend.has(e[0]);}).map(function(e){return e[1];});
     }
     if(outbox[key]){outbox[key].seq=(existing.seq||0)+1;outbox[key].updatedAt=now;}
   }else outbox[key]=Object.assign({seq:1,updatedAt:now},delta);
@@ -186,7 +245,7 @@ function fsUpdatedAtMillis(value){if(value&&typeof value.toMillis==='function')r
 function fsApplyCloudValue(key,remoteValue,remoteTs){
   const outbox=fsOutboxRead(),pending=outbox[key],localValue=fsLocalValue(key),localTs=parseInt(localStorage.getItem(key+'_ts')||'0',10)||0;
   if(pending){
-    const merged=fsApplyDelta(remoteValue,pending);
+    const merged=fsApplyDelta3(remoteValue,pending);
     if(!fsSame(localValue,merged)){localStorage.setItem(key,JSON.stringify(merged));fsRefreshLocalDependents(key);}
     localStorage.setItem(key+'_ts',String(Math.max(localTs,remoteTs||0)));
     fsLocalShadow[key]=fsClone(merged);
@@ -256,7 +315,7 @@ function fsFlushKey(key){
   const task=fsDb.runTransaction(function(transaction){
     return transaction.get(ref).then(function(doc){
       const remote=doc.exists&&doc.data()&&Object.prototype.hasOwnProperty.call(doc.data(),'value')?doc.data().value:fsDefaultValue(pending.type==='array'?[]:pending.value);
-      const merged=fsApplyDelta(remote,pending);
+      const merged=fsApplyDelta3(remote,pending);   // AUD-FIX 3: merge 3-way
       const remoteTs=doc.exists&&doc.data()?fsUpdatedAtMillis(doc.data().updatedAt):0;
       const updatedAt=Math.max(writeAt,remoteTs+1);
       transaction.set(ref,{value:merged,updatedAt:updatedAt});
@@ -535,10 +594,65 @@ function exportData(){
   document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
   toast(`Backup salvo: ${eqs.length} equip. · ${lans.length} lanç. · ${func.length} func. · ${diarias.length} diárias · ${refLans.length} refeiç. · ${rdoLans.length} viagens · ${transpLans.length} transp. · ${manuts.length} manut. · ${movObra.length} mov. · ${transpSimples.length} transp.simples · ${abasts.length} abastec. · ${matMov.length} mat.cheg/saída`);
 }
+/* ══ AUD-FIX 2: validação de conteúdo do backup importado ══
+   Limites: id seguro ^[A-Za-z0-9_-]{1,64}$, <=2000 itens por lista,
+   strings <=4000 chars, números finitos. Bloqueia payloads que
+   (a) estourariam o doc de 1MiB do Firestore e (b) entregariam ids
+   maliciosos para injeção de JS nos templates (defesa em profundidade ao escId). */
+const _BAK_ID_RE=/^[A-Za-z0-9_-]{1,64}$/;
+const _BAK_ITENS=2000, _BAK_STR=4000;
+function _validarBackupConteudo(d){
+  const limpa={};let _rej=0;
+  for(const key in d){
+    const val=d[key];
+    if(val===undefined||val===null){limpa[key]=val;continue;}
+    if(Array.isArray(val)){
+      if(val.length>_BAK_ITENS){toast('Backup recusado: a lista "'+key+'" tem '+val.length+' itens (limite '+_BAK_ITENS+').','err');return null;}
+      const out=[];
+      for(const it of val){
+        if(it&&typeof it==='object'&&!Array.isArray(it)){
+          if(it.id!==undefined&&!(typeof it.id==='string'&&_BAK_ID_RE.test(it.id))){_rej++;continue;}
+          let _mal=false;
+          for(const k in it){const v=it[k];
+            if(typeof v==='string'&&v.length>_BAK_STR){_mal=true;break;}
+            if(typeof v==='number'&&!isFinite(v)){_mal=true;break;}
+          }
+          if(_mal){_rej++;continue;}
+          out.push(it);
+        }else if(it!=null){_rej++;}
+      }
+      limpa[key]=out;
+    }else if(typeof val==='object'&&!Array.isArray(val)){
+      if(Object.keys(val).length>_BAK_ITENS){toast('Backup recusado: o objeto "'+key+'" tem mais de '+_BAK_ITENS+' entradas.','err');return null;}
+      const out={};
+      for(const k in val){
+        if(typeof k!=='string'||k.length>64){_rej++;continue;}
+        const v=val[k];
+        if(typeof v==='string'){if(v.length>_BAK_STR){_rej++;continue;}out[k]=v;}
+        else if(v&&typeof v==='object'&&!Array.isArray(v)){
+          let _ok=true;
+          for(const kk in v){const vv=v[kk];if(typeof vv==='string'&&vv.length>_BAK_STR){_ok=false;break;}if(typeof vv==='number'&&!isFinite(vv)){_ok=false;break;}}
+          if(_ok)out[k]=v;else _rej++;
+        }
+        else if(typeof v==='number'&&!isFinite(v)){_rej++;}
+        else out[k]=v;
+      }
+      limpa[key]=out;
+    }else if(typeof val==='string'){
+      if(val.length>_BAK_STR){_rej++;continue;}
+      limpa[key]=val;
+    }else limpa[key]=val;
+  }
+  if(_rej>0)toast('Import: '+_rej+' item(ns) recusado(s) por limites de segurança (id/formato/tamanho).','warn');
+  return limpa;
+}
+
 function importData(){
   const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
   input.onchange=(e)=>{
     const file=e.target.files[0];if(!file)return;
+    // ══ AUD-FIX 2: limite de tamanho do arquivo (2 MB) ══
+    if(file.size>2*1024*1024){toast('Backup maior que 2 MB — arquivo recusado.','err');return;}
     const reader=new FileReader();
     reader.onload=async(ev)=>{
       try{
@@ -547,17 +661,20 @@ function importData(){
         const camposLista=['funcionarios','diarias','restaurantes','refLans','rdoAtv','rdoLans','obras','origens','transpLans','manuts','movObra','transpSimples','abasts','matMov'];
         if(camposLista.some(function(key){return d[key]!==undefined&&d[key]!==null&&!Array.isArray(d[key]);})){toast('Arquivo inválido: uma ou mais listas têm formato incorreto.','err');return;}
         if(d.restaurante!==undefined&&d.restaurante!==null&&(typeof d.restaurante!=='object'||Array.isArray(d.restaurante))){toast('Arquivo inválido: cadastro de restaurante com formato incorreto.','err');return;}
-        const func=d.funcionarios||[],diarias=d.diarias||[],restaurantes=d.restaurantes||[],refLans=d.refLans||[],rdoAtv=d.rdoAtv||[],rdoLans=d.rdoLans||[],obras=d.obras||[],origens=d.origens||[],transpLans=d.transpLans||[],manuts=d.manuts||[],movObra=d.movObra||[],transpSimples=d.transpSimples||[],abasts=d.abasts||[],matMov=d.matMov||[];
-        if(!confirm(`Importar backup?\n• ${d.equipamentos.length} equipamento(s)\n• ${d.lancamentos.length} lançamento(s)\n• ${func.length} funcionário(s)\n• ${diarias.length} diária(s)\n• ${refLans.length} refeição(ões)\n• ${rdoLans.length} viagem(ns)\n• ${obras.length} obra(s)\n• ${transpLans.length} ticket(s) de transporte\n• ${manuts.length} manutenção(ões)\n• ${movObra.length} movimentação(ões) de obra\n• ${transpSimples.length} transporte(s) simples\n• ${abasts.length} abastecimento(s)\n• ${matMov.length} mov. de material na obra\n\nOs dados atuais serão substituídos.`))return;
+        // ══ AUD-FIX 2: saneamento de conteúdo antes de entrar no app ══
+        const L=_validarBackupConteudo(d);
+        if(!L)return;
+        const func=L.funcionarios||[],diarias=L.diarias||[],restaurantes=L.restaurantes||[],refLans=L.refLans||[],rdoAtv=L.rdoAtv||[],rdoLans=L.rdoLans||[],obras=L.obras||[],origens=L.origens||[],transpLans=L.transpLans||[],manuts=L.manuts||[],movObra=L.movObra||[],transpSimples=L.transpSimples||[],abasts=L.abasts||[],matMov=L.matMov||[];
+        if(!confirm(`Importar backup?\n• ${L.equipamentos.length} equipamento(s)\n• ${L.lancamentos.length} lançamento(s)\n• ${func.length} funcionário(s)\n• ${diarias.length} diária(s)\n• ${refLans.length} refeição(ões)\n• ${rdoLans.length} viagem(ns)\n• ${obras.length} obra(s)\n• ${transpLans.length} ticket(s) de transporte\n• ${manuts.length} manutenção(ões)\n• ${movObra.length} movimentação(ões) de obra\n• ${transpSimples.length} transporte(s) simples\n• ${abasts.length} abastecimento(s)\n• ${matMov.length} mov. de material na obra\n\nOs dados atuais serão substituídos.`))return;
         const firebaseConfirmado=await fsImportBatch([
-          ['ctm_eqs',d.equipamentos],['ctm_lans',d.lancamentos],['ctm_func',func],['ctm_diarias',diarias],
-          ['ctm_restaurante',d.restaurante||null],['ctm_restaurantes',restaurantes],['ctm_reflans',refLans],
+          ['ctm_eqs',L.equipamentos],['ctm_lans',L.lancamentos],['ctm_func',func],['ctm_diarias',diarias],
+          ['ctm_restaurante',L.restaurante||null],['ctm_restaurantes',restaurantes],['ctm_reflans',refLans],
           ['ctm_rdoatv',rdoAtv],['ctm_rdolans',rdoLans],['ctm_obras',obras],['ctm_origens',origens],
           ['ctm_transplane',transpLans],['ctm_transpsimples',transpSimples],['ctm_manuts',manuts],
           ['ctm_movobra',movObra],['ctm_abasts',abasts],['ctm_matmov',matMov]
         ]);
         const mensagemImportacao=firebaseConfirmado
-          ?`Backup carregado e sincronizado com Firebase: ${d.equipamentos.length} equip. · ${d.lancamentos.length} lanç. · ${transpLans.length} transp. · ${manuts.length} manut. · ${movObra.length} mov. · ${transpSimples.length} transp.simples · ${abasts.length} abastec. · ${matMov.length} mat.cheg/saída`
+          ?`Backup carregado e sincronizado com Firebase: ${L.equipamentos.length} equip. · ${L.lancamentos.length} lanç. · ${transpLans.length} transp. · ${manuts.length} manut. · ${movObra.length} mov. · ${transpSimples.length} transp.simples · ${abasts.length} abastec. · ${matMov.length} mat.cheg/saída`
           :'Backup carregado neste aparelho; a sincronização Firebase está pendente e será repetida automaticamente.';
         toast(mensagemImportacao,firebaseConfirmado?'ok':'err');
       }catch{toast('Erro ao ler o arquivo!','err');}
@@ -594,8 +711,8 @@ function renderColSelector(){
   const grid=document.getElementById('col-grid');if(!grid)return;
   grid.innerHTML=COLS.map(c=>{
     const checked=(saved===null)?c.def:(saved[c.id]!==undefined?saved[c.id]:c.def);
-    return`<label class="col-chk${checked?' on':''}" id="lbl-${c.id}" onclick="toggleCol('${c.id}')">
-      <input type="checkbox" id="col-${c.id}" ${checked?'checked':''} onclick="event.stopPropagation();toggleCol('${c.id}')">
+    return`<label class="col-chk${checked?' on':''}" id="lbl-${escId(c.id)}" onclick="toggleCol('${escId(c.id)}')">
+      <input type="checkbox" id="col-${escId(c.id)}" ${checked?'checked':''} onclick="event.stopPropagation();toggleCol('${escId(c.id)}')">
       ${c.label}
     </label>`;
   }).join('');
@@ -642,7 +759,7 @@ function buildTRow(l,ac){
   if(ac.includes('dis')) tds+=`<td class="td-dis">${l.dis||0}h</td>`;
   if(ac.includes('efe')) tds+=`<td class="td-efe">${l.efe||'—'}</td>`;
   if(ac.includes('abs')) tds+=`<td>${l.abs||0} L</td>`;
-  tds+=`<td style="white-space:nowrap"><button class="btn btn-edit btn-sm" onclick="abrirEditLan('${l.id}')">✎</button> <button class="btn btn-er btn-sm" onclick="deletarLan('${l.id}')">✕</button></td>`;
+  tds+=`<td style="white-space:nowrap"><button class="btn btn-edit btn-sm" onclick="abrirEditLan('${escId(l.id)}')">✎</button> <button class="btn btn-er btn-sm" onclick="deletarLan('${escId(l.id)}')">✕</button></td>`;
   return`<tr>${tds}</tr>`;
 }
 function buildTFoot(ac,lans,totH,totEfe,totAbs,tPar,tRef,tMan,tAli,totDis,totExtra){
@@ -679,7 +796,7 @@ function buildCard(l,ac){
   return`<div class="rel-card">
     <div class="rel-card-hd"><span class="rel-date">📅 ${fmtDate(l.dt)} ${fracTag}</span><span class="rel-equip">${esc(l.mod)}</span></div>
     <div class="rel-body">${body||'<p style="color:var(--mu);font-size:12px;text-align:center">Nenhum campo selecionado</p>'}</div>
-    <div class="rel-card-ft">${empFt}<div style="display:flex;gap:6px"><button class="btn btn-edit btn-sm" onclick="abrirEditLan('${l.id}')">✎ Editar</button><button class="btn btn-er btn-sm" onclick="deletarLan('${l.id}')">✕ Excluir</button></div></div>
+    <div class="rel-card-ft">${empFt}<div style="display:flex;gap:6px"><button class="btn btn-edit btn-sm" onclick="abrirEditLan('${escId(l.id)}')">✎ Editar</button><button class="btn btn-er btn-sm" onclick="deletarLan('${escId(l.id)}')">✕ Excluir</button></div></div>
   </div>`;
 }
 

@@ -138,9 +138,9 @@ function renderManutList(){
       </div>
       <div class="btn-row">
         ${aberta
-          ?`<button class="btn btn-ok" onclick="abrirModalManutFim('${m.id}')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Finalizar</button>`
-          :`<button class="btn btn-ghost" onclick="reabrirManut('${m.id}')">↺ Reabrir</button>`}
-        <button class="btn btn-ghost" onclick="excluirManut('${m.id}')" style="color:var(--red)">🗑 Excluir</button>
+          ?`<button class="btn btn-ok" onclick="abrirModalManutFim('${escId(m.id)}')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Finalizar</button>`
+          :`<button class="btn btn-ghost" onclick="reabrirManut('${escId(m.id)}')">↺ Reabrir</button>`}
+        <button class="btn btn-ghost" onclick="excluirManut('${escId(m.id)}')" style="color:var(--red)">🗑 Excluir</button>
       </div>
     </div>`;
   }).join('');
@@ -254,7 +254,7 @@ function renderAbastList(){
         <div class="ii"><label>Total abastecido</label><span class="obra">${a.litros} L</span></div>
       </div>
       <div class="btn-row">
-        <button class="btn btn-ghost" onclick="excluirAbast('${a.id}')" style="color:var(--red)">🗑 Excluir</button>
+        <button class="btn btn-ghost" onclick="excluirAbast('${escId(a.id)}')" style="color:var(--red)">🗑 Excluir</button>
       </div>
     </div>`;
   }).join('');
@@ -350,7 +350,7 @@ function renderMovList(){
         ${m.obs?`<div class="ii"><label>Observação</label><span>${esc(m.obs)}</span></div>`:''}
       </div>
       <div class="btn-row">
-        <button class="btn btn-ghost" onclick="excluirMov('${m.id}')" style="color:var(--red)">🗑 Excluir</button>
+        <button class="btn btn-ghost" onclick="excluirMov('${escId(m.id)}')" style="color:var(--red)">🗑 Excluir</button>
       </div>
     </div>`;
   }).join('');
@@ -480,8 +480,8 @@ function renderMatMovList(){
         ${m.obs?`<div class="ii"><label>Observação</label><span>${esc(m.obs)}</span></div>`:''}
       </div>
       <div class="btn-row">
-        <button class="btn btn-ghost" onclick="editarMatMov('${m.id}')">✏️ Editar</button>
-        <button class="btn btn-ghost" onclick="excluirMatMov('${m.id}')" style="color:var(--red)">🗑 Excluir</button>
+        <button class="btn btn-ghost" onclick="editarMatMov('${escId(m.id)}')">✏️ Editar</button>
+        <button class="btn btn-ghost" onclick="excluirMatMov('${escId(m.id)}')" style="color:var(--red)">🗑 Excluir</button>
       </div>
     </div>`;
   }).join('');

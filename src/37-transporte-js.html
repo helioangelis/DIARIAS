@@ -451,8 +451,8 @@ function renderTranspList(){
       </div>
       ${t.obs?`<div style="font-size:11px;color:var(--mu);margin-top:6px;font-style:italic">📝 ${esc(t.obs)}</div>`:''}
       <div style="display:flex;gap:8px;margin-top:10px">
-        <button class="btn btn-edit btn-sm" onclick="editarTransp('${t.id}')">✎ Editar</button>
-        <button class="btn btn-er btn-sm" onclick="deletarTransp('${t.id}')">✕ Excluir</button>
+        <button class="btn btn-edit btn-sm" onclick="editarTransp('${escId(t.id)}')">✎ Editar</button>
+        <button class="btn btn-er btn-sm" onclick="deletarTransp('${escId(t.id)}')">✕ Excluir</button>
       </div>
     </div>`).join('');
 }
@@ -638,8 +638,8 @@ function renderTranspSimplesList(){
       ${_transpSimplesM3Informado(t)?`<div style="font-size:12px;color:#0f766e;font-weight:700;margin-bottom:4px">📦 ${fmtM3Transp(Number(t.m3PorViagem)*Number(t.qtd||0))} m³ (${fmtM3Transp(t.m3PorViagem)} m³/viagem)</div>`:''}
       ${t.obs?`<div style="font-size:11px;color:var(--mu);margin-top:6px;font-style:italic">📝 ${esc(t.obs)}</div>`:''}
       <div style="display:flex;gap:8px;margin-top:10px">
-        <button class="btn btn-edit btn-sm" onclick="editarTranspSimples('${t.id}')">✎ Editar</button>
-        <button class="btn btn-er btn-sm" onclick="excluirTranspSimples('${t.id}')">✕ Excluir</button>
+        <button class="btn btn-edit btn-sm" onclick="editarTranspSimples('${escId(t.id)}')">✎ Editar</button>
+        <button class="btn btn-er btn-sm" onclick="excluirTranspSimples('${escId(t.id)}')">✕ Excluir</button>
       </div>
     </div>`).join('');
 }
@@ -932,8 +932,8 @@ function renderOrigList(){
         ${o.local?`<div style="font-size:12px;color:var(--mu);margin-top:2px">📌 ${esc(o.local)}</div>`:''}
         <div style="font-size:11px;color:var(--mu);margin-top:3px">${usos} ticket(s) registrado(s)</div>
       </div>
-      <button class="btn btn-edit btn-sm" onclick="abrirEditOrig('${o.id}')">✎ Editar</button>
-      <button class="btn btn-er btn-sm" onclick="deletarOrigem('${o.id}')">✕</button>
+      <button class="btn btn-edit btn-sm" onclick="abrirEditOrig('${escId(o.id)}')">✎ Editar</button>
+      <button class="btn btn-er btn-sm" onclick="deletarOrigem('${escId(o.id)}')">✕</button>
     </div>`;
   }).join('');
 }

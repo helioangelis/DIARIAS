@@ -145,8 +145,8 @@ function renderRdoAtvList(){
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
         <span class="tag">Ativa</span>
-        <button class="btn btn-edit btn-sm" onclick="abrirEditAtividade('${a.id}')">✎</button>
-        <button class="btn btn-er btn-sm" onclick="deletarAtividade('${a.id}')">✕</button>
+        <button class="btn btn-edit btn-sm" onclick="abrirEditAtividade('${escId(a.id)}')">✎</button>
+        <button class="btn btn-er btn-sm" onclick="deletarAtividade('${escId(a.id)}')">✕</button>
       </div>
     </div>`;
   }).join('')+'</div>';
@@ -360,7 +360,7 @@ function renderRdoMaqChecklist(){
   el.innerHTML=eqs.map(e=>`
     <label style="display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--br);cursor:pointer">
       <input type="checkbox" class="rdo-maq-chk" value="${e.id}" ${rdoTempMaqSel.includes(e.id)?'checked':''} style="width:18px;height:18px;flex-shrink:0;accent-color:#15803d" onchange="atualizarSelecaoMaqRdo(this)">
-      <span style="flex:1;min-width:0;font-size:13.5px"><strong>${esc(e.mod)}</strong><select class="rdo-maq-status" data-eqid="${e.id}" onchange="atualizarStatusMaqRdo('${e.id}',this.value)" onclick="event.stopPropagation()" style="display:block;margin-top:5px;width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--inp);color:var(--tx);font-size:12px">${rdoMaqStatusOptions(rdoTempMaqStatus[e.id]||'trabalhando')}</select><input class="rdo-maq-obs" data-eqid="${e.id}" value="${esc(rdoTempMaqObs[e.id]||'')}" placeholder="Observação adicional" onclick="event.stopPropagation()" oninput="atualizarObsMaqRdo('${e.id}',this.value)" style="width:100%;box-sizing:border-box;margin-top:5px;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--inp);color:var(--tx);font-size:12px"></span>
+      <span style="flex:1;min-width:0;font-size:13.5px"><strong>${esc(e.mod)}</strong><select class="rdo-maq-status" data-eqid="${escId(e.id)}" onchange="atualizarStatusMaqRdo('${escId(e.id)}',this.value)" onclick="event.stopPropagation()" style="display:block;margin-top:5px;width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--inp);color:var(--tx);font-size:12px">${rdoMaqStatusOptions(rdoTempMaqStatus[e.id]||'trabalhando')}</select><input class="rdo-maq-obs" data-eqid="${escId(e.id)}" value="${esc(rdoTempMaqObs[e.id]||'')}" placeholder="Observação adicional" onclick="event.stopPropagation()" oninput="atualizarObsMaqRdo('${escId(e.id)}',this.value)" style="width:100%;box-sizing:border-box;margin-top:5px;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--inp);color:var(--tx);font-size:12px"></span>
     </label>`).join('');
   atualizarBadgeMaq();
 }
@@ -605,8 +605,8 @@ function renderRdoLanList(){
           ${l.obs?`<div class="eqsub" style="color:var(--mu)">💬 ${esc(l.obs)}</div>`:''}
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-          <button class="btn btn-edit btn-sm" onclick="editarRdoLan('${l.id}')">✎ Editar</button>
-          <button class="btn btn-er btn-sm" onclick="deletarRdoLan('${l.id}')">✕</button>
+          <button class="btn btn-edit btn-sm" onclick="editarRdoLan('${escId(l.id)}')">✎ Editar</button>
+          <button class="btn btn-er btn-sm" onclick="deletarRdoLan('${escId(l.id)}')">✕</button>
         </div>
       </div>
     </div>`;

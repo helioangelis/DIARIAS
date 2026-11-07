@@ -32,8 +32,8 @@ function renderFuncList(){
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
         <span class="tag">Ativo</span>
-        <button class="btn btn-edit btn-sm" onclick="abrirEditFunc('${f.id}')">✎ Editar</button>
-        <button class="btn btn-er btn-sm" onclick="deletarFunc('${f.id}')">✕</button>
+        <button class="btn btn-edit btn-sm" onclick="abrirEditFunc('${escId(f.id)}')">✎ Editar</button>
+        <button class="btn btn-er btn-sm" onclick="deletarFunc('${escId(f.id)}')">✕</button>
       </div>
     </div>`).join('')+'</div>';
 }
@@ -219,8 +219,8 @@ function renderDiaList(){
         </div>
       </div>
       <div class="dia-actions">
-        <button class="btn btn-edit btn-sm" onclick="abrirEditDia('${d.id}')">✎</button>
-        <button class="btn btn-er btn-sm" onclick="excluirDiaDireto('${d.id}')">✕</button>
+        <button class="btn btn-edit btn-sm" onclick="abrirEditDia('${escId(d.id)}')">✎</button>
+        <button class="btn btn-er btn-sm" onclick="excluirDiaDireto('${escId(d.id)}')">✕</button>
       </div>
     </div>`;
   }).join('');
@@ -318,8 +318,8 @@ function renderDiaMaqList(){
         </div>
       </div>
       <div class="dia-actions">
-        <button class="btn btn-edit btn-sm" onclick="abrirEditDiaMaq('${d.id}')">✎</button>
-        <button class="btn btn-er btn-sm" onclick="excluirDiaDireto('${d.id}')">✕</button>
+        <button class="btn btn-edit btn-sm" onclick="abrirEditDiaMaq('${escId(d.id)}')">✎</button>
+        <button class="btn btn-er btn-sm" onclick="excluirDiaDireto('${escId(d.id)}')">✕</button>
       </div>
     </div>`;
   }).join('');
@@ -1252,6 +1252,12 @@ ${linhasAbertas}
   abrirRelatorio(html);
 }
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+// escId: escapa um valor para uso em ON*="...('${v}')" — contexto duplo JS+HTML.
+// Neutroi payloads como  x');MALICIOSO;('  vindos de dados gravados/importados:
+// 1. barra invertida primeiro (evita quebrar o escape posterior)  2. aspas simples vira \'
+// 3. aspas duplas vira &quot; (não quebra o atributo HTML; o JS destrói para " dentro
+//    da string com aspas simples)  4. & vira &amp; (evita decodificação dupla)
+function escId(v){return String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/&/g,'&amp;').replace(/"/g,'&quot;')}
 // BUG CORRIGIDO: toISOString() sempre retorna a data em UTC. Para quem está
 // no fuso de Brasília (UTC-3), qualquer lançamento feito entre ~21h e 23h59
 // local já "virava o dia" em UTC — a data ficava gravada um dia à frente da

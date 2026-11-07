@@ -76,7 +76,7 @@ function exibirRestSalvo(rest){
 function renderRestaurantes(){
   const el=document.getElementById('rest-list');if(!el)return;const lista=listarRestaurantes();
   if(!lista.length){el.innerHTML='<div class="empty"><div class="ei">🏪</div><p>Nenhum restaurante cadastrado. Use o formulário acima para incluir o primeiro.</p></div>';return;}
-  el.innerHTML=lista.map(r=>`<div class="eqitem" style="margin-bottom:8px"><div style="min-width:0;flex:1"><div class="eqname">🏪 ${esc(r.nome)}</div><div class="eqsub">Almoço: R$ ${fmt2(r.vref)} · Janta: R$ ${fmt2(r.vjanta)}${r.tel?' · '+esc(r.tel):''}</div></div><button class="btn btn-edit btn-sm" onclick="editarRestaurante('${r.id}')">✎ Editar</button></div>`).join('');
+  el.innerHTML=lista.map(r=>`<div class="eqitem" style="margin-bottom:8px"><div style="min-width:0;flex:1"><div class="eqname">🏪 ${esc(r.nome)}</div><div class="eqsub">Almoço: R$ ${fmt2(r.vref)} · Janta: R$ ${fmt2(r.vjanta)}${r.tel?' · '+esc(r.tel):''}</div></div><button class="btn btn-edit btn-sm" onclick="editarRestaurante('${escId(r.id)}')">✎ Editar</button></div>`).join('');
 }
 function carregarRestauranteForm(){
   const lista=migrarRestaurantes();const id=document.getElementById('rest-id')?.value||'';const rest=lista.find(r=>r.id===id)||null;const label=document.getElementById('rest-btn-label');
@@ -207,8 +207,8 @@ function renderRefLanList(){
       </div>
       <div class="ref-lan-total">R$ ${fmt2(l.vtotal)}</div>
       <div style="display:flex;gap:6px;flex-shrink:0">
-        <button class="btn btn-edit btn-sm" onclick="abrirEditRefLan('${l.id}')" style="padding:6px 8px;min-height:32px">✎</button>
-        <button class="btn btn-er btn-sm" onclick="deletarRefLan('${l.id}')" style="padding:6px 8px;min-height:32px">✕</button>
+        <button class="btn btn-edit btn-sm" onclick="abrirEditRefLan('${escId(l.id)}')" style="padding:6px 8px;min-height:32px">✎</button>
+        <button class="btn btn-er btn-sm" onclick="deletarRefLan('${escId(l.id)}')" style="padding:6px 8px;min-height:32px">✕</button>
       </div>
     </div>
   `).join('');

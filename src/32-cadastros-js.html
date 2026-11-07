@@ -106,8 +106,8 @@ function renderEqList(){
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
         <span class="tag">Ativo</span>
-        <button class="btn btn-edit btn-sm" onclick="abrirEditEq('${e.id}')">✎ Editar</button>
-        <button class="btn btn-er btn-sm" onclick="deletarEq('${e.id}')">✕</button>
+        <button class="btn btn-edit btn-sm" onclick="abrirEditEq('${escId(e.id)}')">✎ Editar</button>
+        <button class="btn btn-er btn-sm" onclick="deletarEq('${escId(e.id)}')">✕</button>
       </div>
     </div>`).join('')+'</div>';
 }
@@ -162,8 +162,8 @@ function renderObraList(){
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
         <span class="tag">Ativa</span>
-        <button class="btn btn-edit btn-sm" onclick="abrirEditObra('${o.id}')">✎ Editar</button>
-        <button class="btn btn-er btn-sm" onclick="deletarObra('${o.id}')">✕</button>
+        <button class="btn btn-edit btn-sm" onclick="abrirEditObra('${escId(o.id)}')">✎ Editar</button>
+        <button class="btn btn-er btn-sm" onclick="deletarObra('${escId(o.id)}')">✕</button>
       </div>
     </div>`;
   }).join('')+'</div>';
