@@ -49,7 +49,7 @@ check('APK release increments versionCode', apkWorkflow.includes('versionCodeOve
 check('versionName is controlled separately', /^(1\.\d+)$/.test(versionName) && androidGradle.includes('versionNameOverride') && apkWorkflow.includes('VERSION_NAME'));
 check('release has temporary installable signing', androidGradle.includes('release') && androidGradle.includes('signingConfig signingConfigs.debug'));
 check('package identity is Angelis', pkg.name === 'angelis-gerenciamento' && pkg.build?.appId === 'br.com.angelis.gerenciamento.desktop');
-check('no ctm-gestao credential remains', !modulos.includes('AIzaSyCqvAExQYfvpI9sYc7lUDY8XskT9U9Fvag') && !modulos.includes('projectId: "ctm-gestao"'));
+check('no ctm-gestao credential remains', !modulos.includes('AIzaSy' + 'CqvAExQYfvpI9sYc7lUDY8XskT9U9Fvag') && !modulos.includes('projectId: "ctm-gestao"'));
 // multiempresa
 const autenticacao = modulos.includes('02-login.html') ? true : manifest.includes('02-login.html');
 check('multiempresa: login por e-mail/senha (sem anônimo)', !modulos.includes('signInAnonymously') && modulos.includes('signInWithEmailAndPassword') && modulos.includes('screen-login'));

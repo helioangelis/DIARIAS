@@ -1,0 +1,21 @@
+# gitleaks — exceções justificadas (Angelis)
+# Rodar: gitleaks git . (usa este .gitleaks.toml automaticamente)
+#
+# A apiKey Web do Firebase NÃO é um segredo: ela identifica o projeto nas
+# chamadas do SDK de cliente (browser/aparelho) e é sempre visível no
+# bundle e no devtools de qualquer usuário. A proteção real é feita por
+# Firebase Security Rules + App Check + restrição de referrer/app na
+# Google Cloud Console — NÃO escondendo a chave.
+title = "Angelis allowlist"
+
+[allowlist]
+  description = "apiKey Web pública do Firebase (identificador de projeto, não segredo)"
+  # src/31 (config ativa) e src/js/core/db.js + src/app.html (histórico,
+  # arquivos já removidos do repo em refactors anteriores)
+  regexes = [
+    '''AIzaSyBiCur8pXvOXvwsgZy2w4PNA-o0BCwj9v4''',
+  ]
+  paths = [
+    '''src/js/core/db\.js''',
+    '''src/app\.html''',
+  ]
