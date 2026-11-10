@@ -355,26 +355,37 @@ function setRelfTipo(tipo){
   document.getElementById('btn-relf-func').className='mode-btn'+(tipo==='func'?' active':'');
   document.getElementById('btn-relf-maq').className='mode-btn'+(tipo==='maq'?' active':'');
   const lbl=document.getElementById('filf-func-label');if(lbl)lbl.textContent=tipo==='maq'?'Equipamento':'Funcionário';
-  document.getElementById('filf-func').value='';
+  limparFilfFuncSelecao();
   fillFilFunc();
   renderRelFunc();
 }
+/* ══ REL-FIX: seleção múltipla de funcionários no relatório de diárias ══
+   Retorna os ids marcados no filf-func (agora <select multiple>). */
+function getFilfFuncsSelecionados(){
+  const sel=document.getElementById('filf-func');
+  if(!sel)return[];
+  return Array.from(sel.selectedOptions||[]).map(function(o){return o.value;}).filter(Boolean);
+}
+function limparFilfFuncSelecao(){
+  const sel=document.getElementById('filf-func');
+  if(sel)Array.from(sel.options||[]).forEach(function(o){o.selected=false;});
+}
 function fillFilFunc(){
   const tipo=document.getElementById('filf-tipo')?.value||'func';
-  const sel=document.getElementById('filf-func');const cur=sel.value;
+  const sel=document.getElementById('filf-func');const cur=getFilfFuncsSelecionados();
   if(tipo==='maq'){
     const eqsComDia=DB.eqs.filter(function(e){return DB.diarias.some(function(d){return d.tipo==='maq'&&d.funcId===e.id;});});
-    sel.innerHTML='<option value="">Todos (resumo)</option>'+
-      eqsComDia.map(function(e){return`<option value="${e.id}">${esc(e.mod)} — ${esc(e.emp)}</option>`;}).join('');
+    sel.innerHTML=eqsComDia.map(function(e){return`<option value="${e.id}">${esc(e.mod)} — ${esc(e.emp)}</option>`;}).join('');
   }else{
     const funcsComDia=DB.func.filter(function(f){return DB.diarias.some(function(d){return(d.tipo||'func')==='func'&&d.funcId===f.id;});});
-    sel.innerHTML='<option value="">Todos (resumo)</option>'+
-      funcsComDia.map(function(f){return`<option value="${f.id}">${esc(f.nome)} — ${esc(f.funcao)}</option>`;}).join('');
+    sel.innerHTML=funcsComDia.map(function(f){return`<option value="${f.id}">${esc(f.nome)} — ${esc(f.funcao)}</option>`;}).join('');
   }
-  if(cur)sel.value=cur;
+  // re-marca a seleção anterior que ainda existir na lista
+  Array.from(sel.options||[]).forEach(function(o){o.selected=cur.indexOf(o.value)!==-1;});
 }
 function clearFilFunc(){
-  ['filf-func','filf-ini','filf-fim'].forEach(function(id){document.getElementById(id).value='';});
+  limparFilfFuncSelecao();
+  ['filf-ini','filf-fim'].forEach(function(id){document.getElementById(id).value='';});
   renderRelFunc();
 }
 function totalDiariasFuncionario(itens){
@@ -393,10 +404,10 @@ function conversaoHorasFuncionario(itens){
 function renderRelFunc(){
   const tipo=document.getElementById('filf-tipo')?.value||'func';
   let dias=[...DB.diarias].filter(function(d){return(d.tipo||'func')===tipo;});
-  const fFunc=document.getElementById('filf-func')?.value||'';
+  const fFuncs=getFilfFuncsSelecionados();
   const fIni=document.getElementById('filf-ini')?.value||'';
   const fFim=document.getElementById('filf-fim')?.value||'';
-  if(fFunc)dias=dias.filter(function(d){return d.funcId===fFunc;});
+  if(fFuncs.length)dias=dias.filter(function(d){return fFuncs.indexOf(d.funcId)!==-1;});
   if(fIni)dias=dias.filter(function(d){return d.dt>=fIni;});
   if(fFim)dias=dias.filter(function(d){return d.dt<=fFim;});
   const totalHoras=dias.reduce(function(s,d){return s+Number(d.horasExtras??((Number(d.extraTotalMin)||0)/60))||s;},0);
@@ -465,10 +476,10 @@ function renderRelFunc(){
 function printRelatorioFunc(){
   const tipo=document.getElementById('filf-tipo')?.value||'func';
   let dias=[...DB.diarias].filter(function(d){return(d.tipo||'func')===tipo;});
-  const fFunc=document.getElementById('filf-func')?.value||'';
+  const fFuncs=getFilfFuncsSelecionados();
   const fIni=document.getElementById('filf-ini')?.value||'';
   const fFim=document.getElementById('filf-fim')?.value||'';
-  if(fFunc)dias=dias.filter(d=>d.funcId===fFunc);
+  if(fFuncs.length)dias=dias.filter(d=>fFuncs.indexOf(d.funcId)!==-1);
   if(fIni)dias=dias.filter(d=>d.dt>=fIni);
   if(fFim)dias=dias.filter(d=>d.dt<=fFim);
   if(!dias.length){toast('Nenhum dado para imprimir!','err');return;}
@@ -477,6 +488,17 @@ function printRelatorioFunc(){
   const periodo=(fIni&&fFim)?`${fd(fIni)} a ${fd(fFim)}`:(fIni?`A partir de ${fd(fIni)}`:(fFim?`Até ${fd(fFim)}`:'Todo o período'));
   const icone=tipo==='maq'?'🚜':'👷';
   const tituloTipo=tipo==='maq'?'Máquinas e Equipamentos':'Funcionários';
+  /* REL-FIX: nomes dos itens selecionados (mostra no cabeçalho do relatório) */
+  const lblSel=tipo==='maq'?'Equipamentos':'Funcionários';
+  const selNomes=fFuncs.map(function(id){
+    const d=dias.find(function(x){return x.funcId===id;});
+    if(d)return d.nome;
+    const eq=DB.eqs.find(function(e){return e.id===id;});
+    if(eq)return eq.mod;
+    const f=DB.func.find(function(x){return x.id===id;});
+    return f?f.nome:'';
+  }).filter(Boolean).sort(function(a,b){return a.localeCompare(b,'pt-BR');});
+  const selTxt=selNomes.map(esc).join(', ');
   const formato=document.getElementById('filf-formato')?.value||'detalhado';
   if(tipo==='func'&&formato==='resumo'){
     const agrupado={};
@@ -485,7 +507,7 @@ function printRelatorioFunc(){
     abrirRelatorio(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Resumo de Diárias</title>${relKitCSS('#c41c1c','portrait')}</head><body>
 <div class="hdr">
   <div class="hdr-left">${logoEmpresaHTML(34)}<div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">Resumo de Diárias — Funcionários — ${esc(EMP_CIDADE())}</div></div></div>
-  <div class="pi"><div>Emitido em: <strong>${now}</strong></div><div>Período: <strong>${periodo}</strong></div></div>
+  <div class="pi"><div>Emitido em: <strong>${now}</strong></div><div>Período: <strong>${periodo}</strong></div>${fFuncs.length?`<div>${lblSel}: <strong>${selTxt}</strong></div>`:''}</div>
 </div>
 <div class="stitle">Totais por funcionário</div>
 <table><thead><tr><th>Funcionário</th><th>Função</th><th class="num">Total de diárias</th></tr></thead><tbody>${linhas}</tbody></table>
@@ -534,7 +556,7 @@ function printRelatorioFunc(){
 ${relKitCSS("#c41c1c","portrait")}</head><body>
 <div class="hdr">
   <div class="hdr-left">${logoEmpresaHTML(36)}<div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">Relatório de Diárias — ${tituloTipo} — ${esc(EMP_CIDADE())}</div></div></div>
-  <div class="pi"><div>Emitido em:</div><div><strong>${now}</strong></div><div>Período: <strong>${periodo}</strong></div></div>
+  <div class="pi"><div>Emitido em:</div><div><strong>${now}</strong></div><div>Período: <strong>${periodo}</strong></div>${fFuncs.length?`<div>${lblSel}: <strong>${selTxt}</strong></div>`:''}</div>
 </div>
 ${blocos}
 </body></html>`;

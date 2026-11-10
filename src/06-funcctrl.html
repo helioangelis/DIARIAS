@@ -113,7 +113,7 @@
       <input type="hidden" id="filf-tipo" value="func">
       <div class="card">
         <div class="ct">🔎 Filtros</div>
-        <div class="fg"><label for="filf-func" id="filf-func-label">Funcionário</label><select id="filf-func" onchange="renderRelFunc()"><option value="">Todos (resumo)</option></select></div>
+        <div class="fg"><label for="filf-func" id="filf-func-label">Funcionário</label><select id="filf-func" multiple onchange="renderRelFunc()" style="min-height:140px"></select><small class="field-hint">Toque nos nomes para marcar vários (desktop: Ctrl+clique). Sem seleção = todos aparecem.</small></div>
         <div class="g2" style="margin-bottom:12px">
           <div class="fg" style="margin-bottom:0"><label for="filf-ini">Data Inicial</label><input type="date" id="filf-ini"></div>
           <div class="fg" style="margin-bottom:0"><label for="filf-fim">Data Final</label><input type="date" id="filf-fim"></div>
