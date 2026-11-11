@@ -76,13 +76,16 @@ jobs:
         run: npx cap sync android
 
       - name: Preparar keystore de release
-        if: ${{ secrets.ANGELIS_KEYSTORE_BASE64 != '' }}
         env:
           ANGELIS_KEYSTORE_BASE64: ${{ secrets.ANGELIS_KEYSTORE_BASE64 }}
           ANGELIS_KEYSTORE_PASSWORD: ${{ secrets.ANGELIS_KEYSTORE_PASSWORD }}
           ANGELIS_KEY_ALIAS: ${{ secrets.ANGELIS_KEY_ALIAS }}
           ANGELIS_KEY_PASSWORD: ${{ secrets.ANGELIS_KEY_PASSWORD }}
         run: |
+          if [ -z "$ANGELIS_KEYSTORE_BASE64" ]; then
+            echo "::error::Secret ANGELIS_KEYSTORE_BASE64 ausente — configure a keystore de release."
+            exit 1
+          fi
           echo "$ANGELIS_KEYSTORE_BASE64" | base64 -d > android/app/angelis-release.keystore
           {
             echo "ANGELIS_KEYSTORE_FILE=$GITHUB_WORKSPACE/android/app/angelis-release.keystore"
