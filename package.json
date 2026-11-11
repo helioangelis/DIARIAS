@@ -1,6 +1,6 @@
 {
   "name": "angelis-gerenciamento",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Angelis Gerenciamento de Obras — gestão de equipamentos, funcionários e obras",
   "main": "electron/main.js",
