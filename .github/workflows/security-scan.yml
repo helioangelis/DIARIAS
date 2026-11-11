@@ -1,0 +1,74 @@
+name: Security Scan
+
+# Camadas automatizadas de segurança (SAST + segredos + dependências):
+# - Semgrep: injeção, criptografia fraca, deserialização insegura (p/javascript,
+#   p/security-audit, p/secrets) — falha o job em achados "blocking"
+# - Gitleaks: histórico completo contra segredos (backup do pre-commit local,
+#   pega o que foi commitado com hook desativado ou de outra máquina)
+# - osv-scanner + npm audit: vulnerabilidades conhecidas nas dependências
+# Falso positivo? Adicione nosemgrep inline (com justificativa) ou allowlist
+# no .gitleaks.toml — nunca desative o job inteiro.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # segunda-feira 09:00 UTC (06:00 Brasília) — varredura semanal completa
+    - cron: '0 9 * * 1'
+
+jobs:
+  semgrep:
+    name: Semgrep (SAST)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Semgrep scan (bloqueia em achados)
+        run: semgrep scan --config p/javascript --config p/security-audit --config p/secrets --error --metrics=off --exclude-rule generic.html-embedded-javascript-hint
+      - name: Relatório JSON (para debug do falho)
+        if: failure()
+        run: semgrep scan --config p/javascript --config p/security-audit --config p/secrets --metrics=off --json || true
+      - name: Upload do relatório
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-report
+          path: semgrep.json
+          if-no-files-found: ignore
+
+  gitleaks:
+    name: Gitleaks (segredos)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # histórico completo — o gitleaks precisa
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependencies:
+    name: Dependências (osv + npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: osv-scanner (base OSV)
+        run: |
+          curl -fsSL -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+          chmod +x osv-scanner
+          ./osv-scanner scan source --lockfile package-lock.json --format table
+      - name: npm audit (bloqueia high/critical)
+        run: npm audit --audit-level=high

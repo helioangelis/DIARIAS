@@ -1,19 +1,25 @@
-# gitleaks — exceções justificadas (Angelis)
+# gitleaks — configuração do Angelis
 # Rodar: gitleaks git . (usa este .gitleaks.toml automaticamente)
 #
-# A apiKey Web do Firebase NÃO é um segredo: ela identifica o projeto nas
-# chamadas do SDK de cliente (browser/aparelho) e é sempre visível no
-# bundle e no devtools de qualquer usuário. A proteção real é feita por
-# Firebase Security Rules + App Check + restrição de referrer/app na
-# Google Cloud Console — NÃO escondendo a chave.
+# [extend] useDefault = true — MANTÉM todas as regras padrão do gitleaks
+# (github-pat, aws, slack, etc.) e adiciona as exceções justificadas abaixo.
+# ⚠️ Sem o [extend], um config custom DESATIVA todas as regras padrão.
 title = "Angelis allowlist"
 
+[extend]
+useDefault = true
+
 [allowlist]
-  description = "apiKey Web pública do Firebase (identificador de projeto, não segredo)"
+  description = "apiKey Web do Firebase é pública por design (identificador de projeto do SDK de cliente); proteção real = Security Rules + App Check + restrição de referrer/app na Google Cloud Console"
   # src/31 (config ativa) e src/js/core/db.js + src/app.html (histórico,
   # arquivos já removidos do repo em refactors anteriores)
   regexes = [
     '''AIzaSyBiCur8pXvOXvwsgZy2w4PNA-o0BCwj9v4''',
+    # canário de regressão: apiKey Web antiga do projeto ctm-gestao usada no
+    # verify-baseline para GARANTIR que ela nunca volte ao app. O arquivo
+    # atual usa concatenação ('AIzaSy'+'Cqv...'); a literal só existe em
+    # commits históricos. Chave Web = pública por design no projeto dela.
+    '''AIzaSyCqvAExQYfvpI9sYc7lUDY8XskT9U9Fvag''',
   ]
   paths = [
     '''src/js/core/db\.js''',

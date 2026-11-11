@@ -11,7 +11,7 @@ const { HOSTING_SCOPE, createJwtAssertion, deployManifest } = require('./deploy-
 async function run() {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const serviceAccount = {
-    type: 'service_account',
+    type: 'service_account', // nosemgrep: generic.secrets.security.detected-google-gcm-service-account.detected-google-gcm-service-account — chave RSA gerada em RUNTIME (generateKeyPairSync), fixture de teste
     client_email: 'angelis-deploy@example.iam.gserviceaccount.com',
     private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }),
     token_uri: 'https://oauth2.googleapis.com/token',

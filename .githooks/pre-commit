@@ -1,0 +1,23 @@
+#!/bin/sh
+# ═══ Gitleaks pre-commit ═══
+# Bloqueia o commit se houver segredo no staged (chaves geradas por IA incluem).
+# Instalação: git config core.hooksPath .githooks
+# O executável é localizado por (1) git config gitleaks.path (2) PATH.
+GL="$(git config gitleaks.path)"
+if [ -z "$GL" ]; then
+  GL="$(command -v gitleaks)"
+fi
+if [ -z "$GL" ] || [ ! -f "$GL" ]; then
+  echo "⚠️  gitleaks não encontrado — commit segue SEM scan de segredos." >&2
+  echo "    Instale: git config gitleaks.path <caminho-do-gitleaks.exe>" >&2
+  exit 0
+fi
+"$GL" protect --staged --redact -v
+if [ $? -ne 0 ]; then
+  echo "" >&2
+  echo "⛔ COMMIT BLOQUEADO: segredo(s) detectado(s) no staged." >&2
+  echo "   Revise o arquivo ou, se for falso positivo documentado," >&2
+  echo "   adicione a exceção no .gitleaks.toml (com justificativa)." >&2
+  exit 1
+fi
+exit 0
