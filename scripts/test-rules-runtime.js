@@ -13,10 +13,11 @@ const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'ut
 
   const MCP = 'zvIXSQxdBxfrDFTtoVp6hULzsj02';
   const A = 'contaA_empresaA', B = 'contaB_empresaB';
+  const AGORA = () => Date.now();
 
-  // seed: documento existente da empresa B (gravação pelo próprio B)
+  // seed: documento existente da empresa B (gravação pelo próprio B, formato do app)
   const ctxB = env.authenticatedContext(B);
-  await assertSucceeds(ctxB.firestore().doc('usuarios/' + B + '/dados/ctm_eqs').set({ listas: [1, 2, 3] }));
+  await assertSucceeds(ctxB.firestore().doc('usuarios/' + B + '/dados/ctm_eqs').set({ value: [1, 2, 3], updatedAt: AGORA() }));
   await assertSucceeds(ctxB.firestore().doc('usuarios/' + B + '/perfil/empresa').set({ razao: 'Empresa B' }));
 
   const ctxA = env.authenticatedContext(A);
@@ -32,7 +33,7 @@ const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'ut
   // 1) Empresa A não lê/escreve dados de B
   await t('A NÃO deve ler dados de B', () => assertFails(ctxA.firestore().doc('usuarios/' + B + '/dados/ctm_eqs').get()));
   await t('A NÃO deve listar dados de B', () => assertFails(ctxA.firestore().collection('usuarios/' + B + '/dados').get()));
-  await t('A NÃO deve gravar em B', () => assertFails(ctxA.firestore().doc('usuarios/' + B + '/dados/ctm_eqs').set({ x: 1 })));
+  await t('A NÃO deve gravar em B', () => assertFails(ctxA.firestore().doc('usuarios/' + B + '/dados/ctm_eqs').set({ value: [{ x: 1 }], updatedAt: AGORA() })));
   await t('A NÃO deve apagar de B', () => assertFails(ctxA.firestore().doc('usuarios/' + B + '/dados/ctm_eqs').delete()));
   await t('A NÃO deve ler perfil de B', () => assertFails(ctxA.firestore().doc('usuarios/' + B + '/perfil/empresa').get()));
 
@@ -46,22 +47,36 @@ const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'ut
   await assertSucceeds(ctxA.firestore().doc('config/master').set({ uid: MCP })); // create permitido enquanto !existeMaster
   await t('A (não-master) não deve trocar config/master', () => assertFails(ctxB.firestore().doc('config/master').set({ uid: B })));
   await t('MASTER deve poder manter config/master', () => assertSucceeds(ctxM.firestore().doc('config/master').set({ uid: MCP })));
-  // (recomendação do usuário: write:false p/ todos via regra — comport ATUAL: master tem acesso)
 
-  // 4) validação de tipo/tamanho pelo dono do doc
-  const grande = 'x'.repeat(900 * 1024); // ~900KB < limite de 1MiB do Firestore
-  await t('regras ACEITAM campo gigante (~900KB) — falta validação', () => assertSucceeds(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_eqs').set({ payload: grande })));
-  await t('regras ACEITAM tipos absurdos (função/modelo livre) — falta validação', () => assertSucceeds(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_nv').set({ html: '<script>alert(1)</script>', nota: -1e9, lista: [1, 2, 3] }))); // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag — payload de TESTE intencional
-  await t('doc de 1.2MiB deve falhar (limite físico do Firestore)', async () => {
-    await assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_grande').set({ payload: 'x' + 'y'.repeat(1300 * 1024) }));
-  });
+  // 4) validação de forma/tamanho dos dados (novo: regras recusam fora do formato)
+  const grande = 'x'.repeat(900 * 1024); // ~900KB
+  await t('campo fora do formato ({payload: 900KB}) deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_eqs').set({ payload: grande })));
+  await t('tipos/keys absurdos ({html, nota, lista}) devem FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_nv').set({ html: '<script>alert(1)</script>', nota: -1e9, lista: [1, 2, 3] }))); // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag — payload de TESTE intencional
+  await t('chave fora da lista de módulos deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_qualquer').set({ value: [1], updatedAt: AGORA() })));
+  await t('updatedAt negativo deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_lans').set({ value: [], updatedAt: -5 })));
+  await t('updatedAt 2 dias no futuro deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_lans').set({ value: [], updatedAt: AGORA() + 2 * 86400000 })));
+  await t('string gigante dentro do formato (1.3MB) deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_eqs').set({ value: 'x'.repeat(1300 * 1024), updatedAt: AGORA() })));
+  await t('formato correto do app deve PASSAR', () => assertSucceeds(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_eqs').set({ value: [{ id: 'a', nome: 'Escavadeira' }], updatedAt: AGORA() })));
 
-  // 5) MASTER lê dados de outra empresa (comport ATUAL permitido pelas regras)
+  // 5) MASTER lê/Escreve dados de outra empresa (manutenção — formato validado)
   await t('MASTER deve poder LER dados de B (manutenção)', () => assertSucceeds(ctxM.firestore().doc('usuarios/' + B + '/dados/ctm_eqs').get()));
-  await t('MASTER deve poder ESCRVER em B (manutenção, reforça risco XSS)', () => assertSucceeds(ctxM.firestore().doc('usuarios/' + B + '/dados/ctm_ataque').set({ payload: '<img onerror>' })));
+  await t('MASTER deve poder ESCREVER em B no formato válido (manutenção)', () => assertSucceeds(ctxM.firestore().doc('usuarios/' + B + '/dados/ctm_eqs').set({ value: ['<img onerror>'], updatedAt: AGORA() })));
+  await t('MASTER NÃO deve ESCREVER fora do formato em B', () => assertFails(ctxM.firestore().doc('usuarios/' + B + '/dados/ctm_excecao').set({ payload: 'x' })));
 
-  // 6) controles positivos
-  await t('A lê/gravar no próprio doc', () => assertSucceeds(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_eqs').set({ ok: true })));
+  // 6) perfil e limites: forma validada
+  await t('perfil completo do app deve PASSAR', () => assertSucceeds(ctxA.firestore().doc('usuarios/' + A + '/perfil/empresa').set({
+    razao: 'Empresa A', cnpj: '12.345.678/0001-90', contato: 'contato@a.com', cidade: 'Uberlândia', cor: '#15803d', logo: '', criadoEmMs: AGORA(), atualizadoEm: AGORA()
+  })));
+  await t('perfil com logo dataURL PNG deve PASSAR', () => assertSucceeds(ctxA.firestore().doc('usuarios/' + A + '/perfil/empresa').set({ logo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==' })));
+  await t('logo malicioso (não é dataURL de imagem) deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/perfil/empresa').set({ logo: '"><script>alert(1)</script>' })));
+  await t('razao de 300 caracteres deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/perfil/empresa').set({ razao: 'R'.repeat(300) })));
+  await t('perfil com campo desconhecido deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/perfil/empresa').set({ admin: true })));
+  await t('limites fora da forma (campo estranho) deve FALHAR para não-master', () => assertFails(ctxA.firestore().doc('config/limites').set({ dias: 30, maxRegistros: 100, hacker: true })));
+  await t('limites válidos pelo MASTER devem PASSAR', () => assertSucceeds(ctxM.firestore().doc('config/limites').set({ dias: 30, maxRegistros: 100 })));
+  await t('limites com valores absurdos devem FALHAR', () => assertFails(ctxM.firestore().doc('config/limites').set({ dias: 999999, maxRegistros: -1 })));
+
+  // 7) controles positivos
+  await t('A lê/gravar no próprio doc (formato correto)', () => assertSucceeds(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_lans').set({ value: [], updatedAt: AGORA() })));
   await t('qualquer logado lê config/master (leitura exposta do uid do master)', () => assertSucceeds(ctxB.firestore().doc('config/master').get()));
 
   console.log('\nRESUMO: ' + pass + ' pass / ' + fail + ' fail');

@@ -72,3 +72,28 @@ jobs:
           ./osv-scanner scan source --lockfile package-lock.json --format table
       - name: npm audit (bloqueia high/critical)
         run: npm audit --audit-level=high
+
+  firestore-rules:
+    name: Regras Firestore (emulador)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Instalar dependências
+        run: npm ci
+      - name: Subir emulador Firestore
+        run: |
+          npx firebase-tools emulators:start --only firestore > emulador.log 2>&1 &
+          for i in $(seq 1 45); do
+            if curl -sf http://127.0.0.1:8080/ > /dev/null 2>&1; then echo "emulador pronto"; break; fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:8080/ > /dev/null || (cat emulador.log && exit 1)
+      - name: Testar regras em runtime (isolamento + forma/tamanho)
+        run: node scripts/test-rules-runtime.js

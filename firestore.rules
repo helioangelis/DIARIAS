@@ -16,28 +16,91 @@ service cloud.firestore {
       return existeMaster() && request.auth.uid == docMaster().data.uid;
     }
 
+    /* ══ VALIDAÇÕES DE FORMA E TAMANHO ══════════════════════════
+       O app grava sempre com formato fixo (ver src/31 e src/315);
+       estas regras recusam campo fora do formato — inclusive de
+       conta comprometida ou import malicioso. O Firestore impõe
+       por si só o teto físico de 1MiB por documento.               */
+
+    // valor JSON do app (lista/mapa/texto/número/bool/nulo, texto <= ~800KB)
+    function valorJsonOk(v) {
+      return (v is list || v is map || v is string || v is number || v is bool || v is null)
+        && (!(v is string) || v.size() <= 800 * 1000);
+    }
+
+    // doc de dados do app: { value: <dados>, updatedAt: <ms> }
+    // chave do módulo deve ser uma das FS_KEYS do app (lista idêntica em src/31)
+    function dadosValidos(chave) {
+      let d = request.resource.data;
+      return chave in ['ctm_eqs','ctm_lans','ctm_func','ctm_diarias','ctm_restaurante','ctm_restaurantes','ctm_reflans','ctm_rdoatv','ctm_rdolans','ctm_obras','ctm_origens','ctm_transplane','ctm_transpsimples','ctm_manuts','ctm_movobra','ctm_abasts','ctm_matmov']
+        && d.keys().hasOnly(['value','updatedAt'])
+        && d.keys().size() == 2
+        && d.updatedAt is number
+        && d.updatedAt >= 0
+        && d.updatedAt <= request.time.toMillis() + 86400000
+        && valorJsonOk(d.value);
+    }
+
+    // campo texto do perfil com teto de tamanho
+    function campoPerfil(k, max) {
+      return !(k in request.resource.data) || (request.resource.data[k] is string && request.resource.data[k].size() <= max);
+    }
+
+    // perfil da empresa: campos limitados; logo = dataURL de imagem ou vazio
+    function perfilValido() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['razao','cnpj','contato','cidade','cor','logo','criadoEmMs','criadoEm','atualizadoEm'])
+        && campoPerfil('razao', 200)
+        && campoPerfil('cnpj', 40)
+        && campoPerfil('contato', 200)
+        && campoPerfil('cidade', 120)
+        && campoPerfil('cor', 16)
+        && (!('logo' in d) || d.logo == '' || (d.logo is string && d.logo.size() <= 600000 && d.logo.matches('data:image/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+')))
+        && (!('criadoEmMs' in d) || (d.criadoEmMs is number && d.criadoEmMs >= 0 && d.criadoEmMs <= request.time.toMillis() + 86400000))
+        && (!('criadoEm' in d) || d.criadoEm is timestamp)
+        && (!('atualizadoEm' in d) || (d.atualizadoEm is number && d.atualizadoEm >= 0 && d.atualizadoEm <= request.time.toMillis() + 86400000));
+    }
+
+    // config/master: { uid, reivindicadoEm? }
+    function masterValido() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid','reivindicadoEm'])
+        && d.uid is string && d.uid.size() <= 128
+        && (!('reivindicadoEm' in d) || (d.reivindicadoEm is number && d.reivindicadoEm >= 0));
+    }
+
+    // config/limites: { dias, maxRegistros } — teto de sanidade nos valores
+    function limitesValidos() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['dias','maxRegistros'])
+        && d.dias is number && d.dias >= 0 && d.dias <= 3650
+        && d.maxRegistros is number && d.maxRegistros >= 0 && d.maxRegistros <= 100000;
+    }
+
     // Quem é o MASTER do sistema (criador). Somente o MASTER pode trocar de master.
     match /config/master {
       allow read: if logado();
-      allow create: if logado() && !existeMaster();
-      allow update, delete: if souMaster();
+      allow create: if logado() && !existeMaster() && masterValido();
+      allow update, delete: if souMaster() && masterValido();
     }
 
     // Limites do período de teste (dias / registros) — alteráveis só pelo MASTER.
     match /config/limites {
       allow read: if logado();
-      allow write: if souMaster();
+      allow write: if souMaster() && limitesValidos();
     }
 
     // Dados de cada empresa: isolados por conta; MASTER mantém acesso de manutenção.
     match /usuarios/{empresa}/dados/{chave} {
-      allow read, write: if logado() && (request.auth.uid == empresa || souMaster());
+      allow read: if logado() && (request.auth.uid == empresa || souMaster());
+      allow create, update: if logado() && (request.auth.uid == empresa || souMaster()) && dadosValidos(chave);
+      allow delete: if logado() && (request.auth.uid == empresa || souMaster());
     }
 
     // Perfil público da empresa (nome, cnpj, contato, cor).
     match /usuarios/{empresa}/perfil/{documento} {
       allow read: if logado() && (request.auth.uid == empresa || souMaster());
-      allow create, update: if logado() && request.auth.uid == empresa;
+      allow create, update: if logado() && request.auth.uid == empresa && perfilValido();
       allow delete: if false;
     }
 

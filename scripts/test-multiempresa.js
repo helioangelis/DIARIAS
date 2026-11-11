@@ -18,7 +18,7 @@ ok('dados por empresa em usuarios/{uid}/dados', src('31-script-core.html').inclu
 ok('perfil salvo em usuarios/{uid}/perfil', auth.includes("collection('perfil').doc('empresa')"));
 ok('regras fecham ctm_data e todo o resto', regras.includes('match /{document=**}') && regras.includes('allow read, write: if false;'));
 ok('regras: dado isolado por empresa + master', regras.includes('request.auth.uid == empresa || souMaster()'));
-ok('regras: master reivindicado uma única vez', regras.includes('allow create: if logado() && !existeMaster();'));
+ok('regras: master reivindicado uma única vez (com validação de forma)', regras.includes('allow create: if logado() && !existeMaster() && masterValido();'));
 ok('regras: somente master lista empresas', regras.includes('allow list: if souMaster();'));
 ok('limites de teste configuráveis pelo master', regras.includes('match /config/limites') && auth.includes('LIMITES.dias') && auth.includes('maxRegistros'));
 ok('conta nova nasce vazia (sem seed automático)', auth.includes('criadoEm:firebase.firestore.FieldValue.serverTimestamp()') && !auth.includes('d.equipamentos=[{'));
