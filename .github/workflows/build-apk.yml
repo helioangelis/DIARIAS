@@ -75,6 +75,22 @@ jobs:
       - name: Sync Capacitor (copia www/ para o projeto Android)
         run: npx cap sync android
 
+      - name: Preparar keystore de release
+        if: ${{ secrets.ANGELIS_KEYSTORE_BASE64 != '' }}
+        env:
+          ANGELIS_KEYSTORE_BASE64: ${{ secrets.ANGELIS_KEYSTORE_BASE64 }}
+          ANGELIS_KEYSTORE_PASSWORD: ${{ secrets.ANGELIS_KEYSTORE_PASSWORD }}
+          ANGELIS_KEY_ALIAS: ${{ secrets.ANGELIS_KEY_ALIAS }}
+          ANGELIS_KEY_PASSWORD: ${{ secrets.ANGELIS_KEY_PASSWORD }}
+        run: |
+          echo "$ANGELIS_KEYSTORE_BASE64" | base64 -d > android/app/angelis-release.keystore
+          {
+            echo "ANGELIS_KEYSTORE_FILE=$GITHUB_WORKSPACE/android/app/angelis-release.keystore"
+            echo "ANGELIS_KEYSTORE_PASSWORD=$ANGELIS_KEYSTORE_PASSWORD"
+            echo "ANGELIS_KEY_ALIAS=$ANGELIS_KEY_ALIAS"
+            echo "ANGELIS_KEY_PASSWORD=$ANGELIS_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Ler versao do aplicativo
         id: app_version
         run: echo "version=$(tr -d '[:space:]' < VERSION_NAME)" >> "$GITHUB_OUTPUT"
@@ -87,6 +103,7 @@ jobs:
         working-directory: android
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep "CN=Angelis Gerenciamento de Obras"
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "package: name='br.com.angelis.gerenciamento' versionCode='${{ github.run_number }}' versionName='${{ steps.app_version.outputs.version }}'"
 
       - name: Preparar canal publico de atualizacao Firebase

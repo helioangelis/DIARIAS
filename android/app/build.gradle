@@ -23,16 +23,28 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // Keystore de release — os valores chegam por variáveis de ambiente
+        // definidas no workflow "Build Angelis APK" (secrets do repositório).
+        // Sem o arquivo configurado, o release cai no debug (fase de dev).
+        release {
+            def ksFile = System.getenv('ANGELIS_KEYSTORE_FILE')
+            if (ksFile != null && !ksFile.isBlank()) {
+                storeFile file(ksFile)
+                storePassword System.getenv('ANGELIS_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANGELIS_KEY_ALIAS')
+                keyPassword System.getenv('ANGELIS_KEY_PASSWORD')
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Temporário para a fase de desenvolvimento: o APK release é
-            // instalável, mas ainda usa a chave debug. Trocar por keystore
-            // de produção antes da distribuição definitiva.
-            signingConfig signingConfigs.debug
+            // Usa a keystore de release quando configurada (CI); local sem
+            // variáveis assina com a debug para não quebrar builds de teste.
+            def hasReleaseKey = System.getenv('ANGELIS_KEYSTORE_FILE') != null && !System.getenv('ANGELIS_KEYSTORE_FILE').isBlank()
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
