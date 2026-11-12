@@ -25,6 +25,11 @@ jobs:
           APP_BUILD: ${{ github.run_number }}
         run: npm run build:html
 
+      - name: Preservar manifesto de atualizações (não existe no repo)
+        run: |
+          mkdir -p www/updates
+          curl -fsSL https://angelis-gerenciamento.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
+
       - name: Autenticar com a conta de serviço
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
