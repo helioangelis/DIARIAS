@@ -24,7 +24,7 @@ service cloud.firestore {
 
     // valor JSON do app (lista/mapa/texto/número/bool/nulo, texto <= ~800KB)
     function valorJsonOk(v) {
-      return (v is list || v is map || v is string || v is number || v is bool || v is null)
+      return (v == null || v is list || v is map || v is string || v is number || v is bool)
         && (!(v is string) || v.size() <= 800 * 1000);
     }
 

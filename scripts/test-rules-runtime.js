@@ -55,7 +55,12 @@ const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'ut
   await t('chave fora da lista de módulos deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_qualquer').set({ value: [1], updatedAt: AGORA() })));
   await t('updatedAt negativo deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_lans').set({ value: [], updatedAt: -5 })));
   await t('updatedAt 2 dias no futuro deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_lans').set({ value: [], updatedAt: AGORA() + 2 * 86400000 })));
-  await t('string gigante dentro do formato (1.3MB) deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_eqs').set({ value: 'x'.repeat(1300 * 1024), updatedAt: AGORA() })));
+  await t('string gigante dentro do formato (1.3MB) deve FALHAR (validação ou limite físico)', async () => {
+    let rejeitado = false;
+    try { await ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_eqs').set({ value: 'x'.repeat(1300 * 1024), updatedAt: AGORA() }); }
+    catch (e) { rejeitado = true; }
+    if (!rejeitado) throw new Error('esperava rejeição da escrita gigante');
+  });
   await t('formato correto do app deve PASSAR', () => assertSucceeds(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_eqs').set({ value: [{ id: 'a', nome: 'Escavadeira' }], updatedAt: AGORA() })));
 
   // 5) MASTER lê/Escreve dados de outra empresa (manutenção — formato validado)
