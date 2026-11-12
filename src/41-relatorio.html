@@ -38,7 +38,7 @@ async function imprimirRelatorioAtivo(){
   if(!window.__relatorioHtmlAtual){toast('Nenhum relatório aberto.','err');return;}
   try{
     if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Printer){
-      await window.Capacitor.Plugins.Printer.printHtml({name:'Relatório Angelis',html:window.__relatorioHtmlAtual});
+      await window.Capacitor.Plugins.Printer.printHtml({name:'Relatório Apont.AI',html:window.__relatorioHtmlAtual});
     }else{
       const fr=document.getElementById('relatorio-frame');
       fr.contentWindow.focus();fr.contentWindow.print();

@@ -53,7 +53,7 @@ async function verificarAtualizacao(){
     const info={version:String(asset.version||'0.0'),build:Number(asset.build)||0};
     if(!_atualizacaoDisponivel(info)){toast(`Você já está na versão ${APP_VERSION} (build ${APP_BUILD||'local'}).`,'ok');return;}
     if(desktop&&window.angelisDesktop.downloadAndInstall){
-      toast(`Baixando Angelis ${info.version}…`,'ok');
+      toast(`Baixando Apont.AI ${info.version}…`,'ok');
       await window.angelisDesktop.downloadAndInstall({url:asset.url,version:info.version,build:info.build});
       return;
     }
@@ -902,7 +902,7 @@ function _ativarAba(scopeSel,panelIdPrefix,id,scrollId){
 
 /* ══ SCREEN NAV ═══════════════════════════════════════════ */
 const HDRS={
-  home:        {title:'Angelis',       sub:'Gerenciamento de Obras',back:false},
+  home:        {title:'Apont.AI',      sub:'Gerenciamento de Obras',back:false},
   cadastros:   {title:'Cadastros',        sub:'Equipamentos, Funcionários, Obras e Atividades',back:true},
   maquinas:    {title:'Lançamentos',      sub:'Controle de Equipamentos',     back:true},
   funcctrl:    {title:'Funcionários',     sub:'Cadastro, diária e relatório', back:true},

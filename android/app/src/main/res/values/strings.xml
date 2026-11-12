@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Angelis Gerenciamento de Obras</string>
-    <string name="title_activity_main">Angelis Gerenciamento de Obras</string>
+    <string name="app_name">Apont.AI</string>
+    <string name="title_activity_main">Apont.AI</string>
     <string name="package_name">br.com.angelis.gerenciamento</string>
     <string name="custom_url_scheme">br.com.angelis.gerenciamento</string>
 </resources>

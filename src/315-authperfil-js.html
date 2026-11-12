@@ -16,7 +16,7 @@ const CORES_EMPRESA=[['#1a3a8a','Azul empresarial'],['#15803d','Verde obra'],['#
 const TELAS_COM_DADOS=['cadastros','maquinas','funcctrl','refeicao','rdo','transporte'];
 function perfilRef(){const u=fsUserUid();return u&&fsDb?fsDb.collection('usuarios').doc(u).collection('perfil').doc('empresa'):null;}
 function configRef(doc){return fsDb?fsDb.collection('config').doc(doc):null;}
-function EMP_NOME(){return (EMP&&EMP.razao?EMP.razao:'').trim()||'Angelis Gerenciamento de Obras';}
+function EMP_NOME(){return (EMP&&EMP.razao?EMP.razao:'').trim()||'Apont.AI';}
 function EMP_FOOTER(){return EMP_NOME()+' · '+((EMP&&EMP.cidade?EMP.cidade:'').trim()||'Uberlândia, MG');}
 function EMP_CIDADE(){return (EMP&&EMP.cidade?EMP.cidade:'').trim()||'Uberlândia, MG';}
 function EMP_INICIAIS(){

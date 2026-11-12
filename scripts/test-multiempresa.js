@@ -56,8 +56,8 @@ if (iniN < 0 || fimN < 0) throw new Error('FAIL funções EMP_NOME/EMP_FOOTER n�
 const ctx = { EMP: { razao: '', cidade: '' } };
 vm.runInNewContext(auth.slice(iniN, fimN), ctx);
 const nome = ctx.EMP_NOME(), footer = ctx.EMP_FOOTER();
-if (nome !== 'Angelis Gerenciamento de Obras') throw new Error('FAIL fallback EMP_NOME: ' + nome);
-if (footer !== 'Angelis Gerenciamento de Obras · Uberlândia, MG') throw new Error('FAIL fallback EMP_FOOTER: ' + footer);
+if (nome !== 'Apont.AI') throw new Error('FAIL fallback EMP_NOME: ' + nome);
+if (footer !== 'Apont.AI · Uberlândia, MG') throw new Error('FAIL fallback EMP_FOOTER: ' + footer);
 console.log('PASS fallback EMP_NOME/EMP_FOOTER sem perfil: ' + nome);
 
 for (const c of checks) {

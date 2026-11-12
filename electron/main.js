@@ -49,7 +49,7 @@ function createWindow() {
     resizable: true,
     center: true,
     show: false,
-    title: 'Angelis Gerenciamento de Obras',
+    title: 'Apont.AI',
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,

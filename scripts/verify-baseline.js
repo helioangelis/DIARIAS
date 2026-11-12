@@ -21,7 +21,7 @@ const workflows = fs.readdirSync(path.join(root, '.github/workflows')).filter((n
 
 check('manifest lists modular source files', manifest.length >= 15 && manifest.includes('31-script-core.html'), `${manifest.length} arquivos`);
 check('source size matches build-62 scale', modulos.length > 470000, `${modulos.length} bytes`);
-check('app title is Angelis Gerenciamento de Obras', modulos.includes('Angelis Gerenciamento de Obras'));
+check('app title is Apont.AI', modulos.includes('<title>Apont.AI</title>'));
 check('Firebase configuration points to own project', modulos.includes('projectId: "angelis-gerenciamento"') && modulos.includes('authDomain: "angelis-gerenciamento.firebaseapp.com"'));
 check('update channel uses own Firebase Hosting', modulos.includes('https://angelis-gerenciamento.web.app/updates/manifest.json'));
 check('updater whitelist allows own domain and GitHub', /angelis-gerenciamento\\.web\\.app/.test(modulos) && modulos.includes('github\\.com'));
@@ -39,9 +39,9 @@ const esperado = manifest.map((nome) => read(path.join('src', nome))).join('\n')
 check('bundle matches modular source byte-for-byte', bundle.length > 0 && bundle === esperado, `${bundle.length} vs ${esperado.length} bytes`);
 
 check('Capacitor app id', capacitor.appId === 'br.com.angelis.gerenciamento');
-check('Capacitor app name', capacitor.appName === 'Angelis Gerenciamento de Obras');
+check('Capacitor app name', capacitor.appName === 'Apont.AI');
 check('Android package', androidGradle.includes('br.com.angelis.gerenciamento'));
-check('Android label', strings.includes('<string name="app_name">Angelis Gerenciamento de Obras</string>'));
+check('Android label', strings.includes('<string name="app_name">Apont.AI</string>'));
 check('APK workflow remains enabled', workflows.includes('build-apk.yml'), workflows.join(', '));
 check('desktop workflow is manual only', !workflows.includes('build-desktop.yml') || read('.github/workflows/build-desktop.yml').includes('workflow_dispatch'));
 check('APK pipeline builds release', apkWorkflow.includes('assembleRelease') && apkWorkflow.includes('app-release.apk'));

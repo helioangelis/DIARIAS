@@ -6,7 +6,7 @@ const source = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'man
 const main = fs.readFileSync(path.join(root, 'electron', 'main.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const checks = [
-  ['menu superior desktop presente', source.includes('id="desktop-menu"') && source.includes('Menu principal do Angelis')],
+  ['menu superior desktop presente', source.includes('id="desktop-menu"') && source.includes('Menu principal do Apont.AI')],
   ['menu desktop possui módulos', source.includes('desktop-menu-modulos') && source.includes("abrirModulo('cadastros')") && source.includes("abrirModulo('transporte')")],
   ['menu desktop possui backup e fechamento', source.includes('exportData();fecharDesktopMenus()') && source.includes('importData();fecharDesktopMenus()') && source.includes('onclick="fecharApp()"')],
   ['menu desktop possui atualização', source.includes('Atualizar aplicativo') && source.includes('verificarAtualizacao();fecharDesktopMenus()')],

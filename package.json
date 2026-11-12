@@ -2,7 +2,7 @@
   "name": "angelis-gerenciamento",
   "version": "1.6.0",
   "private": true,
-  "description": "Angelis Gerenciamento de Obras — gestão de equipamentos, funcionários e obras",
+  "description": "Apont.AI — gestão de equipamentos, funcionários e obras",
   "main": "electron/main.js",
   "scripts": {
     "sync": "cap sync android",
@@ -41,7 +41,7 @@
   },
   "build": {
     "appId": "br.com.angelis.gerenciamento.desktop",
-    "productName": "Angelis Gerenciamento",
+    "productName": "Apont.AI",
     "files": [
       "electron/**/*",
       "www/**/*"
