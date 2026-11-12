@@ -1,4 +1,4 @@
-name: Build Angelis APK
+name: Build Apont.AI APK
 
 permissions:
   contents: write
@@ -132,7 +132,7 @@ jobs:
           repository: helioangelis/Angelis-Gerenciamento-Releases
           token: ${{ secrets.RELEASES_REPO_TOKEN }}
           tag_name: angelis-build-${{ github.run_number }}
-          name: "Angelis Gerenciamento de Obras v${{ steps.app_version.outputs.version }} — build ${{ github.run_number }}"
+          name: "Apont.AI v${{ steps.app_version.outputs.version }} — build ${{ github.run_number }}"
           files: release-assets/angelis-gerenciamento.apk
       - name: Publicar manifesto Firebase via REST sem substituir o site
         env:

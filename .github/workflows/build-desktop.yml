@@ -1,4 +1,4 @@
-name: Build Angelis Desktop
+name: Build Apont.AI Desktop
 
 permissions:
   contents: write
@@ -82,7 +82,7 @@ jobs:
           repository: helioangelis/Angelis-Gerenciamento-Releases
           token: ${{ secrets.RELEASES_REPO_TOKEN }}
           tag_name: angelis-desktop-${{ github.run_number }}
-          name: "Angelis Gerenciamento de Obras v${{ steps.app_version.outputs.version }} — Desktop build ${{ github.run_number }}"
+          name: "Apont.AI v${{ steps.app_version.outputs.version }} — Desktop build ${{ github.run_number }}"
           generate_release_notes: true
           files: |
             release-assets/angelis-gerenciamento-desktop.exe

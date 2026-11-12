@@ -97,3 +97,24 @@ jobs:
           curl -sf http://127.0.0.1:8080/ > /dev/null || (cat emulador.log && exit 1)
       - name: Testar regras em runtime (isolamento + forma/tamanho)
         run: node scripts/test-rules-runtime.js
+
+  deploy-rules:
+    name: Deploy das regras Firestore (produção)
+    runs-on: ubuntu-latest
+    needs: firestore-rules
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Autenticar com a conta de serviço
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "::error::Secret FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO ausente."; exit 1; fi
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+      - name: Deploy das regras
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx firebase-tools@latest deploy --only firestore:rules --project angelis-gerenciamento --force --non-interactive
