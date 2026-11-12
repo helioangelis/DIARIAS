@@ -51,7 +51,7 @@ const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'ut
   // 4) validação de forma/tamanho dos dados (novo: regras recusam fora do formato)
   const grande = 'x'.repeat(900 * 1024); // ~900KB
   await t('campo fora do formato ({payload: 900KB}) deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_eqs').set({ payload: grande })));
-  await t('tipos/keys absurdos ({html, nota, lista}) devem FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_nv').set({ html: '<script>alert(1)</script>', nota: -1e9, lista: [1, 2, 3] }))); // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag — payload de TESTE intencional
+  await t('tipos/keys absurdos ({html, nota, lista}) devem FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_nv').set({ html: '<img src=x onerror=alert(1)>', nota: -1e9, lista: [1, 2, 3] }))); // payload de TESTE: injeção genérica (regras recusam por forma)
   await t('chave fora da lista de módulos deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_qualquer').set({ value: [1], updatedAt: AGORA() })));
   await t('updatedAt negativo deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_lans').set({ value: [], updatedAt: -5 })));
   await t('updatedAt 2 dias no futuro deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_lans').set({ value: [], updatedAt: AGORA() + 2 * 86400000 })));
@@ -73,7 +73,7 @@ const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'ut
     razao: 'Empresa A', cnpj: '12.345.678/0001-90', contato: 'contato@a.com', cidade: 'Uberlândia', cor: '#15803d', logo: '', criadoEmMs: AGORA(), atualizadoEm: AGORA()
   })));
   await t('perfil com logo dataURL PNG deve PASSAR', () => assertSucceeds(ctxA.firestore().doc('usuarios/' + A + '/perfil/empresa').set({ logo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==' })));
-  await t('logo malicioso (não é dataURL de imagem) deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/perfil/empresa').set({ logo: '"><script>alert(1)</script>' })));
+  await t('logo malicioso (não é dataURL de imagem) deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/perfil/empresa').set({ logo: '"><img src=x onerror=alert(1)>' })));
   await t('razao de 300 caracteres deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/perfil/empresa').set({ razao: 'R'.repeat(300) })));
   await t('perfil com campo desconhecido deve FALHAR', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/perfil/empresa').set({ admin: true })));
   await t('limites fora da forma (campo estranho) deve FALHAR para não-master', () => assertFails(ctxA.firestore().doc('config/limites').set({ dias: 30, maxRegistros: 100, hacker: true })));

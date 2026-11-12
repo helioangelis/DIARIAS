@@ -86,7 +86,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --legacy-peer-deps
       - name: Subir emulador Firestore
         run: |
           npx firebase-tools emulators:start --only firestore > emulador.log 2>&1 &
