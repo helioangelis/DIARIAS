@@ -202,10 +202,10 @@ function renderLanList(){
   el.innerHTML='<div class="eqlist">'+lans.map(l=>{
     const viagemMode=l.modoPipa==='viagem';
     const fracTag=(!viagemMode&&l.frac)?'<span class="frac-tag">Frac.</span>':(viagemMode?'<span class="frac-tag">🚚 Viagem</span>':'');
-    const hr=viagemMode?`${l.viagens||0} viagem(ns)`:(l.frac?`${l.tot||'—'} (direto)`:`${l.ini||'—'} → ${l.ter||'—'} (${l.tot||'—'})`);
+    const hr=viagemMode?`${esc(l.viagens)||0} viagem(ns)`:(l.frac?`${esc(l.tot)||'—'} (direto)`:`${esc(l.ini)||'—'} → ${esc(l.ter)||'—'} (${esc(l.tot)||'—'})`);
     const linha2=viagemMode
-      ?`<div class="eqsub">🚚 ${l.viagens||0} viagem(ns) · ⛽ ${l.abs||0} L</div>`
-      :`<div class="eqsub">✅ Efetivas: ${l.efe||'—'} · ⛽ ${l.abs||0} L</div>`;
+      ?`<div class="eqsub">🚚 ${esc(l.viagens)||0} viagem(ns) · ⛽ ${esc(l.abs)||0} L</div>`
+      :`<div class="eqsub">✅ Efetivas: ${esc(l.efe)||'—'} · ⛽ ${esc(l.abs)||0} L</div>`;
     return`<div class="eqitem">
       <div style="flex:1;min-width:0">
         <div class="eqname">📅 ${fmtDate(l.dt)} ${fracTag}</div>

@@ -62,7 +62,7 @@ async function verificarAtualizacao(){
     if(!_atualizacaoDisponivel(info)){toast(`Você já está na versão ${APP_VERSION} (build ${APP_BUILD||'local'}).`,'ok');return;}
     if(desktop&&window.angelisDesktop.downloadAndInstall){
       toast(`Baixando Apont.AI ${info.version}…`,'ok');
-      await window.angelisDesktop.downloadAndInstall({url:asset.url,version:info.version,build:info.build});
+      await window.angelisDesktop.downloadAndInstall({url:asset.url,version:info.version,build:info.build,sha256:asset.sha256});
       return;
     }
     toast(`Nova versão ${info.version} encontrada. O download será iniciado.`,'ok');
@@ -756,17 +756,17 @@ function buildTRow(l,ac){
   const fracTag=l.frac?'<span class="frac-tag">Frac.</span>':'';
   let tds=`<td><strong>${fmtDate(l.dt)}</strong>${fracTag}</td><td>${esc(l.mod)}</td>`;
   if(ac.includes('emp')) tds+=`<td class="td-par">${esc(l.emp)}</td>`;
-  if(ac.includes('ini')) tds+=`<td>${l.ini||'—'}</td><td>${l.ter||'—'}</td>`;
-  if(ac.includes('tot')) tds+=`<td class="td-tot">${l.tot||'—'}</td>`;
+  if(ac.includes('ini')) tds+=`<td>${esc(l.ini)||'—'}</td><td>${esc(l.ter)||'—'}</td>`;
+  if(ac.includes('tot')) tds+=`<td class="td-tot">${esc(l.tot)||'—'}</td>`;
   if(ac.includes('nrm')) tds+=`<td>${l.tot?'09h 00m':'—'}</td>`;
-  if(ac.includes('ext')) tds+=`<td class="td-tot">${l.extra&&l.extra!=='0'?l.extra:(l.tot?'00h 00m':'—')}</td>`;
-  if(ac.includes('par')) tds+=`<td class="td-par">${l.par||0}h</td>`;
-  if(ac.includes('ref')) tds+=`<td class="td-par">${l.ref||0}h</td>`;
-  if(ac.includes('man')) tds+=`<td class="td-par">${l.man||0}h</td>`;
-  if(ac.includes('ali')) tds+=`<td class="td-par">${l.ali||0}h</td>`;
-  if(ac.includes('dis')) tds+=`<td class="td-dis">${l.dis||0}h</td>`;
-  if(ac.includes('efe')) tds+=`<td class="td-efe">${l.efe||'—'}</td>`;
-  if(ac.includes('abs')) tds+=`<td>${l.abs||0} L</td>`;
+  if(ac.includes('ext')) tds+=`<td class="td-tot">${esc(l.extra&&l.extra!=='0'?l.extra:(l.tot?'00h 00m':'—'))}</td>`;
+  if(ac.includes('par')) tds+=`<td class="td-par">${esc(l.par)||0}h</td>`;
+  if(ac.includes('ref')) tds+=`<td class="td-par">${esc(l.ref)||0}h</td>`;
+  if(ac.includes('man')) tds+=`<td class="td-par">${esc(l.man)||0}h</td>`;
+  if(ac.includes('ali')) tds+=`<td class="td-par">${esc(l.ali)||0}h</td>`;
+  if(ac.includes('dis')) tds+=`<td class="td-dis">${esc(l.dis)||0}h</td>`;
+  if(ac.includes('efe')) tds+=`<td class="td-efe">${esc(l.efe)||'—'}</td>`;
+  if(ac.includes('abs')) tds+=`<td>${esc(l.abs)||0} L</td>`;
   tds+=`<td style="white-space:nowrap"><button class="btn btn-edit btn-sm" onclick="abrirEditLan('${escId(l.id)}')">✎</button> <button class="btn btn-er btn-sm" onclick="deletarLan('${escId(l.id)}')">✕</button></td>`;
   return`<tr>${tds}</tr>`;
 }
@@ -789,17 +789,17 @@ function buildTFoot(ac,lans,totH,totEfe,totAbs,tPar,tRef,tMan,tAli,totDis,totExt
 function buildCard(l,ac){
   const fracTag=l.frac?'<span class="frac-tag">Fracionado</span>':'';
   let body='';
-  if(ac.includes('ini'))  body+=`<div class="rel-row"><span class="rel-lbl">Início / Término</span><span class="rel-val">${l.ini||'—'} → ${l.ter||'—'}</span></div>`;
-  if(ac.includes('tot'))  body+=`<div class="rel-row"><span class="rel-lbl">Total de Horas</span><span class="rel-val TOT">${l.tot||'—'}</span></div>`;
+  if(ac.includes('ini'))  body+=`<div class="rel-row"><span class="rel-lbl">Início / Término</span><span class="rel-val">${esc(l.ini)||'—'} → ${esc(l.ter)||'—'}</span></div>`;
+  if(ac.includes('tot'))  body+=`<div class="rel-row"><span class="rel-lbl">Total de Horas</span><span class="rel-val TOT">${esc(l.tot)||'—'}</span></div>`;
   if(ac.includes('nrm')&&l.tot)  body+=`<div class="rel-row"><span class="rel-lbl">Hora Normal</span><span class="rel-val">09h 00m</span></div>`;
-  if(ac.includes('ext')&&l.tot)  body+=`<div class="rel-row"><span class="rel-lbl">Horas Extras</span><span class="rel-val bl">${l.extra&&l.extra!=='0'?l.extra:'00h 00m'}</span></div>`;
-  if(ac.includes('efe'))  body+=`<div class="rel-row"><span class="rel-lbl">Horas Efetivas</span><span class="rel-val ok">${l.efe||'—'}</span></div>`;
-  if(ac.includes('dis')&&(parseFloat(l.dis)||0)>0) body+=`<div class="rel-row"><span class="rel-lbl">À Disposição</span><span class="rel-val bl">${l.dis||0}h</span></div>`;
+  if(ac.includes('ext')&&l.tot)  body+=`<div class="rel-row"><span class="rel-lbl">Horas Extras</span><span class="rel-val bl">${esc(l.extra&&l.extra!=='0'?l.extra:'00h 00m')}</span></div>`;
+  if(ac.includes('efe'))  body+=`<div class="rel-row"><span class="rel-lbl">Horas Efetivas</span><span class="rel-val ok">${esc(l.efe)||'—'}</span></div>`;
+  if(ac.includes('dis')&&(parseFloat(l.dis)||0)>0) body+=`<div class="rel-row"><span class="rel-lbl">À Disposição</span><span class="rel-val bl">${esc(l.dis)||0}h</span></div>`;
   const showPR=ac.includes('par')||ac.includes('ref');
-  if(showPR)body+=`<div class="rel-row"><span class="rel-lbl">Parada / Refeição</span><span class="rel-val">${ac.includes('par')?l.par||0:'-'}h / ${ac.includes('ref')?l.ref||0:'-'}h</span></div>`;
+  if(showPR)body+=`<div class="rel-row"><span class="rel-lbl">Parada / Refeição</span><span class="rel-val">${ac.includes('par')?esc(l.par)||0:'-'}h / ${ac.includes('ref')?esc(l.ref)||0:'-'}h</span></div>`;
   const showMA=ac.includes('man')||ac.includes('ali');
-  if(showMA)body+=`<div class="rel-row"><span class="rel-lbl">Manut. / Aliment.</span><span class="rel-val">${ac.includes('man')?l.man||0:'-'}h / ${ac.includes('ali')?l.ali||0:'-'}h</span></div>`;
-  if(ac.includes('abs'))  body+=`<div class="rel-row"><span class="rel-lbl">Abastecimento</span><span class="rel-val">${l.abs||0} L</span></div>`;
+  if(showMA)body+=`<div class="rel-row"><span class="rel-lbl">Manut. / Aliment.</span><span class="rel-val">${ac.includes('man')?esc(l.man)||0:'-'}h / ${ac.includes('ali')?esc(l.ali)||0:'-'}h</span></div>`;
+  if(ac.includes('abs'))  body+=`<div class="rel-row"><span class="rel-lbl">Abastecimento</span><span class="rel-val">${esc(l.abs)||0} L</span></div>`;
   const empFt=ac.includes('emp')?`<span class="rel-emp">🏢 ${esc(l.emp)}</span>`:`<span></span>`;
   return`<div class="rel-card">
     <div class="rel-card-hd"><span class="rel-date">📅 ${fmtDate(l.dt)} ${fracTag}</span><span class="rel-equip">${esc(l.mod)}</span></div>

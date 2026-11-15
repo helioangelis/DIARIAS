@@ -212,7 +212,7 @@ function renderDiaList(){
           <span>📅 ${fmtDate(d.dt)}</span>
           <span>🔧 ${esc(d.funcao)}</span>
           ${d.obra?`<span>🏗 ${esc(d.obra)}</span>`:''}
-          <span>🕒 ${d.entrada||'—'} às ${d.saida||'—'} · ${(d.modoCalculo||'diaria')==='diaria'?'Diária completa':'jornada '+(Number(d.jornada)||8)+'h · trabalhadas '+formatarHorasDiaria(d.horasEfetivas||0)}</span>
+          <span>🕒 ${esc(d.entrada)||'—'} às ${esc(d.saida)||'—'} · ${(d.modoCalculo||'diaria')==='diaria'?'Diária completa':'jornada '+(Number(d.jornada)||8)+'h · trabalhadas '+formatarHorasDiaria(d.horasEfetivas||0)}</span>
           <span>⏱ Extra almoço: ${formatarHorasDiaria((Number(d.extraAlmocoMin)||0)/60)}</span>
           <span>⌛ Após 17h: ${formatarHorasDiaria((Number(d.extraApos17Min)||0)/60)}</span>
           <span><strong>${(d.modoCalculo||'diaria')==='diaria'?'📅 Diária computada':'⏳ Somente horas'} · Total extra: ${formatarHorasDiaria(extras)}</strong></span>
