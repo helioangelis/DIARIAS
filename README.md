@@ -65,9 +65,9 @@ O botão **Atualizar** consulta o manifesto público em `https://angelis-gerenci
 
 ## Controle de versão
 
-A versão visível do aplicativo fica no arquivo `VERSION_NAME` e segue o formato `1.0`, `1.1`, `1.2` etc. Para uma nova etapa, altere esse arquivo e publique; o workflow usa essa versão no APK e mantém o `versionCode` crescente da execução.
+A versão do produto fica no arquivo `VERSION_NAME` e segue o formato `1.0`, `1.1`, `1.2` etc. O número do build é o `github.run_number` do workflow correspondente; APK e desktop têm sequências independentes. O usuário encontra versão e build no menu **Ajuda** do desktop e em **Ajuda / Sobre** na tela inicial móvel. No APK, o número do build também alimenta o `versionCode`.
 
-O workflow também verifica a assinatura da APK com `apksigner` antes de publicar. A Release continua usando a mesma chave debug estável do projeto durante o desenvolvimento. Se o Android mostrar “aplicativo não verificado”, habilite a instalação de fontes desconhecidas para o aplicativo usado para abrir o APK e confirme que não está tentando instalar uma build antiga sobre uma mais nova.
+O workflow verifica a assinatura do APK com `apksigner` antes de publicar e requer a keystore de release nos secrets `ANGELIS_KEYSTORE_BASE64`, `ANGELIS_KEYSTORE_PASSWORD`, `ANGELIS_KEY_ALIAS` e `ANGELIS_KEY_PASSWORD`. Uma compilação local sem essas variáveis usa a chave debug; esse APK é apenas de teste e pode não atualizar uma instalação assinada pela chave de produção. Não versione nem compartilhe keystores ou senhas. Se o Android mostrar “aplicativo não verificado”, habilite a instalação de fontes desconhecidas para o aplicativo usado para abrir o APK e confirme que não está tentando instalar uma build antiga sobre uma mais nova.
 
 ## Transporte e tickets
 

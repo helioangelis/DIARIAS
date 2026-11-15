@@ -193,6 +193,8 @@ button:focus-visible,.btn:focus-visible,.tnb:focus-visible,.nbt:focus-visible,.m
 .desktop-menu-dropdown button{display:block;width:100%;border:0;background:transparent;text-align:left;color:var(--tx);padding:9px 11px;border-radius:5px;font-family:'Barlow',sans-serif;font-size:13px;cursor:pointer}
 .desktop-menu-dropdown button:hover{background:var(--s2);color:var(--red)}
 .desktop-menu-separator{height:1px;background:var(--br);margin:5px 4px}
+.desktop-menu-version{display:flex;flex-direction:column;gap:3px;margin:5px 4px 2px;padding:8px 7px 4px;border-top:1px solid var(--br);color:var(--mu);font-size:11px;line-height:1.4}
+.desktop-menu-version strong{color:var(--tx);font-size:12px;font-weight:700}
 .desktop-menu-caption{color:var(--mu);font-size:11px;letter-spacing:.7px;text-transform:uppercase}
 
 /* TABS */
@@ -522,6 +524,10 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
         <button type="button" onclick="abrirModulo('backup');fecharDesktopMenus()">Backup &amp; dados</button>
         <button type="button" onclick="abrirModulo('perfil');fecharDesktopMenus()">Minha empresa</button>
         <button type="button" onclick="verificarAtualizacao();fecharDesktopMenus()">Atualizar aplicativo</button>
+        <div id="app-version-desktop" class="desktop-menu-version" role="note" aria-label="Versão instalada">
+          <span>Versão instalada</span>
+          <strong>v__APP_VERSION__ · build __APP_BUILD__</strong>
+        </div>
         <div class="desktop-menu-separator"></div>
         <button type="button" onclick="authSairPerguntar();fecharDesktopMenus()">Sair da conta</button>
       </div>
