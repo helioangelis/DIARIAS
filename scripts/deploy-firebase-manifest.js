@@ -138,9 +138,21 @@ async function main() {
   try { serviceAccount = JSON.parse(rawCredentials); }
   catch { throw new Error('O segredo FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO não contém JSON válido.'); }
   const manifestPath = process.argv[2] || 'www/updates/manifest.json';
-  const siteId = process.argv[3] || 'angelis-gerenciamento';
-  const result = await deployManifest({ serviceAccount, manifestPath, siteId });
-  console.log(`Manifesto publicado no Firebase Hosting: ${result.releaseName} (versão clonada ${result.sourceVersion} -> ${result.versionName}).`);
+  // Canal de atualização vive nos DOIS sites: apontai.web.app (novo) e o antigo,
+  // porque os instaladores já distribuídos ainda podem apontar para o antigo.
+  const sites = ['apontai', 'angelis-gerenciamento'];
+  const resultados = [];
+  for (const siteId of sites) {
+    try {
+      const result = await deployManifest({ serviceAccount, manifestPath, siteId });
+      console.log(`Manifesto publicado no Firebase Hosting (${siteId}): ${result.releaseName} (versão clonada ${result.sourceVersion} -> ${result.versionName}).`);
+      resultados.push({ siteId, ok: true });
+    } catch (e) {
+      console.warn(`Falha no deploy do manifesto em "${siteId}": ${e.message}`);
+      resultados.push({ siteId, ok: false, erro: e.message });
+    }
+  }
+  if (resultados.every(r => !r.ok)) throw new Error('Nenhum dos sites aceitou o deploy do manifesto.');
 }
 
 if (require.main === module) {

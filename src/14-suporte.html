@@ -2,7 +2,18 @@
 <div id="screen-suporte" class="screen">
   <div class="cad-scroll" id="suporte-scroll">
     <div class="card" style="margin-bottom:14px">
-      <p style="margin:0 0 10px;color:var(--mu);font-size:13px">Empresas que criaram conta no sistema. O teste dura <b data-limite-dias>15 dias</b> e <b data-limite-reg>50 registros</b> (ajustável em config/limites). Libere após o pagamento; suspenda em caso de inadimplência — o cliente mantém o backup, mas os módulos travam.</p>
+      <h3 style="margin:0 0 6px;border-bottom:1px solid var(--br);padding-bottom:8px">⏳ Regras do teste (todas as empresas)</h3>
+      <p style="margin:0 0 10px;color:var(--mu);font-size:13px">Vale para toda empresa em período de teste (empresas com assinatura ativa não são afetadas). Altera no Firebase e no app dos clientes no próximo acesso.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <div class="fg" style="flex:1 1 120px;margin:0"><label for="sup-lim-dias">Dias de teste</label>
+          <input type="number" id="sup-lim-dias" min="0" max="3650" inputmode="numeric"></div>
+        <div class="fg" style="flex:1 1 140px;margin:0"><label for="sup-lim-reg">Máx. registros</label>
+          <input type="number" id="sup-lim-reg" min="0" max="100000" inputmode="numeric"></div>
+        <button class="bkp-btn bkp-export" onclick="suporteSalvarLimites()" style="flex:0 0 auto">💾 Salvar limites</button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <p style="margin:0 0 10px;color:var(--mu);font-size:13px">Empresas que criaram conta no sistema. Libere após o pagamento; suspenda em caso de inadimplência — o cliente mantém o backup, mas os módulos travam.</p>
       <div class="backup-btns" style="margin-bottom:0">
         <button class="bkp-btn bkp-export" onclick="suporteListar()">↻ Recarregar lista</button>
       </div>

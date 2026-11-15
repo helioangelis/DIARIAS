@@ -114,7 +114,7 @@ jobs:
           mkdir -p www/updates
           mkdir -p release-assets
           cp android/app/build/outputs/apk/release/app-release.apk release-assets/angelis-gerenciamento.apk
-          curl -fsSL https://angelis-gerenciamento.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
+          curl -fsSL https://apontai.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
           node scripts/write-update-manifest.js apk "${{ steps.app_version.outputs.version }}" "${{ github.run_number }}" angelis-gerenciamento.apk "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-build-${{ github.run_number }}/angelis-gerenciamento.apk"
 
       - name: Verificar credencial de publicacao Firebase

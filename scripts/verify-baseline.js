@@ -23,8 +23,8 @@ check('manifest lists modular source files', manifest.length >= 15 && manifest.i
 check('source size matches build-62 scale', modulos.length > 470000, `${modulos.length} bytes`);
 check('app title is Apont.AI', modulos.includes('<title>Apont.AI</title>'));
 check('Firebase configuration points to own project', modulos.includes('projectId: "angelis-gerenciamento"') && modulos.includes('authDomain: "angelis-gerenciamento.firebaseapp.com"'));
-check('update channel uses own Firebase Hosting', modulos.includes('https://angelis-gerenciamento.web.app/updates/manifest.json'));
-check('updater whitelist allows own domain and GitHub', /angelis-gerenciamento\\.web\\.app/.test(modulos) && modulos.includes('github\\.com'));
+check('update channel uses own Firebase Hosting', modulos.includes('https://apontai.web.app/updates/manifest.json') && modulos.includes('https://angelis-gerenciamento.web.app/updates/manifest.json'));
+check('updater whitelist allows own domain and GitHub', /apontai\\.web\\.app/.test(modulos) && /angelis-gerenciamento\\.web\\.app/.test(modulos) && modulos.includes('github\\.com'));
 check('all core modules remain in source', ['RDO', 'TRANSPORTE', 'REFEIÇÕES', 'CHEGADA/SAÍDA DE MATERIAIS'].every((marker) => modulos.includes(marker)));
 check('GitHub token is not embedded', !/ghp_[A-Za-z0-9]{20,}/.test(modulos));
 check('real operational backup is absent', !fs.existsSync(path.join(root, 'CTM-backup.json')) && !fs.existsSync(path.join(root, 'Angelis-backup.json')));

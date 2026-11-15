@@ -1,7 +1,8 @@
 <script>
 const APP_VERSION='__APP_VERSION__';
 const APP_BUILD=Number('__APP_BUILD__')||0;
-const APP_UPDATE_MANIFEST='https://angelis-gerenciamento.web.app/updates/manifest.json';
+const APP_UPDATE_MANIFEST='https://apontai.web.app/updates/manifest.json';
+const APP_UPDATE_MANIFEST_ALT='https://angelis-gerenciamento.web.app/updates/manifest.json';
 const APP_GITHUB_RELEASES='https://api.github.com/repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100';
 let _updateBusy=false;
 function _versaoNumerica(v){return String(v||'0').split('.').map(n=>parseInt(n)||0).slice(0,3).reduce((n,x)=>n*1000+x,0);}
@@ -34,22 +35,29 @@ async function verificarAtualizacao(){
   try{
     const desktop=!!window.angelisDesktop;
     const platform=desktop?'desktop':'apk';
+    const manifestURL=String(APP_UPDATE_MANIFEST);
+    let manifestResult=null;
+    try{manifestResult=await _buscarJSON(`${manifestURL}?t=${Date.now()}`,{Accept:'application/json'});}
+    catch(e){
+      console.warn('Manifesto principal indisponível; tentando canal alternativo:',e);
+      manifestResult=await _buscarJSON(`${APP_UPDATE_MANIFEST_ALT}?t=${Date.now()}`,{Accept:'application/json'});
+    }
     const results=await Promise.allSettled([
-      _buscarJSON(`${APP_UPDATE_MANIFEST}?t=${Date.now()}`,{Accept:'application/json'}),
+      Promise.resolve(manifestResult),
       _buscarJSON(APP_GITHUB_RELEASES,{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
     ]);
     let asset=null;
     if(results[0].status==='fulfilled'){
       const manifest=results[0].value||{};
       asset=desktop?manifest.desktop:manifest.apk;
-      if(asset&&asset.url&&!/^https:\/\/(github\.com|release-assets\.githubusercontent\.com|angelis-gerenciamento\.web\.app)\//i.test(String(asset.url)))asset=null;
+      if(asset&&asset.url&&!/^https:\/\/(github\.com|release-assets\.githubusercontent\.com|apontai\.web\.app|angelis-gerenciamento\.web\.app)\//i.test(String(asset.url)))asset=null;
     }else console.warn('Manifesto Firebase indisponível; tentando GitHub Releases:',results[0].reason);
     if(results[1].status==='fulfilled'){
       const releaseAsset=_releaseAssetFromGithub(results[1].value,platform);
       if(releaseAsset&&(!asset||(Number(releaseAsset.build)||0)>(Number(asset.build)||0)))asset=releaseAsset;
     }else console.warn('GitHub Releases indisponível:',results[1].reason);
     if(!asset?.url)throw new Error('Nenhum instalador disponível para esta plataforma.');
-    if(!/^https:\/\/(github\.com|release-assets\.githubusercontent\.com|angelis-gerenciamento\.web\.app)\//i.test(String(asset.url)))throw new Error('Link de atualização não autorizado.');
+    if(!/^https:\/\/(github\.com|release-assets\.githubusercontent\.com|apontai\.web\.app|angelis-gerenciamento\.web\.app)\//i.test(String(asset.url)))throw new Error('Link de atualização não autorizado.');
     const info={version:String(asset.version||'0.0'),build:Number(asset.build)||0};
     if(!_atualizacaoDisponivel(info)){toast(`Você já está na versão ${APP_VERSION} (build ${APP_BUILD||'local'}).`,'ok');return;}
     if(desktop&&window.angelisDesktop.downloadAndInstall){
@@ -997,7 +1005,7 @@ function abrirModulo(id){
     renderTranspList();
     if(!document.getElementById('transp-dt').value)document.getElementById('transp-dt').value=todayISO();
   }
-  if(id==='suporte'&&typeof suporteListar==='function'){document.getElementById('suporte-scroll').scrollTop=0;suporteListar();}
+  if(id==='suporte'&&typeof suporteListar==='function'){document.getElementById('suporte-scroll').scrollTop=0;suporteListar();suporteCarregarLimites();}
 }
 function voltarHome(){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));

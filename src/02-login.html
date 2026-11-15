@@ -1,6 +1,35 @@
 <div id="screen-login" class="screen">
   <div class="login-scroll">
-    <div class="card login-box">
+    <!-- ══ LANDING INSTITUCIONAL (visível para quem não está logado) ═════ -->
+    <div id="login-landing" class="card" style="margin:0 0 14px;text-align:center;padding:22px 18px">
+      <div class="login-title" style="font-size:34px">Apont.AI</div>
+      <div class="login-sub" style="margin-bottom:12px">Gerenciamento de Obras</div>
+      <p style="color:var(--tx);font-size:15px;line-height:1.5;margin:0 auto 16px;max-width:520px">Gestão de <b>equipamentos, funcionários e obras</b> no celular ou no computador — com relatórios em PDF e dados da sua empresa no nome, no logo e na cor.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;text-align:left;margin-bottom:16px">
+        <div class="card" style="flex:1 1 150px;max-width:220px;margin:0;padding:12px">
+          <div style="font-size:22px">📶</div><b style="color:var(--tx)">Funciona offline</b>
+          <p style="color:var(--mu);font-size:12px;margin:4px 0 0">Lança na obra sem sinal; os dados sincronizam sozinhos depois.</p>
+        </div>
+        <div class="card" style="flex:1 1 150px;max-width:220px;margin:0;padding:12px">
+          <div style="font-size:22px">🧰</div><b style="color:var(--tx)">Tudo em um app</b>
+          <p style="color:var(--mu);font-size:12px;margin:4px 0 0">Máquinas, diárias, refeições, RDO e transporte de material.</p>
+        </div>
+        <div class="card" style="flex:1 1 150px;max-width:220px;margin:0;padding:12px">
+          <div style="font-size:22px">🏢</div><b style="color:var(--tx)">Sua marca</b>
+          <p style="color:var(--mu);font-size:12px;margin:4px 0 0">Logo e cor da empresa no app e nos relatórios impressos.</p>
+        </div>
+      </div>
+      <div class="card" style="margin:0 auto 16px;max-width:420px;padding:14px;border:2px solid var(--red)">
+        <div style="font-size:26px;font-weight:800;color:var(--tx)">R$ 99/mês</div>
+        <div style="color:var(--mu);font-size:13px;margin:4px 0 10px">por empresa · usuários ilimitados · sem fidelidade</div>
+        <div style="color:var(--ok);font-weight:700;font-size:14px;margin-bottom:12px">🎁 Teste grátis por 15 dias — sem cartão</div>
+        <!-- WHATSAPP: troque o número abaixo (formato 55 + DDD + número) -->
+        <a href="https://wa.me/5531999999999?text=Ol%C3%A1!%20Quero%20conhecer%20o%20Apont.AI%20para%20a%20minha%20empresa." target="_blank" rel="noopener" class="btn btn-new" style="display:block;width:100%;box-sizing:border-box;text-decoration:none;background:#25d366;color:#fff">💬 Falar no WhatsApp</a>
+      </div>
+      <a href="javascript:document.getElementById('lg-email').focus()" style="color:var(--bluB);font-weight:700;text-decoration:none">↓ Já quero testar — a conta se cria logo abaixo</a>
+    </div>
+    <!-- ══ LOGIN / CRIAR CONTA ═══════════════════════════════════════════ -->
+    <div class="card login-box" id="login-box">
       <div class="login-brand">
         <div class="login-title">Apont.AI</div>
         <div class="login-sub">Gerenciamento de Obras</div>

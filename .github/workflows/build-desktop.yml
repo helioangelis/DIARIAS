@@ -58,7 +58,7 @@ jobs:
           installer=$(find dist-electron -maxdepth 1 -type f -name '*.exe' | head -n 1)
           test -n "$installer"
           cp "$installer" release-assets/angelis-gerenciamento-desktop.exe
-          curl -fsSL https://angelis-gerenciamento.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
+          curl -fsSL https://apontai.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
           node scripts/write-update-manifest.js desktop "$(tr -d '[:space:]' < VERSION_NAME)" "${{ github.run_number }}" angelis-gerenciamento-desktop.exe "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-desktop-${{ github.run_number }}/angelis-gerenciamento-desktop.exe"
 
       - name: Verificar credencial de publicação Firebase

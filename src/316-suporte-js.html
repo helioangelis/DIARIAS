@@ -3,6 +3,32 @@
 /* Painel do criador do sistema: lista as empresas, mostra o estado do teste
    e permite liberar (assinatura ativa) ou suspender. Escritas vão para
    usuarios/{uid}/assinatura/situacao — exclusivas do MASTER nas regras. */
+function suporteCarregarLimites(){
+  const di=document.getElementById('sup-lim-dias'),ri=document.getElementById('sup-lim-reg');
+  if(!di||!ri)return Promise.resolve();
+  di.value=String(LIMITES.dias||0);ri.value=String(LIMITES.maxRegistros||0);
+  if(!fsDb)return Promise.resolve();
+  return fsDb.doc('config/limites').get().then(function(s){
+    if(s.exists&&s.data()){
+      const d=s.data();
+      if(Number(d.dias)>=0)di.value=String(d.dias);
+      if(Number(d.maxRegistros)>=0)ri.value=String(d.maxRegistros);
+    }
+  }).catch(function(e){console.warn('Limites falhou:',e.code||e);});
+}
+function suporteSalvarLimites(){
+  if(!eMaster()){toast('Exclusivo do criador do sistema.','err');return;}
+  const di=document.getElementById('sup-lim-dias'),ri=document.getElementById('sup-lim-reg');
+  if(!di||!ri)return;
+  const dias=parseInt(di.value,10),reg=parseInt(ri.value,10);
+  if(isNaN(dias)||isNaN(reg)){toast('Preencha os dois campos com números.','err');return;}
+  if(dias<0||dias>3650||reg<0||reg>100000){toast('Valores fora do permitido (dias 0–3650, registros 0–100000).','err');return;}
+  if(!confirm('Alterar as regras do teste para TODAS as empresas em teste?\n\nTeste: '+dias+' dias / '+reg+' registros.\n\nEmpresas com assinatura ativa não são afetadas.'))return;
+  fsDb.doc('config/limites').set({dias:dias,maxRegistros:reg}).then(function(){
+    LIMITES={dias:dias,maxRegistros:reg};
+    toast('Regras do teste atualizadas: '+dias+' dias / '+reg+' registros.','ok');
+  }).catch(function(e){toast('Falha ao salvar limites: '+(e.code||e),'err');});
+}
 function suporteDiasRestantes(criadoEmMs){
   const dias=Math.floor((Date.now()-(criadoEmMs||0))/86400000);
   return Math.max(0,(LIMITES.dias||0)-dias);
