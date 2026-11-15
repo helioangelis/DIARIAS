@@ -1,0 +1,75 @@
+<!-- ══ SUPORTE — JS (somente MASTER) ════════════════════════ -->
+<script>
+/* Painel do criador do sistema: lista as empresas, mostra o estado do teste
+   e permite liberar (assinatura ativa) ou suspender. Escritas vão para
+   usuarios/{uid}/assinatura/situacao — exclusivas do MASTER nas regras. */
+function suporteDiasRestantes(criadoEmMs){
+  const dias=Math.floor((Date.now()-(criadoEmMs||0))/86400000);
+  return Math.max(0,(LIMITES.dias||0)-dias);
+}
+function suporteEstadoLabel(item){
+  if(item.uid===MASTER_UID)return '<span style="color:var(--bluB)">● conta MASTER (você)</span>';
+  if(item.ass&&item.ass.status==='ativa')return '<span style="color:var(--ok)">● assinatura ativa</span>';
+  if(item.ass&&item.ass.status==='suspensa')return '<span style="color:var(--warn)">● assinatura suspensa</span>';
+  const rest=suporteDiasRestantes(item.criadoEmMs);
+  const teto=item.registros>=LIMITES.maxRegistros;
+  if(rest<=0||teto)return '<span style="color:var(--red)">● teste encerrado</span>';
+  return '<span style="color:var(--mu)">● teste: '+rest+' dia(s) · '+item.registros+'/'+LIMITES.maxRegistros+' registros</span>';
+}
+function suporteListar(){
+  if(!eMaster()){toast('Painel exclusivo do criador do sistema.','err');return;}
+  const lista=document.getElementById('suporte-lista');
+  if(!lista)return;
+  lista.innerHTML='<div class="empty" style="padding:14px"><div class="ei">⏳</div><p>Carregando empresas...</p></div>';
+  fsDb.collection('usuarios').get().then(function(snap){
+    const promessas=[];
+    snap.forEach(function(doc){
+      const uid=doc.id;
+      promessas.push(Promise.all([
+        fsDb.collection('usuarios').doc(uid).collection('perfil').doc('empresa').get(),
+        fsDb.collection('usuarios').doc(uid).collection('assinatura').doc('situacao').get(),
+        fsDb.collection('usuarios').doc(uid).collection('dados').get()
+      ]).then(function(rs){
+        let registros=0;
+        rs[2].forEach(function(d){const v=d.data();if(v&&Array.isArray(v.items))registros+=v.items.length;});
+        const p=rs[0].exists&&rs[0].data()?rs[0].data():null;
+        const criadoMs=p&&p.criadoEm&&typeof p.criadoEm.toMillis==='function'?p.criadoEm.toMillis():(Number(p&&p.criadoEmMs)||0);
+        return {uid:uid,nome:(p&&p.razao||'').trim()||'(sem nome definido)',criadoEmMs:criadoMs,ass:(rs[1].exists&&rs[1].data())||null,registros:registros};
+      }));
+    });
+    return Promise.all(promessas);
+  }).then(function(itens){
+    itens.sort(function(a,b){
+      if((a.ass&&a.ass.status==='ativa')!==!!(b.ass&&b.ass.status==='ativa'))return a.ass&&a.ass.status==='ativa'?1:-1;
+      return b.criadoEmMs-a.criadoEmMs;
+    });
+    window.__suporteItens=itens;
+    if(!itens.length){lista.innerHTML='<div class="empty" style="padding:14px"><div class="ei">🏢</div><p>Nenhuma empresa além da sua ainda.</p></div>';return;}
+    lista.innerHTML=itens.map(function(it,i){
+      return '<div class="card" style="margin-bottom:12px">'
+        +'<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">'
+        +'<div style="min-width:0"><div style="font-weight:700;color:var(--tx)">'+esc(it.nome)+'</div>'
+        +'<div style="color:var(--mu);font-size:12px;word-break:break-all">'+esc(it.uid)+'</div></div>'
+        +'<div style="font-size:13px;white-space:nowrap">'+suporteEstadoLabel(it)+'</div></div>'
+        +'<div class="backup-btns" style="margin:10px 0 0">'
+        +'<button class="bkp-btn bkp-export" onclick="suporteDefinirStatus('+i+',\'ativa\')">✔ Liberar</button>'
+        +'<button class="bkp-btn bkp-import" onclick="suporteDefinirStatus('+i+',\'suspensa\')">⏸ Suspender</button>'
+        +'</div></div>';
+    }).join('');
+  }).catch(function(e){
+    lista.innerHTML='<div class="empty" style="padding:14px"><div class="ei">⚠</div><p>Falha ao listar: '+esc(e.code||e.message||String(e))+'</p></div>';
+  });
+}
+function suporteDefinirStatus(i,status){
+  const it=window.__suporteItens&&window.__suporteItens[i];
+  if(!it||!eMaster())return;
+  const msg=status==='ativa'?'Liberar a assinatura de "'+it.nome+'"?\n\nA empresa volta a usar todos os módulos, sem limite de teste.':'Suspender a assinatura de "'+it.nome+'"?\n\nOs módulos de lançamento serão bloqueados; o backup continua liberado.';
+  if(!confirm(msg))return;
+  const ref=fsDb.collection('usuarios').doc(it.uid).collection('assinatura').doc('situacao');
+  const dados={status:status,liberadoEm:Date.now()};
+  ref.set(dados).then(function(){
+    toast(status==='ativa'?'Empresa liberada: '+it.nome:'Empresa suspensa: '+it.nome,'ok');
+    suporteListar();
+  }).catch(function(e){toast('Falha ao atualizar assinatura: '+(e.code||e),'err');});
+}
+</script>

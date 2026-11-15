@@ -90,6 +90,16 @@ service cloud.firestore {
       allow write: if souMaster() && limitesValidos();
     }
 
+    // Assinatura da empresa (liberação pós-teste): { status: 'ativa'|'suspensa', liberadoEm, obs? }
+    // Somente o MASTER (criador do sistema) escreve; a empresa só lê o próprio estado.
+    function assinaturaValida() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['status','liberadoEm','obs'])
+        && d.status is string && d.status in ['ativa','suspensa']
+        && d.liberadoEm is number && d.liberadoEm >= 0 && d.liberadoEm <= request.time.toMillis() + 86400000
+        && (!('obs' in d) || (d.obs is string && d.obs.size() <= 280));
+    }
+
     // Dados de cada empresa: isolados por conta; MASTER mantém acesso de manutenção.
     match /usuarios/{empresa}/dados/{chave} {
       allow read: if logado() && (request.auth.uid == empresa || souMaster());
@@ -102,6 +112,12 @@ service cloud.firestore {
       allow read: if logado() && (request.auth.uid == empresa || souMaster());
       allow create, update: if logado() && request.auth.uid == empresa && perfilValido();
       allow delete: if false;
+    }
+
+    // Assinatura da empresa (liberação pós-teste) — escrita exclusiva do MASTER.
+    match /usuarios/{empresa}/assinatura/{documento} {
+      allow read: if logado() && (request.auth.uid == empresa || souMaster());
+      allow create, update, delete: if logado() && souMaster() && assinaturaValida();
     }
 
     // Listagem de empresas somente para o MASTER (navegação de suporte).

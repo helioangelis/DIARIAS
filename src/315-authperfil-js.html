@@ -10,7 +10,7 @@
 /* ══ PERFIL DA EMPRESA ═════════════════════════════════════ */
 let EMP={razao:'',cnpj:'',contato:'',cidade:'',cor:'',logo:'',criadoEm:0};
 let EMP_NOVO=false;
-let MASTER_UID=null,LIMITES={dias:15,maxRegistros:50};
+let MASTER_UID=null,LIMITES={dias:15,maxRegistros:50},ASSINATURA={status:'',liberadoEm:0};
 const CORES_EMPRESA=[['#1a3a8a','Azul empresarial'],['#15803d','Verde obra'],['#92400e','Âmbar'],
   ['#6d28d9','Roxo'],['#9f1239','Vinho'],['#1f2937','Grafite']];
 const TELAS_COM_DADOS=['cadastros','maquinas','funcctrl','refeicao','rdo','transporte'];
@@ -91,8 +91,9 @@ function onAuthEntrou(user){
   document.body.classList.remove('sem-auth');
   esconderTelaLogin();
   dbSalvarEmail(user&&user.email);
-  const boasVindas=Promise.all([fsCarregarMaster(),fsCarregarLimites(),fsCarregarPerfilEmpresa()]);
+  const boasVindas=Promise.all([fsCarregarMaster(),fsCarregarLimites(),fsCarregarPerfilEmpresa(),fsCarregarAssinatura()]);
   boasVindas.then(function(){
+    atualizarVisibilidadeMaster();
     if(MASTER_UID)return null;
     return tentarReivindicarMaster();
   }).then(function(){
@@ -178,9 +179,28 @@ function tentarReivindicarMaster(){
       if(s.exists)throw new Error('Master já reivindicado por outra conta.');
       tr.set(ref,{uid:u,reivindicadoEm:Date.now()});
     });
-  }).then(function(){MASTER_UID=u;toast('Conta do criador (MASTER) ativada neste e-mail.','ok');return true;})
+  }).then(function(){MASTER_UID=u;toast('Conta do criador (MASTER) ativada neste e-mail.','ok');atualizarVisibilidadeMaster();return true;})
     .catch(function(){return false;});
 }
+function atualizarVisibilidadeMaster(){
+  const m=eMaster();
+  const card=document.getElementById('mod-suporte');
+  if(card)card.style.display=m?'':'none';
+  const item=document.getElementById('menu-suporte-master');
+  if(item)item.style.display=m?'':'none';
+}
+function fsCarregarAssinatura(){
+  if(!fsDb||!fsUserUid())return Promise.resolve();
+  const ref=fsDb.collection('usuarios').doc(fsUserUid()).collection('assinatura').doc('situacao');
+  return ref.get().then(function(s){
+    if(s.exists&&s.data()){
+      const d=s.data();
+      ASSINATURA={status:(d.status||''),liberadoEm:(Number(d.liberadoEm)||0)};
+    }else ASSINATURA={status:'',liberadoEm:0};
+  }).catch(function(e){console.warn('Assinatura falhou:',e.code||e);ASSINATURA={status:'',liberadoEm:0};});
+}
+function fsAssinaturaAtiva(){return ASSINATURA.status==='ativa';}
+function fsAssinaturaSuspensa(){return ASSINATURA.status==='suspensa';}
 function fsTotalRegistros(){
   let t=0;
   if(typeof FS_KEYS==='function'||Array.isArray(FS_KEYS)){
@@ -189,18 +209,19 @@ function fsTotalRegistros(){
   return t;
 }
 function fsTrialEstado(){
-  if(eMaster())return{master:true,restantes:Infinity,usados:0,max:LIMITES.maxRegistros,expirou:false};
+  if(eMaster())return{master:true,assinatura:false,restantes:Infinity,usados:0,max:LIMITES.maxRegistros,expirou:false};
+  if(fsAssinaturaAtiva())return{master:false,assinatura:true,restantes:Infinity,usados:0,max:LIMITES.maxRegistros,expirou:false};
   const base=EMP.criadoEm||0;
   const dias=Math.floor((Date.now()-base)/86400000);
   const restantes=Math.max(0,(LIMITES.dias||0)-dias);
   const usados=fsTotalRegistros();
-  return{master:false,restantes:restantes,usados:usados,max:LIMITES.maxRegistros,expirou:restantes<=0||usados>=(LIMITES.maxRegistros)};
+  return{master:false,assinatura:false,restantes:restantes,usados:usados,max:LIMITES.maxRegistros,expirou:fsAssinaturaSuspensa()||restantes<=0||usados>=(LIMITES.maxRegistros)};
 }
 function trialExpirado(){const e=fsTrialEstado();return e.master?false:e.expirou;}
 function bloquearModuloTela(id){
   if(!trialExpirado())return false;
   if(!TELAS_COM_DADOS.includes(id))return false;
-  toast('Teste encerrado — exporte o backup e fale com o criador do sistema para liberar a empresa.','err');
+  toast(fsAssinaturaSuspensa()?'Assinatura suspensa — fale com o criador do sistema para reativar.':'Teste encerrado — exporte o backup e fale com o criador do sistema para liberar a empresa.','err');
   voltarHome();
   return true;
 }
@@ -224,14 +245,14 @@ function atualizarPerfilInfo(){
   const info=document.getElementById('pf-info');if(!info)return;
   const est=fsTrialEstado();
   let texto='Conta: '+fsUserEmail();
-  texto+=est.master?' · perfil MASTER (criador do sistema)':est.expirou?' · TESTE ENCERRADO':' · teste: '+est.restantes+' dia(s) · '+est.usados+'/'+est.max+' registros';
+  texto+=est.master?' · perfil MASTER (criador do sistema)':est.assinatura?' · assinatura ativa':est.expirou?(fsAssinaturaSuspensa()?' · ASSINATURA SUSPENSA':' · TESTE ENCERRADO'):' · teste: '+est.restantes+' dia(s) · '+est.usados+'/'+est.max+' registros';
   info.textContent=texto;
   const av=document.getElementById('pf-aviso');if(!av)return;
   if(EMP_NOVO&&!(EMP.razao||'').trim()){
     av.style.display='';av.textContent='🎨 Bem-vindo! Este é o seu primeiro acesso: escolha o nome da empresa, envie o logo e a cor de destaque. Tudo isso aparece no app e nos relatórios impressos.';
   }else if(!est.master&&est.expirou){
-    av.style.display='';av.textContent='⚠ Teste encerrado. Os módulos de lançamento ficam bloqueados, mas o backup continua liberado. Fale com o criador do sistema para liberar a empresa.';
-  }else if(!est.master&&est.restantes<=3){
+    av.style.display='';av.textContent=fsAssinaturaSuspensa()?'⚠ Assinatura suspensa. Os módulos de lançamento ficam bloqueados, mas o backup continua liberado. Fale com o criador do sistema para reativar.':'⚠ Teste encerrado. Os módulos de lançamento ficam bloqueados, mas o backup continua liberado. Fale com o criador do sistema para liberar a empresa.';
+  }else if(!est.master&&!est.assinatura&&est.restantes<=3){
     av.style.display='';av.textContent='⏳ Teste em fim: restam '+est.restantes+' dia(s) e '+Math.max(0,est.max-est.usados)+' registro(s).';
   }else av.style.display='none';
 }

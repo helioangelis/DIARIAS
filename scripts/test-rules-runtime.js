@@ -84,6 +84,21 @@ const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'ut
   await t('A lê/gravar no próprio doc (formato correto)', () => assertSucceeds(ctxA.firestore().doc('usuarios/' + A + '/dados/ctm_lans').set({ value: [], updatedAt: AGORA() })));
   await t('qualquer logado lê config/master (leitura exposta do uid do master)', () => assertSucceeds(ctxB.firestore().doc('config/master').get()));
 
+  // 8) assinatura da empresa (liberação pós-teste) — escrita exclusiva do MASTER
+  await t('A deve poder LER a própria assinatura (inexistente)', () => assertSucceeds(ctxA.firestore().doc('usuarios/' + A + '/assinatura/situacao').get()));
+  await t('A NÃO deve gravar a própria assinatura (autopromoção)', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/assinatura/situacao').set({ status: 'ativa', liberadoEm: AGORA() })));
+  await t('A NÃO deve apagar a própria assinatura', () => assertFails(ctxA.firestore().doc('usuarios/' + A + '/assinatura/situacao').delete()));
+  await t('A NÃO deve ler assinatura de B', () => assertFails(ctxA.firestore().doc('usuarios/' + B + '/assinatura/situacao').get()));
+  await t('anon NÃO deve ler assinatura de B', () => assertFails(ctxAnon.firestore().doc('usuarios/' + B + '/assinatura/situacao').get()));
+  await t('MASTER deve gravar assinatura ATIVA em B', () => assertSucceeds(ctxM.firestore().doc('usuarios/' + B + '/assinatura/situacao').set({ status: 'ativa', liberadoEm: AGORA() })));
+  await t('MASTER deve gravar assinatura SUSPENSA em B (com obs)', () => assertSucceeds(ctxM.firestore().doc('usuarios/' + B + '/assinatura/situacao').set({ status: 'suspensa', liberadoEm: AGORA(), obs: 'inadimplente desde 11/2026' })));
+  await t('MASTER deve LER assinatura de B', () => assertSucceeds(ctxM.firestore().doc('usuarios/' + B + '/assinatura/situacao').get()));
+  await t('MASTER NÃO deve gravar status desconhecido', () => assertFails(ctxM.firestore().doc('usuarios/' + B + '/assinatura/situacao').set({ status: 'vitalicia', liberadoEm: AGORA() })));
+  await t('MASTER NÃO deve gravar campo estranho na assinatura', () => assertFails(ctxM.firestore().doc('usuarios/' + B + '/assinatura/situacao').set({ status: 'ativa', liberadoEm: AGORA(), plano: 'gold' })));
+  await t('MASTER NÃO deve gravar liberadoEm 2 dias no futuro', () => assertFails(ctxM.firestore().doc('usuarios/' + B + '/assinatura/situacao').set({ status: 'ativa', liberadoEm: AGORA() + 2 * 86400000 })));
+  await t('MASTER NÃO deve gravar obs gigante (>280)', () => assertFails(ctxM.firestore().doc('usuarios/' + B + '/assinatura/situacao').set({ status: 'ativa', liberadoEm: AGORA(), obs: 'o'.repeat(300) })));
+  await t('B lê a própria assinatura gravada pelo MASTER (ativa)', () => assertSucceeds(ctxB.firestore().doc('usuarios/' + B + '/assinatura/situacao').get()));
+
   console.log('\nRESUMO: ' + pass + ' pass / ' + fail + ' fail');
   await env.cleanup();
   process.exit(fail ? 2 : 0);

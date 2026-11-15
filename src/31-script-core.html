@@ -911,6 +911,7 @@ const HDRS={
   transporte:  {title:'Transporte',       sub:'Controle de Transporte de Material',back:true},
   perfil:      {title:'Minha Empresa',    sub:'Dados nos relatórios e na sua conta',back:true},
   backup:      {title:'Backup',           sub:'Cópias de segurança e sincronização',back:true},
+  suporte:     {title:'Suporte',          sub:'Empresas, testes e assinaturas',back:true},
 };
 const SEARCH_INDEX=[
   {label:'Chegada / Saída de Máquina',desc:'Registrar movimentação de entrada ou saída de equipamento na obra (com horímetro)',modulo:'maquinas',tab:'movEquip',fn:'showTab',kw:'chegada saida movimentacao horimetro obra entrada maquina equipamento'},
@@ -967,6 +968,7 @@ function irParaBusca(i){
   document.getElementById('app-search-results').innerHTML='';
 }
 function abrirModulo(id){
+  if(id==='suporte'&&typeof eMaster==='function'&&!eMaster())return;
   if(typeof bloquearModuloTela==='function'&&bloquearModuloTela(id))return;
   if(typeof fsUserUid==='function'&&!fsUserUid()){if(typeof mostrarTelaLogin==='function')mostrarTelaLogin();return;}
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -995,11 +997,13 @@ function abrirModulo(id){
     renderTranspList();
     if(!document.getElementById('transp-dt').value)document.getElementById('transp-dt').value=todayISO();
   }
+  if(id==='suporte'&&typeof suporteListar==='function'){document.getElementById('suporte-scroll').scrollTop=0;suporteListar();}
 }
 function voltarHome(){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('screen-home').classList.add('active');
   updateHeader('home');
+  if(typeof atualizarVisibilidadeMaster==='function')atualizarVisibilidadeMaster();
 }
 function updateHeader(id){
   const cfg=HDRS[id]||HDRS.home;
