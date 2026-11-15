@@ -1,5 +1,4 @@
 <!-- ══ SUPORTE — JS (somente MASTER) ════════════════════════ -->
-<script>
 /* Painel do criador do sistema: lista as empresas, mostra o estado do teste
    e permite liberar (assinatura ativa) ou suspender. Escritas vão para
    usuarios/{uid}/assinatura/situacao — exclusivas do MASTER nas regras. */
@@ -105,4 +104,3 @@ function suporteDefinirStatus(i,status){
     suporteListar();
   }).catch(function(e){toast('Falha ao atualizar assinatura: '+(e.code||e),'err');});
 }
-</script>

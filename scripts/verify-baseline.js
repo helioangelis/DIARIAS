@@ -22,6 +22,20 @@ const workflows = fs.readdirSync(path.join(root, '.github/workflows')).filter((n
 check('manifest lists modular source files', manifest.length >= 15 && manifest.includes('31-script-core.html'), `${manifest.length} arquivos`);
 check('source size matches build-62 scale', modulos.length > 470000, `${modulos.length} bytes`);
 check('app title is Apont.AI', modulos.includes('<title>Apont.AI</title>'));
+// Fragments de JS puro NAO podem conter tags <script>: o 31-script-core.html abre
+// o script principal e o 38-finais-js.html o fecha; uma tag no meio quebra o parse
+// e despeja codigo cru na tela. Bundle precisa ter pares balanceados (3 vendor + principal + relatorio).
+const jsFrags = manifest.filter((n) => /-js\.html$/.test(n));
+const fragsOk = jsFrags.every((n) => {
+  const txt = read(path.join('src', n));
+  if (/<script[\s>]/i.test(txt)) return false; // nenhuma abertura
+  if (n === '38-finais-js.html') return /<\/script>/.test(txt); // fecha o script principal
+  return !/<\/script/i.test(txt);
+});
+check('fragments de JS nao tem tags de script', fragsOk, jsFrags.join(', '));
+const opens = (bundle.match(/<script[\s>]/g) || []).length;
+const closes = (bundle.match(/<\/script>/g) || []).length;
+check('bundle tem pares de script balanceados', opens === closes && opens === 5, `opens=${opens} closes=${closes}`);
 check('Firebase configuration points to own project', modulos.includes('projectId: "angelis-gerenciamento"') && modulos.includes('authDomain: "angelis-gerenciamento.firebaseapp.com"'));
 check('update channel uses own Firebase Hosting', modulos.includes('https://apontaiapp.web.app/updates/manifest.json') && modulos.includes('https://angelis-gerenciamento.web.app/updates/manifest.json'));
 check('updater whitelist allows own domain and GitHub', /apontaiapp\\.web\\.app/.test(modulos) && /angelis-gerenciamento\\.web\\.app/.test(modulos) && modulos.includes('github\\.com'));
