@@ -156,9 +156,17 @@ function fsCarregarLimites(){
     }
   });
 }
+function fsGarantirDocEmpresa(){
+  const u=fsUserUid();if(!u||!fsDb)return Promise.resolve();
+  const ref=fsDb.collection('usuarios').doc(u);
+  return ref.get().then(function(s){
+    if(s.exists)return null;
+    return ref.set({criadoEm:Date.now()});
+  }).catch(function(e){console.warn('Doc-pai da empresa falhou:',e.code||e);});
+}
 function fsCarregarPerfilEmpresa(){
   const ref=perfilRef();if(!ref)return Promise.resolve();
-  return ref.get().then(function(s){
+  return fsGarantirDocEmpresa().then(function(){return ref.get();}).then(function(s){
     if(s.exists&&s.data()){
       const d=s.data();
       EMP.razao=d.razao||'';EMP.cnpj=d.cnpj||'';EMP.contato=d.contato||'';EMP.cidade=d.cidade||'';EMP.cor=d.cor||'';EMP.logo=d.logo||'';

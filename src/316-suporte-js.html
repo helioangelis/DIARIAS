@@ -46,11 +46,17 @@ function suporteListar(){
   const lista=document.getElementById('suporte-lista');
   if(!lista)return;
   lista.innerHTML='<div class="empty" style="padding:14px"><div class="ei">⏳</div><p>Carregando empresas...</p></div>';
-  fsDb.collection('usuarios').get().then(function(snap){
-    const promessas=[];
+  // Empresas existem como subcoleções (perfil/dados) sem doc-pai; collectionGroup encontra todas.
+  fsDb.collectionGroup('perfil').get().then(function(snap){
+    const uids=[],visto={};
     snap.forEach(function(doc){
-      const uid=doc.id;
-      promessas.push(Promise.all([
+      if(doc.id!=='empresa'||!doc.ref||!doc.ref.parent||!doc.ref.parent.parent)return;
+      const uid=doc.ref.parent.parent.id;
+      if(!uid||visto[uid])return;
+      visto[uid]=true;uids.push(uid);
+    });
+    const promessas=uids.map(function(uid){
+      return Promise.all([
         fsDb.collection('usuarios').doc(uid).collection('perfil').doc('empresa').get(),
         fsDb.collection('usuarios').doc(uid).collection('assinatura').doc('situacao').get(),
         fsDb.collection('usuarios').doc(uid).collection('dados').get()
@@ -67,7 +73,7 @@ function suporteListar(){
         const p=rs[0].exists&&rs[0].data()?rs[0].data():null;
         const criadoMs=p&&p.criadoEm&&typeof p.criadoEm.toMillis==='function'?p.criadoEm.toMillis():(Number(p&&p.criadoEmMs)||0);
         return {uid:uid,nome:(p&&p.razao||'').trim()||'(sem nome definido)',criadoEmMs:criadoMs,ass:(rs[1].exists&&rs[1].data())||null,registros:registros};
-      }));
+      });
     });
     return Promise.all(promessas);
   }).then(function(itens){

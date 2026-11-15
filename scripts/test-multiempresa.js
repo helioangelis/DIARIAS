@@ -20,6 +20,9 @@ ok('regras fecham ctm_data e todo o resto', regras.includes('match /{document=**
 ok('regras: dado isolado por empresa + master', regras.includes('request.auth.uid == empresa || souMaster()'));
 ok('regras: master reivindicado uma única vez (com validação de forma)', regras.includes('allow create: if logado() && !existeMaster() && masterValido();'));
 ok('regras: somente master lista empresas', regras.includes('allow list: if souMaster();'));
+ok('regras: empresa pode criar doc-pai usuarios/{uid}', regras.includes('empresaMetaValido') && regras.includes('allow create, update: if logado() && request.auth.uid == empresa && empresaMetaValido();'));
+ok('login garante doc-pai da empresa', auth.includes('function fsGarantirDocEmpresa()') && auth.includes('fsGarantirDocEmpresa()'));
+ok('suporte lista via collectionGroup(perfil)', src('316-suporte-js.html').includes("collectionGroup('perfil')") && src('316-suporte-js.html').includes("doc.id!=='empresa'"));
 ok('limites de teste configuráveis pelo master', regras.includes('match /config/limites') && auth.includes('LIMITES.dias') && auth.includes('maxRegistros'));
 ok('conta nova nasce vazia (sem seed automático)', auth.includes('criadoEm:firebase.firestore.FieldValue.serverTimestamp()') && !auth.includes('d.equipamentos=[{'));
 ok('bloqueio de módulos ao fim do teste', src('31-script-core.html').includes('bloquearModuloTela(id)') && auth.includes('TELAS_COM_DADOS'));

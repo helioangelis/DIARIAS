@@ -7,6 +7,8 @@ const APP_GITHUB_RELEASES='https://api.github.com/repos/helioangelis/Angelis-Ger
 let _updateBusy=false;
 function _versaoNumerica(v){return String(v||'0').split('.').map(n=>parseInt(n)||0).slice(0,3).reduce((n,x)=>n*1000+x,0);}
 function _atualizacaoDisponivel(info){return info.build>APP_BUILD||(_versaoNumerica(info.version)>_versaoNumerica(APP_VERSION));}
+function _normalizarSha256(v){const raw=String(v||'').trim().replace(/^sha256:/i,'');return/^[a-f0-9]{64}$/i.test(raw)?raw.toLowerCase():null;}
+function _urlAtualizacaoAutorizada(url){return/^https:\/\/github\.com\/helioangelis\/Angelis-Gerenciamento-Releases\/releases\/download\//i.test(String(url||''));}
 function _releaseAssetFromGithub(releases,platform){
   if(!Array.isArray(releases))return null;
   const desktop=platform==='desktop',tagPattern=desktop?/^angelis-desktop-(\d+)$/i:/^angelis-build-(\d+)$/i;
@@ -14,8 +16,9 @@ function _releaseAssetFromGithub(releases,platform){
   return releases.filter(function(release){return release&&!release.draft&&!release.prerelease;}).map(function(release){
     const match=String(release.tag_name||'').match(tagPattern);if(!match)return null;
     const file=(release.assets||[]).find(function(asset){return asset.name===fileName&&asset.browser_download_url;});if(!file)return null;
+    if(!_urlAtualizacaoAutorizada(file.browser_download_url))return null;
     const versionMatch=(String(release.name||'')+' '+String(release.body||'')).match(/\bv?(\d+(?:\.\d+){1,2})\b/i);
-    return{version:versionMatch?versionMatch[1]:APP_VERSION,build:Number(match[1]),fileName:fileName,url:file.browser_download_url};
+    return{version:versionMatch?versionMatch[1]:APP_VERSION,build:Number(match[1]),fileName:fileName,url:file.browser_download_url,sha256:_normalizarSha256(file.digest)};
   }).filter(Boolean).sort(function(a,b){return b.build-a.build;})[0]||null;
 }
 async function _buscarJSON(url,headers){
@@ -50,19 +53,23 @@ async function verificarAtualizacao(){
     if(results[0].status==='fulfilled'){
       const manifest=results[0].value||{};
       asset=desktop?manifest.desktop:manifest.apk;
-      if(asset&&asset.url&&!/^https:\/\/(github\.com|release-assets\.githubusercontent\.com|apontaiapp\.web\.app|angelis-gerenciamento\.web\.app)\//i.test(String(asset.url)))asset=null;
+      if(asset&&(!_urlAtualizacaoAutorizada(asset.url)||(desktop&&!_normalizarSha256(asset.sha256))))asset=null;
     }else console.warn('Manifesto Firebase indisponível; tentando GitHub Releases:',results[0].reason);
     if(results[1].status==='fulfilled'){
       const releaseAsset=_releaseAssetFromGithub(results[1].value,platform);
-      if(releaseAsset&&(!asset||(Number(releaseAsset.build)||0)>(Number(asset.build)||0)))asset=releaseAsset;
+      if(releaseAsset&&(!asset||(Number(releaseAsset.build)||0)>(Number(asset.build)||0))){
+        if(!desktop||_normalizarSha256(releaseAsset.sha256))asset=releaseAsset;
+      }
     }else console.warn('GitHub Releases indisponível:',results[1].reason);
     if(!asset?.url)throw new Error('Nenhum instalador disponível para esta plataforma.');
-    if(!/^https:\/\/(github\.com|release-assets\.githubusercontent\.com|apontaiapp\.web\.app|angelis-gerenciamento\.web\.app)\//i.test(String(asset.url)))throw new Error('Link de atualização não autorizado.');
+    if(!_urlAtualizacaoAutorizada(asset.url))throw new Error('Link de atualização não autorizado.');
+    const sha256=_normalizarSha256(asset.sha256);
+    if(desktop&&!sha256)throw new Error('Atualização desktop sem hash SHA-256 no manifesto.');
     const info={version:String(asset.version||'0.0'),build:Number(asset.build)||0};
     if(!_atualizacaoDisponivel(info)){toast(`Você já está na versão ${APP_VERSION} (build ${APP_BUILD||'local'}).`,'ok');return;}
     if(desktop&&window.angelisDesktop.downloadAndInstall){
       toast(`Baixando Apont.AI ${info.version}…`,'ok');
-      await window.angelisDesktop.downloadAndInstall({url:asset.url,version:info.version,build:info.build,sha256:asset.sha256});
+      await window.angelisDesktop.downloadAndInstall({url:asset.url,version:info.version,build:info.build,sha256:sha256});
       return;
     }
     toast(`Nova versão ${info.version} encontrada. O download será iniciado.`,'ok');

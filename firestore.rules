@@ -121,10 +121,21 @@ service cloud.firestore {
       allow create, update, delete: if logado() && souMaster() && assinaturaValida();
     }
 
+    // Meta da empresa (doc-pai). Necessário para listagens; criado no login.
+    function empresaMetaValido() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['criadoEm'])
+        && d.criadoEm is number
+        && d.criadoEm >= 0
+        && d.criadoEm <= request.time.toMillis() + 86400000;
+    }
+
     // Listagem de empresas somente para o MASTER (navegação de suporte).
     match /usuarios/{empresa} {
       allow list: if souMaster();
       allow get: if logado() && (request.auth.uid == empresa || souMaster());
+      allow create, update: if logado() && request.auth.uid == empresa && empresaMetaValido();
+      allow delete: if false;
     }
 
     // Todo o resto é fechado — inclusive coleções legadas.

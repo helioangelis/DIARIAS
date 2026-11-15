@@ -59,8 +59,9 @@ O `versionCode` do APK é alimentado pelo número da execução do GitHub Action
 O botão **Atualizar** consulta o manifesto público em `https://angelis-gerenciamento.web.app/updates/manifest.json`.
 
 - No APK, uma nova APK é baixada e encaminhada ao instalador do Android; a confirmação final de instalação continua sendo exigida pelo sistema.
-- No desktop, o instalador Windows é baixado automaticamente e aberto pelo Electron.
-- O manifesto e os arquivos `angelis-gerenciamento.apk` e `angelis-gerenciamento-desktop.exe` são publicados no Firebase Hosting pelos workflows de APK e desktop (tags `angelis-build-N` e `angelis-desktop-N` no repositório público `Angelis-Gerenciamento-Releases`).
+- No desktop, o instalador Windows é baixado automaticamente e aberto pelo Electron somente após validar o SHA-256 do binário contra o manifesto.
+- Downloads de atualização aceitam apenas URLs do repositório público `helioangelis/Angelis-Gerenciamento-Releases` (CDN do GitHub só após redirect).
+- O manifesto (`version`, `build`, `fileName`, `url`, `sha256`) é publicado no Firebase Hosting pelos workflows; os instaladores ficam nas Releases (tags `angelis-build-N` e `angelis-desktop-N`).
 - Os workflows precisam do secret `FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO`, com uma conta de serviço autorizada a publicar no projeto Firebase `angelis-gerenciamento`.
 
 ## Controle de versão

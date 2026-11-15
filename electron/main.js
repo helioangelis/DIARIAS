@@ -4,70 +4,144 @@ const fs = require('fs');
 const https = require('https');
 const crypto = require('crypto');
 
-function baixarInstalador(url, destino, expectedSha256) {
+const RELEASE_DOWNLOAD_PREFIX = '/helioangelis/Angelis-Gerenciamento-Releases/releases/download/';
+const RELEASE_CDN_HOSTS = new Set([
+  'release-assets.githubusercontent.com',
+  'objects.githubusercontent.com',
+]);
+const MAX_BYTES = 300 * 1024 * 1024;
+
+function normalizarSha256(value) {
+  const raw = String(value || '').trim().replace(/^sha256:/i, '');
+  if (!/^[a-f0-9]{64}$/i.test(raw)) return null;
+  return raw.toLowerCase();
+}
+
+function validarUrlDownload(urlString, { allowCdn = false } = {}) {
+  let request;
+  try { request = new URL(urlString); } catch {
+    throw new Error('URL de atualização inválida');
+  }
+  if (request.protocol !== 'https:' || request.username || request.password) {
+    throw new Error('Origem do instalador não autorizada');
+  }
+  if (request.hostname === 'github.com') {
+    if (!request.pathname.startsWith(RELEASE_DOWNLOAD_PREFIX)) {
+      throw new Error('Repositório de atualização não autorizado');
+    }
+    return request;
+  }
+  if (allowCdn && RELEASE_CDN_HOSTS.has(request.hostname)) {
+    return request;
+  }
+  throw new Error('Origem do instalador não autorizada');
+}
+
+function sha256Arquivo(caminho) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('sha256');
+    const stream = fs.createReadStream(caminho);
+    stream.on('data', (chunk) => hash.update(chunk));
+    stream.on('error', reject);
+    stream.on('end', () => resolve(hash.digest('hex')));
+  });
+}
+
+function baixarInstalador(url, destino, expectedSha256, options = {}) {
+  const expected = normalizarSha256(expectedSha256);
+  if (!expected) {
+    return Promise.reject(new Error('Hash SHA-256 da atualização não informado'));
+  }
+
   return new Promise((resolve, reject) => {
     let request;
-    try { request = new URL(url); } catch { reject(new Error('URL de atualização inválida')); return; }
-    if (request.protocol !== 'https:' || !['apontaiapp.web.app', 'angelis-gerenciamento.web.app', 'angelis-gerenciamento.firebaseapp.com', 'github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com'].includes(request.hostname)) {
-      reject(new Error('Origem do instalador não autorizada')); return;
+    try {
+      request = validarUrlDownload(url, { allowCdn: options.allowCdn === true });
+    } catch (err) {
+      reject(err);
+      return;
     }
-    if (request.hostname === 'github.com' && !request.pathname.startsWith('/helioangelis/Angelis-Gerenciamento-Releases/releases/download/')) {
-      reject(new Error('Repositório de atualização não autorizado')); return;
-    }
+
     const arquivo = fs.createWriteStream(destino);
-    const hash = crypto.createHash('sha256');
     let totalBytes = 0;
-    const MAX_BYTES = 300 * 1024 * 1024; // 300 MB
+    let settled = false;
+
+    const falhar = (err) => {
+      if (settled) return;
+      settled = true;
+      arquivo.destroy();
+      fs.unlink(destino, () => {});
+      reject(err instanceof Error ? err : new Error(String(err)));
+    };
 
     const seguir = (res) => {
       if ([301, 302, 307, 308].includes(res.statusCode) && res.headers.location) {
-        arquivo.close(); fs.unlink(destino, () => {});
-        baixarInstalador(res.headers.location, destino, expectedSha256).then(resolve, reject);
+        arquivo.close();
+        fs.unlink(destino, () => {});
+        let nextUrl;
+        try {
+          nextUrl = new URL(res.headers.location, request).href;
+        } catch {
+          falhar(new Error('Redirect de atualização inválido'));
+          return;
+        }
+        baixarInstalador(nextUrl, destino, expected, { allowCdn: true }).then((value) => {
+          if (!settled) {
+            settled = true;
+            resolve(value);
+          }
+        }, falhar);
         return;
       }
       if (res.statusCode !== 200) {
-        arquivo.close(); fs.unlink(destino, () => {});
-        reject(new Error(`Download falhou (${res.statusCode})`));
+        falhar(new Error(`Download falhou (${res.statusCode})`));
         return;
       }
       res.on('data', (chunk) => {
         totalBytes += chunk.length;
         if (totalBytes > MAX_BYTES) {
-          req.destroy(new Error('Arquivo de atualização excede o tamanho máximo permitido'));
-          arquivo.close();
-          fs.unlink(destino, () => {});
-        } else {
-          hash.update(chunk);
+          req.destroy();
+          falhar(new Error('Arquivo de atualização excede o tamanho máximo permitido'));
         }
       });
       res.pipe(arquivo);
       arquivo.once('finish', () => {
-        arquivo.close(() => {
-          if (expectedSha256) {
-            const calculated = hash.digest('hex');
-            if (calculated.toLowerCase() !== String(expectedSha256).toLowerCase().trim()) {
-              fs.unlink(destino, () => {});
-              return reject(new Error('Falha de integridade: SHA-256 do instalador não confere'));
-            }
+        arquivo.close((closeErr) => {
+          if (closeErr) return falhar(closeErr);
+          if (!settled) {
+            settled = true;
+            resolve();
           }
-          resolve();
         });
       });
+      arquivo.once('error', falhar);
+      res.once('error', falhar);
     };
+
     const req = https.get(request, { headers: { 'User-Agent': 'Angelis-Gerenciamento-Updater' } }, seguir);
     req.setTimeout(30000, () => {
-      req.destroy(new Error('Timeout ao baixar atualização'));
-      arquivo.close();
-      fs.unlink(destino, () => {});
+      req.destroy();
+      falhar(new Error('Timeout ao baixar atualização'));
     });
-    req.on('error', (err) => { arquivo.close(); fs.unlink(destino, () => {}); reject(err); });
+    req.on('error', falhar);
   });
 }
 
 ipcMain.handle('download-and-open-update', async (_event, payload = {}) => {
   if (!payload.url) throw new Error('Arquivo de atualização não informado');
+  const expected = normalizarSha256(payload.sha256);
+  if (!expected) throw new Error('Hash SHA-256 da atualização não informado');
+  validarUrlDownload(payload.url, { allowCdn: false });
+
   const destino = path.join(app.getPath('temp'), `angelis-gerenciamento-update-${Date.now()}.exe`);
-  await baixarInstalador(payload.url, destino, payload.sha256);
+  await baixarInstalador(payload.url, destino, expected, { allowCdn: false });
+
+  const calculated = await sha256Arquivo(destino);
+  if (calculated !== expected) {
+    fs.unlink(destino, () => {});
+    throw new Error('Falha de integridade: SHA-256 do instalador não confere');
+  }
+
   const erro = await shell.openPath(destino);
   if (erro) throw new Error(`Download concluído, mas não foi possível abrir o instalador: ${erro}`);
   return { path: destino };
