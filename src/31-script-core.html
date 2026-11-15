@@ -1,7 +1,7 @@
 <script>
 const APP_VERSION='__APP_VERSION__';
 const APP_BUILD=Number('__APP_BUILD__')||0;
-const APP_UPDATE_MANIFEST='https://apontai.web.app/updates/manifest.json';
+const APP_UPDATE_MANIFEST='https://apontaiapp.web.app/updates/manifest.json';
 const APP_UPDATE_MANIFEST_ALT='https://angelis-gerenciamento.web.app/updates/manifest.json';
 const APP_GITHUB_RELEASES='https://api.github.com/repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100';
 let _updateBusy=false;
@@ -50,14 +50,14 @@ async function verificarAtualizacao(){
     if(results[0].status==='fulfilled'){
       const manifest=results[0].value||{};
       asset=desktop?manifest.desktop:manifest.apk;
-      if(asset&&asset.url&&!/^https:\/\/(github\.com|release-assets\.githubusercontent\.com|apontai\.web\.app|angelis-gerenciamento\.web\.app)\//i.test(String(asset.url)))asset=null;
+      if(asset&&asset.url&&!/^https:\/\/(github\.com|release-assets\.githubusercontent\.com|apontaiapp\.web\.app|angelis-gerenciamento\.web\.app)\//i.test(String(asset.url)))asset=null;
     }else console.warn('Manifesto Firebase indisponível; tentando GitHub Releases:',results[0].reason);
     if(results[1].status==='fulfilled'){
       const releaseAsset=_releaseAssetFromGithub(results[1].value,platform);
       if(releaseAsset&&(!asset||(Number(releaseAsset.build)||0)>(Number(asset.build)||0)))asset=releaseAsset;
     }else console.warn('GitHub Releases indisponível:',results[1].reason);
     if(!asset?.url)throw new Error('Nenhum instalador disponível para esta plataforma.');
-    if(!/^https:\/\/(github\.com|release-assets\.githubusercontent\.com|apontai\.web\.app|angelis-gerenciamento\.web\.app)\//i.test(String(asset.url)))throw new Error('Link de atualização não autorizado.');
+    if(!/^https:\/\/(github\.com|release-assets\.githubusercontent\.com|apontaiapp\.web\.app|angelis-gerenciamento\.web\.app)\//i.test(String(asset.url)))throw new Error('Link de atualização não autorizado.');
     const info={version:String(asset.version||'0.0'),build:Number(asset.build)||0};
     if(!_atualizacaoDisponivel(info)){toast(`Você já está na versão ${APP_VERSION} (build ${APP_BUILD||'local'}).`,'ok');return;}
     if(desktop&&window.angelisDesktop.downloadAndInstall){

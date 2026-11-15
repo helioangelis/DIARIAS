@@ -140,7 +140,7 @@ async function main() {
   const manifestPath = process.argv[2] || 'www/updates/manifest.json';
   // Canal de atualização vive nos DOIS sites: apontai.web.app (novo) e o antigo,
   // porque os instaladores já distribuídos ainda podem apontar para o antigo.
-  const sites = ['apontai', 'angelis-gerenciamento'];
+  const sites = ['apontaiapp', 'angelis-gerenciamento'];
   const resultados = [];
   for (const siteId of sites) {
     try {

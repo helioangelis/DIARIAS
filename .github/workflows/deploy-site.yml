@@ -28,7 +28,7 @@ jobs:
       - name: Preservar manifesto de atualizações (não existe no repo)
         run: |
           mkdir -p www/updates
-          curl -fsSL https://apontai.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
+          curl -fsSL https://apontaiapp.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
 
       - name: Autenticar com a conta de serviço
         env:
@@ -41,8 +41,8 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
         run: |
-          npx firebase-tools@latest hosting:sites:create apontai --project angelis-gerenciamento --non-interactive \
-            || echo "Site 'apontai' já existe (ou criação negada) — seguindo."
+          npx firebase-tools@latest hosting:sites:create apontaiapp --project angelis-gerenciamento --non-interactive \
+            || echo "Site 'apontaiapp' já existe (ou criação negada) — seguindo."
 
       - name: Deploy do site
         env:

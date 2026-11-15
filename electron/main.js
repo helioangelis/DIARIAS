@@ -7,7 +7,7 @@ function baixarInstalador(url, destino) {
   return new Promise((resolve, reject) => {
     let request;
     try { request = new URL(url); } catch { reject(new Error('URL de atualização inválida')); return; }
-    if (request.protocol !== 'https:' || !['apontai.web.app', 'angelis-gerenciamento.web.app', 'angelis-gerenciamento.firebaseapp.com', 'github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com'].includes(request.hostname)) {
+    if (request.protocol !== 'https:' || !['apontaiapp.web.app', 'angelis-gerenciamento.web.app', 'angelis-gerenciamento.firebaseapp.com', 'github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com'].includes(request.hostname)) {
       reject(new Error('Origem do instalador não autorizada')); return;
     }
     const arquivo = fs.createWriteStream(destino);
