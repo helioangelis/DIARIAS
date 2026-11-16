@@ -57,7 +57,7 @@ service cloud.firestore {
         && campoPerfil('cor', 16)
         && (!('logo' in d) || d.logo == '' || (d.logo is string && d.logo.size() <= 600000 && d.logo.matches('data:image/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+')))
         && (!('criadoEmMs' in d) || (d.criadoEmMs is number && d.criadoEmMs >= 0 && d.criadoEmMs <= request.time.toMillis() + 86400000))
-        && (!('criadoEm' in d) || d.criadoEm is timestamp)
+        && (!('criadoEm' in d) || (d.criadoEm is timestamp && d.criadoEm.toMillis() <= request.time.toMillis() + 86400000))
         && (!('atualizadoEm' in d) || (d.atualizadoEm is number && d.atualizadoEm >= 0 && d.atualizadoEm <= request.time.toMillis() + 86400000));
     }
 
@@ -78,10 +78,55 @@ service cloud.firestore {
         && d.maxRegistros is number && d.maxRegistros >= 0 && d.maxRegistros <= 100000;
     }
 
+    /* ══ SEC-04: teste (trial) e assinatura controlam a ESCRITA em dados ══
+       O controle deixa de ser cosmético (client-side): o servidor mede o
+       teste pela data de criação do perfil da empresa e pela duração em
+       config/limites; só libera escrever quem tem assinatura ativa.        */
+
+    // Assinatura ativa da empresa (doc fixo 'situacao' — só o MASTER escreve).
+    function assinaturaAtiva(empresa) {
+      return exists(/databases/$(database)/documents/usuarios/$(empresa)/assinatura/situacao)
+        && get(/databases/$(database)/documents/usuarios/$(empresa)/assinatura/situacao).data.status == 'ativa';
+    }
+
+    // Início do teste = criação do perfil da empresa (doc fixo 'empresa').
+    // Perfis novos: criadoEm (serverTimestamp). Perfis antigos: criadoEmMs.
+    function inicioDoTeste(empresa) {
+      let p = get(/databases/$(database)/documents/usuarios/$(empresa)/perfil/empresa).data;
+      return ('criadoEm' in p && p.criadoEm is timestamp)
+        ? p.criadoEm.toMillis()
+        : p.get('criadoEmMs', 0);
+    }
+
+    // Teste em curso, medido no SERVIDOR. Duração em config/limites
+    // (15 dias por padrão se o doc não existir). Data no futuro recusa.
+    function testeEmCurso(empresa) {
+      let limites = exists(/databases/$(database)/documents/config/limites)
+        ? get(/databases/$(database)/documents/config/limites).data
+        : {'dias': 15, 'maxRegistros': 100};
+      let dias = limites.get('dias', 15);
+      let existe = exists(/databases/$(database)/documents/usuarios/$(empresa)/perfil/empresa);
+      let inicio = existe ? inicioDoTeste(empresa) : 0;
+      let agora = request.time.toMillis();
+      return existe
+        && dias is number && dias > 0
+        && inicio is number && inicio > 0
+        && inicio <= agora + 86400000
+        && agora - inicio < dias * 86400000;
+    }
+
+    // Escrever dados exige: ser MASTER, assinatura ativa OU teste em curso.
+    function podeGravarDados(empresa) {
+      return souMaster() || assinaturaAtiva(empresa) || testeEmCurso(empresa);
+    }
+
     // Quem é o MASTER do sistema (criador). Somente o MASTER pode trocar de master.
+    // SEC-02: o CREATE do claim só é permitido ao uid real do criador — a
+    // primeira conta que logar não pode mais se apropriar do painel.
     match /config/master {
       allow read: if logado();
-      allow create: if logado() && !existeMaster() && masterValido();
+      allow create: if logado() && !existeMaster() && masterValido()
+        && request.auth.uid == 'zvIXSQxdBxfrDFTtoVp6hULzsj02';
       allow update, delete: if souMaster() && masterValido();
     }
 
@@ -102,21 +147,31 @@ service cloud.firestore {
     }
 
     // Dados de cada empresa: isolados por conta; MASTER mantém acesso de manutenção.
+    // SEC-04: gravar exige assinatura ativa ou teste em curso (validado no servidor).
     match /usuarios/{empresa}/dados/{chave} {
       allow read: if logado() && (request.auth.uid == empresa || souMaster());
-      allow create, update: if logado() && (request.auth.uid == empresa || souMaster()) && dadosValidos(chave);
+      allow create, update: if logado() && (request.auth.uid == empresa || souMaster())
+        && dadosValidos(chave) && podeGravarDados(empresa);
       allow delete: if logado() && (request.auth.uid == empresa || souMaster());
     }
 
-    // Perfil público da empresa (nome, cnpj, contato, cor).
-    match /usuarios/{empresa}/perfil/{documento} {
+    // SEC-04: em update do perfil, a marcação de início do teste não muda.
+    function inicioInalterado() {
+      let req = request.resource.data;
+      return (!('criadoEm' in req) || req.criadoEm == resource.data.get('criadoEm', null))
+        && (!('criadoEmMs' in req) || req.criadoEmMs <= resource.data.get('criadoEmMs', 0) + 1000);
+    }
+
+    // Perfil público da empresa (nome, cnpj, contato, cor) — doc fixo 'empresa' (SEC-10).
+    match /usuarios/{empresa}/perfil/empresa {
       allow read: if logado() && (request.auth.uid == empresa || souMaster());
-      allow create, update: if logado() && request.auth.uid == empresa && perfilValido();
+      allow create: if logado() && request.auth.uid == empresa && perfilValido();
+      allow update: if logado() && request.auth.uid == empresa && perfilValido() && inicioInalterado();
       allow delete: if false;
     }
 
-    // Assinatura da empresa (liberação pós-teste) — escrita exclusiva do MASTER.
-    match /usuarios/{empresa}/assinatura/{documento} {
+    // Assinatura da empresa (liberação pós-teste) — doc fixo 'situacao' (SEC-10).
+    match /usuarios/{empresa}/assinatura/situacao {
       allow read: if logado() && (request.auth.uid == empresa || souMaster());
       allow create, update, delete: if logado() && souMaster() && assinaturaValida();
     }

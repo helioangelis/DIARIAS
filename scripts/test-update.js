@@ -30,6 +30,7 @@ const checks = [
   ['ponte desktop exposta com contextBridge', preload.includes('contextBridge.exposeInMainWorld') && preload.includes('angelisDesktop')],
   ['download desktop restrito ao repositório de release', main.includes("'/helioangelis/Angelis-Gerenciamento-Releases/releases/download/'") && main.includes("'release-assets.githubusercontent.com'") && main.includes("'objects.githubusercontent.com'") && main.includes('allowCdn') && !main.includes('apontaiapp.web.app')],
   ['desktop exige e verifica SHA-256 antes de abrir', main.includes('Hash SHA-256 da atualização não informado') && main.includes('sha256Arquivo(destino)') && main.includes('shell.openPath(destino)') && main.indexOf('sha256Arquivo(destino)') < main.indexOf('shell.openPath(destino)')],
+  ['IPC do updater valida a origem (senderFrame — SEC-07)', main.includes('frameAutorizado(event)') && main.includes("event.senderFrame.url") && main.includes("path.join(__dirname, '..', 'www', 'index.html')")],
   ['manifesto inclui campo sha256', writeManifest.includes('sha256') && writeManifest.includes('<sha256|caminho-local>')],
   ['workflow APK injeta build', workflowApk.includes('APP_BUILD: ${{ github.run_number }}')],
   ['workflow desktop injeta build', workflowDesktop.includes('APP_BUILD: ${{ github.run_number }}')],

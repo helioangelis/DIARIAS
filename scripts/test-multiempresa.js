@@ -18,7 +18,7 @@ ok('dados por empresa em usuarios/{uid}/dados', src('31-script-core.html').inclu
 ok('perfil salvo em usuarios/{uid}/perfil', auth.includes("collection('perfil').doc('empresa')"));
 ok('regras fecham ctm_data e todo o resto', regras.includes('match /{document=**}') && regras.includes('allow read, write: if false;'));
 ok('regras: dado isolado por empresa + master', regras.includes('request.auth.uid == empresa || souMaster()'));
-ok('regras: master reivindicado uma única vez (com validação de forma)', regras.includes('allow create: if logado() && !existeMaster() && masterValido();'));
+ok('regras: master reivindicado uma única vez (SEC-02: só o uid do criador)', regras.includes("&& !existeMaster() && masterValido()") && regras.includes("request.auth.uid == 'zvIXSQxdBxfrDFTtoVp6hULzsj02'"));
 ok('regras: somente master lista empresas', regras.includes('allow list: if souMaster();'));
 ok('regras: empresa pode criar doc-pai usuarios/{uid}', regras.includes('empresaMetaValido') && regras.includes('allow create, update: if logado() && request.auth.uid == empresa && empresaMetaValido();'));
 ok('login garante doc-pai da empresa', auth.includes('function fsGarantirDocEmpresa()') && auth.includes('fsGarantirDocEmpresa()'));

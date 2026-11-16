@@ -41,10 +41,12 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Usa a keystore de release quando configurada (CI); local sem
-            // variáveis assina com a debug para não quebrar builds de teste.
+            // SEC-13: release SEM a keystore de produção deve quebrar o build
+            // (nunca cair silenciosamente para a debug.keystore — assinaturas
+            // diferentes quebram a atualização e a confiança do usuário).
             def hasReleaseKey = System.getenv('ANGELIS_KEYSTORE_FILE') != null && !System.getenv('ANGELIS_KEYSTORE_FILE').isBlank()
-            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
+            if (!hasReleaseKey) throw new GradleException('Keystore de release ausente: defina ANGELIS_KEYSTORE_FILE (e ANGELIS_KEYSTORE_PASSWORD) para compilar a variante release.')
+            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

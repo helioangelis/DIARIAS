@@ -7,7 +7,7 @@ const checks = [
   ['espera pela sincronização online antes da inicialização', source.includes('await Promise.race([fsOnlineReady')],
   ['Firebase hidrata, inicia listener e envia fila pendente', source.includes("fsPullAll().then(function(){fsHydrated=true;fsStartLiveSync();return fsFlushAll();}") && source.includes('if(fsOnlineReadyResolve)fsOnlineReadyResolve();') && source.includes('fsCollection().onSnapshot(function(snapshot)') && source.includes('FS_OUTBOX_KEY')],
   ['login aplica o perfil da empresa após hidratar', source.includes("aplicarEmpresaNaUI();if(typeof updateDBStatus==='function')updateDBStatus();")],
-  ['backup local nativo implementado', source.includes('async function salvarBackupNativo(') && source.includes("path:'Angelis/backup_local.json'")],
+  ['backup local nativo implementado (storage interno DATA — SEC-08)', source.includes('async function salvarBackupNativo(') && source.includes("path:'Angelis/backup_local.json'") && source.includes("directory:'DATA'") && !source.includes("directory:'EXTERNAL'")],
   ['backup local agendado após salvamentos', source.includes('function agendarBackupLocal()') && !source.includes('autoSyncGitHub')],
   ['fechamento grava backup local', source.includes('async function fecharApp(){') && source.includes('salvarBackupNativo(montarBackupJSON())')],
   ['fechamento usa saída nativa no APK', source.includes('Capacitor?.Plugins?.App?.exitApp')],

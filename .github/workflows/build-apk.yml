@@ -36,7 +36,9 @@ jobs:
           packages: "platform-tools platforms;android-36 build-tools;36.0.0"
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        # SEC-12: npm ci usa as versões exatas do package-lock.json (instalável
+        # == auditável); package.json está com versões fixadas.
+        run: npm ci --legacy-peer-deps
 
       - name: Build HTML from src/
         env:

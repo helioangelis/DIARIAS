@@ -1346,7 +1346,9 @@ async function salvarBackupNativo(dadosJSON){
     if(!Cap||typeof Cap.isNativePlatform!=='function'||!Cap.isNativePlatform())return false;
     const Filesystem=Cap.Plugins&&Cap.Plugins.Filesystem;
     if(!Filesystem)return false;
-    await Filesystem.writeFile({path:'Angelis/backup_local.json',data:dadosJSON,directory:'EXTERNAL',encoding:'utf8',recursive:true});
+    // SEC-08: grava na área INTERNA do app (DATA) — visível só para o app;
+    // storage externo fica legível por outros apps do aparelho.
+    await Filesystem.writeFile({path:'Angelis/backup_local.json',data:dadosJSON,directory:'DATA',encoding:'utf8',recursive:true});
     return true;
   }catch(e){console.warn('Backup local falhou:',e);return false;}
 }
@@ -1359,7 +1361,7 @@ async function salvarBackupNativoManual(){
   const ok=await salvarBackupNativo(montarBackupJSON());
   if(ok){try{localStorage.setItem('angelis_bkp_aparelho_ts',String(Date.now()));}catch{}}
   prepararBackupScreen();
-  toast(ok?'📱 Backup salvo no aparelho (Angelis/backup_local.json).':'⚠ Não foi possível salvar o backup no aparelho.',ok?'ok':'err');
+  toast(ok?'📱 Backup salvo na área interna do aparelho.':'⚠ Não foi possível salvar o backup no aparelho.',ok?'ok':'err');
 }
 
 /* ══ TELA BACKUP & DADOS ═══════════════════════════════════ */

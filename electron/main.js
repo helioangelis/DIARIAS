@@ -127,7 +127,19 @@ function baixarInstalador(url, destino, expectedSha256, options = {}) {
   });
 }
 
-ipcMain.handle('download-and-open-update', async (_event, payload = {}) => {
+// SEC-07: o IPC do updater só aceita pedidos da própria janela do app
+// (arquivo local www/index.html) — bloqueia iframes/frames injetados.
+function frameAutorizado(event) {
+  const url = event && event.senderFrame ? String(event.senderFrame.url || '') : '';
+  let decodificada = url;
+  try { decodificada = decodeURIComponent(url); } catch (e) { /* mantém */ }
+  decodificada = decodificada.split('#')[0].split('?')[0];
+  const esperado = 'file:///' + path.join(__dirname, '..', 'www', 'index.html').replace(/\\/g, '/');
+  return decodificada.toLowerCase() === esperado.toLowerCase();
+}
+
+ipcMain.handle('download-and-open-update', async (event, payload = {}) => {
+  if (!frameAutorizado(event)) throw new Error('Origem não autorizada para atualização');
   if (!payload.url) throw new Error('Arquivo de atualização não informado');
   const expected = normalizarSha256(payload.sha256);
   if (!expected) throw new Error('Hash SHA-256 da atualização não informado');

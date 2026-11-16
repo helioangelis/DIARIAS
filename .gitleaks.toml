@@ -20,6 +20,11 @@ useDefault = true
     # atual usa concatenação ('AIzaSy'+'Cqv...'); a literal só existe em
     # commits históricos. Chave Web = pública por design no projeto dela.
     '''AIzaSyCqvAExQYfvpI9sYc7lUDY8XskT9U9Fvag''',
+    # uid do MASTER (criador do sistema) — NÃO é credencial: é o identificador
+    # da conta real do criador, exposto por design (config/master tem
+    # allow read: if logado()) e comparado pelo app para liberar o painel.
+    # Presente em firestore.rules, src/315 e nas suítes de teste.
+    '''zvIXSQxdBxfrDFTtoVp6hULzsj02''',
   ]
   paths = [
     '''src/js/core/db\.js''',

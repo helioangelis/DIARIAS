@@ -49,8 +49,8 @@ function authMensagemErro(e){
   const code=e&&e.code?e.code:'';
   const mapa={
     'auth/invalid-email':'E-mail inválido — confira o endereço.',
-    'auth/user-not-found':'Não existe conta com este e-mail. Crie uma conta nova.',
-    'auth/wrong-password':'Senha incorreta.',
+    'auth/user-not-found':'E-mail ou senha incorretos.',
+    'auth/wrong-password':'E-mail ou senha incorretos.',
     'auth/invalid-credential':'E-mail ou senha incorretos.',
     'auth/email-already-in-use':'Este e-mail já tem conta. Use Entrar ou troque a senha.',
     'auth/weak-password':'Senha fraca — use ao menos 6 caracteres.',
@@ -80,7 +80,16 @@ function authRecuperar(){
     authMostrarErro('');toast('E-mail de recuperação enviado para '+em+' (verifique o lixo eletrônico).','ok');
   }).catch(function(e){authMostrarErro(authMensagemErro(e));});
 }
-function authSair(){firebase.auth().signOut().catch(function(e){toast('Não foi possível sair: '+(e&&e.code||e),'err');});}
+function authSair(){
+  // SEC-08: sincroniza o que estiver pendente (teto 4s p/ não travar offline),
+  // sai e limpa o cache persistente do Firestore (dados de outro usuário não
+  // podem ficar legíveis em disco neste aparelho).
+  const limpar=function(){try{if(fsDb&&fsDb.clearPersistence)fsDb.clearPersistence().catch(function(){});}catch(e){}};
+  const espera=(fsDb&&fsDb.waitForPendingWrites)?fsDb.waitForPendingWrites():Promise.resolve();
+  const teto=function(){return new Promise(function(res){setTimeout(res,4000);});};
+  Promise.race([espera.catch(function(){}),teto()]).then(function(){return firebase.auth().signOut();}).then(limpar)
+    .catch(function(e){limpar();toast('Não foi possível sair: '+(e&&e.code||e),'err');});
+}
 function authSairPerguntar(){
   if(!fsUserUid())return;
   if(confirm('Sair da conta?\n\nOs dados ficam salvos na nuvem da sua empresa e voltam quando você entrar de novo. Neste aparelho eles serão apagados.'))authSair();
@@ -181,6 +190,8 @@ function fsCarregarPerfilEmpresa(){
 }
 function tentarReivindicarMaster(){
   const u=fsUserUid();if(!u)return Promise.resolve(false);
+  // SEC-02: só o uid do criador (fixado nas regras) pode reivindicar o painel.
+  if(u!=='zvIXSQxdBxfrDFTtoVp6hULzsj02')return Promise.resolve(false);
   const ref=configRef('master');if(!ref)return Promise.resolve(false);
   return fsDb.runTransaction(function(tr){
     return tr.get(ref).then(function(s){
@@ -276,7 +287,8 @@ function salvarPerfilEmpresa(){
     cidade:(document.getElementById('pf-cidade').value||'').trim(),
     cor:EMP.cor||'',
     logo:EMP.logo||'',
-    criadoEmMs:EMP.criadoEm||Date.now(),
+    // criadoEmMs/criadoEm NÃO vão no update (merge preserva o valor original):
+    // a regra do Firestore pinha o início do teste (SEC-04).
     atualizadoEm:Date.now()
   };
   ref.set(dados,{merge:true}).then(function(){

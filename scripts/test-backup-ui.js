@@ -11,9 +11,10 @@ ok('tela Backup & dados está no manifest', manifest.includes('14-backup.html'))
 const bkp = src('14-backup.html');
 ok('tela com status de sincronização ao vivo', ['bkp-sync-dot', 'bkp-sync-title', 'bkp-sync-sub'].every(id => bkp.includes(id)));
 ok('tela conta os registros', ['bkp-total', 'cnt-eqs', 'cnt-lans', 'cnt-func', 'cnt-diarias', 'cnt-obras'].every(id => bkp.includes(id)));
-ok('destinos das cópias descritos (nuvem + aparelho)', bkp.includes('bkp-nuvem-estado') && bkp.includes('bkp-aparelho-info') && bkp.includes('Angelis/backup_local.json'));
+ok('destinos das cópias descritos (nuvem + aparelho)', bkp.includes('bkp-nuvem-estado') && bkp.includes('bkp-aparelho-info') && bkp.includes('área interna do aplicativo') && !bkp.includes('Angelis/backup_local.json'));
 ok('ações: baixar, restaurar e cópia no aparelho', ['exportData()', 'importData()', 'salvarBackupNativoManual()'].every(fn => bkp.includes(fn)));
 ok('cópia no aparelho começa oculta (só APK)', bkp.includes('id="btn-bkp-aparelho"') && bkp.includes('hidden'));
+ok('logout limpa o cache persistente do Firestore (SEC-08)', src('315-authperfil-js.html').includes('clearPersistence') && src('315-authperfil-js.html').includes('waitForPendingWrites'));
 
 // ── home limpa ──
 const home = src('03-home.html');

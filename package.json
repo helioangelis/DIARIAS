@@ -21,23 +21,23 @@
     "test:multiempresa": "node scripts/test-multiempresa.js"
   },
   "dependencies": {
-    "@capacitor/android": "^8.0.0",
-    "@capacitor/app": "^8.1.1",
-    "@capacitor/core": "^8.0.0",
-    "@capacitor/filesystem": "^8.0.0",
-    "@capacitor/share": "^8.0.1",
-    "@capgo/capacitor-printer": "^8.1.1",
-    "firebase": "^12.17.0"
+    "@capacitor/android": "8.6.0",
+    "@capacitor/app": "8.1.1",
+    "@capacitor/core": "8.6.0",
+    "@capacitor/filesystem": "8.1.2",
+    "@capacitor/share": "8.0.1",
+    "@capgo/capacitor-printer": "8.1.1",
+    "firebase": "12.19.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.0.0",
-    "@firebase/rules-unit-testing": "^4.0.1",
-    "electron": "^45.3.0",
-    "electron-builder": "^26.18.0"
+    "@capacitor/cli": "8.6.0",
+    "@firebase/rules-unit-testing": "4.0.1",
+    "electron": "45.3.0",
+    "electron-builder": "26.18.0"
   },
   "overrides": {
-    "@grpc/grpc-js": "^1.14.7",
-    "minimatch": "^11.0.1"
+    "@grpc/grpc-js": "1.14.7",
+    "minimatch": "11.0.7"
   },
   "build": {
     "appId": "br.com.angelis.gerenciamento.desktop",
