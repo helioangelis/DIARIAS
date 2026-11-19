@@ -600,13 +600,65 @@ td.mu{color:#98a0ae}
 }
 
 /* ══ EXPORT/IMPORT ════════════════════════════════════════ */
+/* ══ CRIPTOGRAFIA DE BACKUP (hardening item 5) ══
+   Opcional: o usuário pode proteger o backup .json com senha (AES-GCM +
+   PBKDF2 via Web Crypto API). Sem senha, o backup fica em texto claro
+   (comportamento anterior preservado). A chave nunca é gravada; só existe
+   na sessão enquanto o usuário digita a senha. */
+
+/* Deriva uma chave AES-GCM a partir de uma senha. */
+async function _cryptoDeriveKey(senha, salt){
+  const enc=new TextEncoder();
+  const keyMaterial=await crypto.subtle.importKey('raw',enc.encode(senha),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey(
+    {name:'PBKDF2',salt:salt,iterations:200000,hash:'SHA-256'},
+    keyMaterial,{name:'AES-GCM',length:256},false,['encrypt','decrypt']
+  );
+}
+
+async function _cryptoCriptografar(texto,senha){
+  const enc=new TextEncoder();
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await _cryptoDeriveKey(senha,salt);
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(texto));
+  const b64=function(u){return btoa(String.fromCharCode.apply(null,u));};
+  return JSON.stringify({criptografado:true,alg:'AES-GCM',
+    iv:b64(iv),salt:b64(salt),
+    dados:b64(new Uint8Array(ct))});
+}
+
+async function _cryptoDescriptografar(bundleTexto,senha){
+  const bundle=JSON.parse(bundleTexto);
+  if(!bundle||bundle.criptografado!==true)throw new Error('arquivo não está criptografado');
+  const dec=new TextDecoder();
+  const u8=function(s){return new Uint8Array(atob(s).split('').map(function(c){return c.charCodeAt(0);}));};
+  const key=await _cryptoDeriveKey(senha,u8(bundle.salt));
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u8(bundle.iv)},key,u8(bundle.dados));
+  return dec.decode(pt);
+}
+
+function _baixaArquivo(texto,nome){
+  const blob=new Blob([texto],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=nome;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
 function exportData(){
   const eqs=DB.eqs,lans=DB.lans,func=DB.func,diarias=DB.diarias,rest=DB.restaurante,restaurantes=DB.restaurantes,refLans=DB.refLans,rdoAtv=DB.rdoAtv,rdoLans=DB.rdoLans,obras=DB.obras,origens=DB.origens,transpLans=DB.transpLans,manuts=DB.manuts,movObra=DB.movObra,transpSimples=DB.transpSimples,abasts=DB.abasts,matMov=DB.matMov;
   if(!eqs.length&&!lans.length&&!func.length&&!diarias.length&&!rest&&!refLans.length&&!rdoAtv.length&&!rdoLans.length&&!obras.length&&!origens.length&&!transpLans.length&&!manuts.length&&!movObra.length&&!transpSimples.length&&!abasts.length&&!matMov.length){toast('Nenhum dado para exportar!','err');return;}
-  const blob=new Blob([JSON.stringify({versao:'1.8',app:'Angelis-Gerenciamento-V1',exportadoEm:new Date().toISOString(),equipamentos:eqs,lancamentos:lans,funcionarios:func,diarias:diarias,restaurante:rest,restaurantes:restaurantes,refLans:refLans,rdoAtv:rdoAtv,rdoLans:rdoLans,obras:obras,origens:origens,transpLans:transpLans,manuts:manuts,movObra:movObra,transpSimples:transpSimples,abasts:abasts,matMov:matMov},null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');a.href=url;a.download=`Angelis-backup-${todayISO()}.json`;
-  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+  const base={versao:'1.8',app:'Angelis-Gerenciamento-V1',exportadoEm:new Date().toISOString(),equipamentos:eqs,lancamentos:lans,funcionarios:func,diarias:diarias,restaurante:rest,restaurantes:restaurantes,refLans:refLans,rdoAtv:rdoAtv,rdoLans:rdoLans,obras:obras,origens:origens,transpLans:transpLans,manuts:manuts,movObra:movObra,transpSimples:transpSimples,abasts:abasts,matMov:matMov};
+  const texto=JSON.stringify(base,null,2);
+  const senha=prompt('Proteja o backup com senha?\n(Deixe em branco para exportar sem criptografia — anyone que abrir o arquivo lerá os dados.)');
+  if(senha!==null&&senha.trim()){
+    _cryptoCriptografar(texto,senha).then(function(cripto){
+      _baixaArquivo(cripto,`Angelis-backup-${todayISO()}.json.enc`);
+      toast('Backup exportado CRIPTOGRAFADO. Guarde a senha — sem ela não é possível restaurar.','ok');
+    }).catch(function(){toast('Falha ao criptografar o backup.','err');});
+    return;
+  }
+  _baixaArquivo(texto,`Angelis-backup-${todayISO()}.json`);
   toast(`Backup salvo: ${eqs.length} equip. · ${lans.length} lanç. · ${func.length} func. · ${diarias.length} diárias · ${refLans.length} refeiç. · ${rdoLans.length} viagens · ${transpLans.length} transp. · ${manuts.length} manut. · ${movObra.length} mov. · ${transpSimples.length} transp.simples · ${abasts.length} abastec. · ${matMov.length} mat.cheg/saída`);
 }
 /* ══ AUD-FIX 2: validação de conteúdo do backup importado ══
@@ -663,7 +715,7 @@ function _validarBackupConteudo(d){
 }
 
 function importData(){
-  const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
+  const input=document.createElement('input');input.type='file';input.accept='.json,.json.enc,application/json';
   input.onchange=(e)=>{
     const file=e.target.files[0];if(!file)return;
     // ══ AUD-FIX 2: limite de tamanho do arquivo (2 MB) ══
@@ -671,7 +723,17 @@ function importData(){
     const reader=new FileReader();
     reader.onload=async(ev)=>{
       try{
-        const d=JSON.parse(ev.target.result);
+        const bruto=ev.target.result;
+        let texto=bruto;
+        // ══ hardening item 5: detecta backup criptografado e pede a senha ══
+        let ehCripto=false;
+        try{const candidato=JSON.parse(bruto);ehCripto=!!(candidato&&candidato.criptografado===true);}catch{}
+        if(ehCripto){
+          const senha=prompt('Este backup está criptografado.\nInforme a senha para descriptografar:');
+          if(senha===null||!senha.trim()){toast('Importação cancelada (senha não informada).','err');return;}
+          try{texto=await _cryptoDescriptografar(bruto,senha);}catch{toast('Senha incorreta ou arquivo corrompido.','err');return;}
+        }
+        const d=JSON.parse(texto);
         if(!d||!Array.isArray(d.equipamentos)||!Array.isArray(d.lancamentos)){toast('Arquivo inválido!','err');return;}
         const camposLista=['funcionarios','diarias','restaurantes','refLans','rdoAtv','rdoLans','obras','origens','transpLans','manuts','movObra','transpSimples','abasts','matMov'];
         if(camposLista.some(function(key){return d[key]!==undefined&&d[key]!==null&&!Array.isArray(d[key]);})){toast('Arquivo inválido: uma ou mais listas têm formato incorreto.','err');return;}
