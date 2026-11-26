@@ -28,7 +28,7 @@
 
 - **Não mexer no AppManus** (repo/token) — nada, nunca. Não mencionar.
 - **Projeto Firebase**: usar somente `angelis-gerenciamento`. Não mexer em "Ponto Flow" (`ponto-flow-4ba01`) nem "CTM GESTAO" (`ctm-gestao`).
-- **Domínio web único do app**: `https://apontaiapp.web.app` (não há mais site `apontai`; o nome está reservado por outro projeto). O `angelis-gerenciamento.web.app` é reservado para painel de controle/manutenção (a implementar).
+- **Domínio web único do app**: `https://apontaiapp.web.app` (não há mais site `apontai`; o nome está reservado por outro projeto). O `angelis-gerenciamento.web.app` serve a **landing de apresentação + painel de controle/manutenção** (`docs/`), sob controle do usuário (não público).
 - **Identificadores inalterados**: package `br.com.angelis.gerenciamento`, app id `Angelis-Gerenciamento-V1`. A renomeação para Apont.AI foi somente o nome.
 - **Renovação do token**: PATs e secrets do GitHub Actions devem ser rotacionados periodicamente.
 

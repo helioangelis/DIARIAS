@@ -44,7 +44,7 @@ jobs:
           npx firebase-tools@latest hosting:sites:create apontaiapp --project angelis-gerenciamento --non-interactive \
             || echo "Site 'apontaiapp' já existe (ou criação negada) — seguindo."
 
-      - name: Deploy do site
+      - name: Deploy do site do APP (apontaiapp)
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
-        run: npx firebase-tools@latest deploy --only hosting --project angelis-gerenciamento --non-interactive
+        run: npx firebase-tools@latest deploy --only hosting:apontaiapp --project angelis-gerenciamento --non-interactive

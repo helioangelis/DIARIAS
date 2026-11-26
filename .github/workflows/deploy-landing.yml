@@ -1,9 +1,9 @@
-name: Deploy Landing Apont.AI (GitHub Pages)
+name: Deploy Landing Apont.AI (Firebase Hosting)
 
-# Publica a página de apresentação (docs/index.html) no GitHub Pages.
-# PRÉ-REQUISITO (fazer UMA vez, manualmente, no console do GitHub):
-#   Settings → Pages → "Build and deployment" → Source: "GitHub Actions"
-# O token do Actions (GITHUB_TOKEN) publica sem precisar de PAT com escopo de Pages.
+# Publica a página de apresentação (docs/index.html) no site
+# "angelis-gerenciamento" do Firebase Hosting:
+#   https://angelis-gerenciamento.web.app
+# Site reservado para apresentação/painel — acesso restrito, não é público como um repo.
 
 on:
   workflow_dispatch: {}
@@ -11,33 +11,27 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'firebase.json'
       - '.github/workflows/deploy-landing.yml'
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  build:
+  deploy-landing:
+    name: Deploy da landing (Firebase Hosting)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Autenticar com a conta de serviço
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "::error::Secret FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO ausente."; exit 1; fi
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+
+      - name: Deploy da landing (site angelis-gerenciamento)
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx firebase-tools@latest deploy --only hosting:angelis-gerenciamento --project angelis-gerenciamento --non-interactive
