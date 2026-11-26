@@ -99,7 +99,9 @@ function authSairPerguntar(){
 function onAuthEntrou(user){
   document.body.classList.remove('sem-auth');
   esconderTelaLogin();
-  dbSalvarEmail(user&&user.email);
+  // hardening: não grava e-mail do usuário em localStorage (PII em claro).
+  const emailMemo=user&&user.email||'';
+  try{document.getElementById('lg-email').dataset.ultimoEmail=emailMemo;}catch(e){}
   const boasVindas=Promise.all([fsCarregarMaster(),fsCarregarLimites(),fsCarregarPerfilEmpresa(),fsCarregarAssinatura()]);
   boasVindas.then(function(){
     atualizarVisibilidadeMaster();
@@ -129,11 +131,16 @@ function mostrarTelaLogin(){
   document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
   const sc=document.getElementById('screen-login');if(sc)sc.classList.add('active');
   authAlternarModo(false);
-  const u=dbLocalEmail();document.getElementById('lg-email').value=u;
+  try{document.getElementById('lg-email').value=document.getElementById('lg-email').dataset.ultimoEmail||'';}catch(e){}
 }
 function esconderTelaLogin(){document.body.classList.remove('sem-auth');const sc=document.getElementById('screen-login');if(sc)sc.classList.remove('active');}
-function dbLocalEmail(){try{return localStorage.getItem('ctm_conta_email')||'';}catch(e){return '';}}
-function dbSalvarEmail(v){try{localStorage.setItem('ctm_conta_email',(v||'').trim());}catch(e){}}
+/* hardening (achado médio): e-mail e UID NÃO são gravados em texto claro.
+   O uid é guardado como hash (detecta troca de conta sem expor o identificador). */
+function _hashUid(uid){
+  let h=2166136261;const s=String(uid||'');
+  for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
+  return 'u_'+(h>>>0).toString(16);
+}
 
 function limparDadosLocais(){
   try{
@@ -144,10 +151,11 @@ function limparDadosLocais(){
 }
 function preverContaDiferente(uidNovo){
   let corrija=false;
-  try{corrija=localStorage.getItem('ctm_conta_uid')&&localStorage.getItem('ctm_conta_uid')!==uidNovo;}catch(e){corrija=true;}
-  try{if(!localStorage.getItem('ctm_conta_uid'))corrija=FS_KEYS.some(function(k){return fsLocalValue(k)!==undefined;});}catch(e){}
+  const atual=_hashUid(uidNovo);
+  try{corrija=localStorage.getItem('ctm_conta_uidh')&&localStorage.getItem('ctm_conta_uidh')!==atual;}catch(e){corrija=true;}
+  try{if(!localStorage.getItem('ctm_conta_uidh'))corrija=FS_KEYS.some(function(k){return fsLocalValue(k)!==undefined;});}catch(e){}
   if(corrija)limparDadosLocais();
-  try{localStorage.setItem('ctm_conta_uid',uidNovo);}catch(e){}
+  try{localStorage.setItem('ctm_conta_uidh',atual);}catch(e){}
 }
 
 /* ══ MASTER / LIMITES / TRIAL ══════════════════════════════ */

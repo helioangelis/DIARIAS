@@ -53,18 +53,18 @@ async function verificarAtualizacao(){
     if(results[0].status==='fulfilled'){
       const manifest=results[0].value||{};
       asset=desktop?manifest.desktop:manifest.apk;
-      if(asset&&(!_urlAtualizacaoAutorizada(asset.url)||(desktop&&!_normalizarSha256(asset.sha256))))asset=null;
+      if(asset&&(!_urlAtualizacaoAutorizada(asset.url)||!_normalizarSha256(asset.sha256)))asset=null;
     }else console.warn('Manifesto Firebase indisponível; tentando GitHub Releases:',results[0].reason);
     if(results[1].status==='fulfilled'){
       const releaseAsset=_releaseAssetFromGithub(results[1].value,platform);
       if(releaseAsset&&(!asset||(Number(releaseAsset.build)||0)>(Number(asset.build)||0))){
-        if(!desktop||_normalizarSha256(releaseAsset.sha256))asset=releaseAsset;
+        if(_normalizarSha256(releaseAsset.sha256))asset=releaseAsset;
       }
     }else console.warn('GitHub Releases indisponível:',results[1].reason);
     if(!asset?.url)throw new Error('Nenhum instalador disponível para esta plataforma.');
     if(!_urlAtualizacaoAutorizada(asset.url))throw new Error('Link de atualização não autorizado.');
     const sha256=_normalizarSha256(asset.sha256);
-    if(desktop&&!sha256)throw new Error('Atualização desktop sem hash SHA-256 no manifesto.');
+    if(!sha256)throw new Error('Atualização sem hash SHA-256 no manifesto.');
     const info={version:String(asset.version||'0.0'),build:Number(asset.build)||0};
     if(!_atualizacaoDisponivel(info)){toast(`Você já está na versão ${APP_VERSION} (build ${APP_BUILD||'local'}).`,'ok');return;}
     if(desktop&&window.angelisDesktop.downloadAndInstall){

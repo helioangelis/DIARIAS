@@ -75,6 +75,10 @@ button:focus-visible,.btn:focus-visible,.tnb:focus-visible,.nbt:focus-visible,.m
 .btn-update-app:active{background:var(--bluB);color:#fff}
 .btn-update-app.busy{opacity:.65;pointer-events:none}
 @media(max-width:430px){.btn-update-app{padding:6px 8px}.btn-update-app{font-size:0}.btn-update-app span{font-size:18px}}
+/* A Web (apontaiapp.web.app) não distribui instaláveis: esconde "Atualizar" e o item de menu.
+   Desktop (window.angelisDesktop) e APK nativo (Capacitor) mantêm o botão. */
+body.sem-instalador .btn-update-app,
+body.sem-instalador #menu-item-atualizar{display:none!important}
 .dot{width:7px;height:7px;background:var(--ok);border-radius:50%;animation:blink 2s infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
 .btn-back{background:none;border:none;color:var(--red);cursor:pointer;display:flex;align-items:center;gap:4px;font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:6px 2px;flex-shrink:0}
@@ -523,7 +527,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
         <button type="button" onclick="document.getElementById('app-search').focus();fecharDesktopMenus()">Buscar função</button>
         <button type="button" onclick="abrirModulo('backup');fecharDesktopMenus()">Backup &amp; dados</button>
         <button type="button" onclick="abrirModulo('perfil');fecharDesktopMenus()">Minha empresa</button>
-        <button type="button" onclick="verificarAtualizacao();fecharDesktopMenus()">Atualizar aplicativo</button>
+        <button type="button" id="menu-item-atualizar" onclick="verificarAtualizacao();fecharDesktopMenus()">Atualizar aplicativo</button>
         <div id="app-version-desktop" class="desktop-menu-version" role="note" aria-label="Versão instalada">
           <span>Versão instalada</span>
           <strong>v__APP_VERSION__ · build __APP_BUILD__</strong>

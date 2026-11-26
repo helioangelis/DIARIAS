@@ -26,7 +26,7 @@
         <!-- WHATSAPP: troque o número abaixo (formato 55 + DDD + número) -->
         <a href="https://wa.me/5531999999999?text=Ol%C3%A1!%20Quero%20conhecer%20o%20Apont.AI%20para%20a%20minha%20empresa." target="_blank" rel="noopener" class="btn btn-new" style="display:block;width:100%;box-sizing:border-box;text-decoration:none;background:#25d366;color:#fff">💬 Falar no WhatsApp</a>
       </div>
-      <a href="javascript:document.getElementById('lg-email').focus()" style="color:var(--bluB);font-weight:700;text-decoration:none">↓ Já quero testar — a conta se cria logo abaixo</a>
+      <button type="button" onclick="document.getElementById('lg-email').focus()" style="color:var(--bluB);font-weight:700;text-decoration:none;background:none;border:0;padding:0;cursor:pointer;font-family:inherit;font-size:inherit">↓ Já quero testar — a conta se cria logo abaixo</button>
     </div>
     <!-- ══ LOGIN / CRIAR CONTA ═══════════════════════════════════════════ -->
     <div class="card login-box" id="login-box">
@@ -45,7 +45,7 @@
       <div class="fg" style="margin-top:10px">
         <button class="btn bk-btn" id="lg-link-esqueci" onclick="authRecuperar()" style="width:100%;background:transparent;border:1px solid var(--br);color:var(--mu)">Esqueci minha senha</button>
       </div>
-      <p class="login-alternar">Ainda não tem conta? <a href="javascript:authAlternarModo()">Criar conta da empresa</a></p>
+      <p class="login-alternar">Ainda não tem conta? <button type="button" onclick="authAlternarModo()" style="color:var(--bluB);font-weight:700;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font-family:inherit;font-size:inherit">Criar conta da empresa</button></p>
       <p class="login-erro" id="lg-erro"></p>
     </div>
     <p class="login-rodape">Dúvidas sobre a conta? Fale com o criador do sistema.</p>

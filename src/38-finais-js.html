@@ -615,6 +615,14 @@ function destacarCamposObrigatorios(){
 
 /* ══ INIT ═════════════════════════════════════════════════ */
 document.addEventListener('DOMContentLoaded',async()=>{
+  // Web (apontaiapp.web.app) não distribui instaláveis: esconde o botão de
+  // atualizar. Desktop (window.angelisDesktop) e APK (Capacitor.isNativePlatform) mantêm.
+  try{
+    const Cap=window.Capacitor;
+    const nativo=!!(Cap&&typeof Cap.isNativePlatform==='function'&&Cap.isNativePlatform());
+    const desktop=!!window.angelisDesktop;
+    if(!nativo&&!desktop)document.body.classList.add('sem-instalador');
+  }catch(e){document.body.classList.add('sem-instalador');}
   // Consulta o Firebase antes de renderizar as listas locais. Se estiver offline,
   // segue com os dados locais após um limite curto de espera.
   await Promise.race([fsOnlineReady,new Promise(resolve=>setTimeout(resolve,2500))]);

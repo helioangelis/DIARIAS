@@ -26,7 +26,7 @@ const checks = [
   ['consulta manifesto com CORS e cache busting', source.includes("mode:'cors'") && source.includes("?t=${Date.now()}")],
   ['valida origem do link antes do download', source.includes('Link de atualização não autorizado') && source.includes('_urlAtualizacaoAutorizada')],
   ['allowlist de download limitada ao repositório de release', source.includes('_urlAtualizacaoAutorizada') && source.includes('helioangelis\\/Angelis-Gerenciamento-Releases\\/releases\\/download\\/') && !source.includes('apontaiapp\\.web\\.app') && !source.includes('angelis-gerenciamento\\.web\\.app')],
-  ['desktop exige SHA-256 do manifesto', source.includes('Atualização desktop sem hash SHA-256 no manifesto.') && source.includes('_normalizarSha256')],
+  ['todas as plataformas exigem SHA-256 do manifesto', source.includes('Atualização sem hash SHA-256 no manifesto.') && source.includes('_normalizarSha256') && !source.includes('Atualização desktop sem hash')],
   ['ponte desktop exposta com contextBridge', preload.includes('contextBridge.exposeInMainWorld') && preload.includes('angelisDesktop')],
   ['download desktop restrito ao repositório de release', main.includes("'/helioangelis/Angelis-Gerenciamento-Releases/releases/download/'") && main.includes("'release-assets.githubusercontent.com'") && main.includes("'objects.githubusercontent.com'") && main.includes('allowCdn') && !main.includes('apontaiapp.web.app')],
   ['desktop exige e verifica SHA-256 antes de abrir', main.includes('Hash SHA-256 da atualização não informado') && main.includes('sha256Arquivo(destino)') && main.includes('shell.openPath(destino)') && main.indexOf('sha256Arquivo(destino)') < main.indexOf('shell.openPath(destino)')],
