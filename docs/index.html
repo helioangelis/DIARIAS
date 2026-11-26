@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b1220">
+<title>Apont.AI — Gestão Inteligente de Obras</title>
+<meta name="description" content="Apont.AI — controle de equipamentos, equipes, diárias, RDO e transporte de obras em um só aplicativo. Funciona offline e sincroniza na nuvem.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1220; --bg2:#111c33; --card:#16233f; --card2:#1c2d50;
+  --azul:#2f6bff; --azul2:#5b8dff; --ciano:#00d4d4; --verde:#25d366;
+  --tx:#eaf0ff; --mu:#9bb0d4; --borda:rgba(120,160,255,.16);
+  --max:1160px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Barlow',system-ui,sans-serif;background:var(--bg);color:var(--tx);overflow-x:hidden;line-height:1.6}
+h1,h2,h3,.h{font-family:'Barlow Condensed',sans-serif;letter-spacing:.4px}
+a{text-decoration:none;color:inherit}
+.container{max-width:var(--max);margin:0 auto;padding:0 22px}
+
+/* fundo animado */
+.bg{position:fixed;inset:0;z-index:-2;overflow:hidden;background:radial-gradient(1200px 700px at 80% -10%,#1b3a7a33,transparent 60%),radial-gradient(900px 600px at -10% 30%,#00d4d41a,transparent 55%),var(--bg)}
+.bg::before,.bg::after{content:"";position:absolute;border-radius:50%;filter:blur(90px);opacity:.22;animation:flutuar 18s ease-in-out infinite}
+.bg::before{width:520px;height:520px;background:var(--azul);top:-120px;right:-80px}
+.bg::after{width:420px;height:420px;background:var(--ciano);bottom:-120px;left:-60px;animation-delay:-9s}
+@keyframes flutuar{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.12)}}
+.grid-linhas{position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(120,160,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,255,.045) 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(to bottom,#000,transparent 75%)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:50;background:rgba(11,18,32,.72);backdrop-filter:blur(14px);border-bottom:1px solid var(--borda)}
+.nav-in{max-width:var(--max);margin:auto;padding:13px 22px;display:flex;align-items:center;gap:18px}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Barlow Condensed';font-weight:800;font-size:24px;letter-spacing:.6px}
+.logo .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--azul),var(--ciano));display:grid;place-items:center;font-size:19px;box-shadow:0 0 24px #2f6bff66}
+.nav-links{margin-left:auto;display:flex;gap:26px;font-size:15px;color:var(--mu)}
+.nav-links a:hover{color:var(--tx)}
+.btn-cta{background:linear-gradient(135deg,var(--azul),#1e4fd0);color:#fff;padding:11px 20px;border-radius:10px;font-weight:700;font-size:15px;border:1px solid #ffffff22;box-shadow:0 8px 24px #2f6bff40;transition:.25s;white-space:nowrap}
+.btn-cta:hover{transform:translateY(-2px);box-shadow:0 12px 30px #2f6bff70}
+@media(max-width:760px){.nav-links{display:none}}
+
+/* hero */
+.hero{min-height:calc(100vh - 64px);display:flex;align-items:center;padding:70px 0 90px}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:60px;align-items:center}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:44px}}
+.pill{display:inline-flex;align-items:center;gap:8px;background:#2f6bff1c;border:1px solid #2f6bff44;color:var(--azul2);padding:7px 14px;border-radius:100px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:22px}
+.pill .pulse{width:8px;height:8px;background:var(--ciano);border-radius:50%;box-shadow:0 0 0 0 #00d4d488;animation:pulso 2s infinite}
+@keyframes pulso{70%{box-shadow:0 0 0 12px #00d4d400}100%{box-shadow:0 0 0 0 #00d4d400}}
+.hero h1{font-size:clamp(44px,6.4vw,78px);line-height:1.02;font-weight:800}
+.hero h1 .grad{background:linear-gradient(120deg,var(--azul2),var(--ciano));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{font-size:19px;color:var(--mu);margin:22px 0 30px;max-width:560px}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap}
+.btn-wa{background:linear-gradient(135deg,#20bd5a,#25d366);color:#fff;display:inline-flex;align-items:center;gap:9px;padding:13px 22px;border-radius:10px;font-weight:700;box-shadow:0 8px 24px #25d36640;transition:.25s}
+.btn-wa:hover{transform:translateY(-2px);box-shadow:0 12px 30px #25d36670}
+.btn-ghost{display:inline-flex;align-items:center;padding:13px 22px;border-radius:10px;border:1px solid var(--borda);font-weight:700;transition:.25s}
+.btn-ghost:hover{background:#ffffff0a;border-color:var(--azul)}
+
+/* mockup */
+.mockup{position:relative;width:100%;max-width:430px;margin:auto;animation:subir 1s ease both}
+@keyframes subir{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+.phone{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--borda);border-radius:38px;padding:16px;box-shadow:0 30px 80px #0008,inset 0 1px #ffffff18;position:relative;overflow:hidden}
+.phone::before{content:"";position:absolute;top:0;left:30%;right:30%;height:22px;background:#0b1220;border-radius:0 0 16px 16px;z-index:2}
+.screen{background:linear-gradient(180deg,#0f1a30,#121f3b);border-radius:26px;padding:44px 18px 20px;min-height:470px}
+.sc-h{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.sc-h .ic{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--azul),var(--ciano));display:grid;place-items:center;font-size:20px}
+.sc-h .t{font-weight:800;font-size:19px}
+.sc-h .s{font-size:12px;color:var(--mu)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px}
+.kpi{background:#ffffff08;border:1px solid var(--borda);border-radius:12px;padding:12px 8px;text-align:center}
+.kpi b{display:block;font-family:'Barlow Condensed';font-size:24px;color:var(--azul2)}
+.kpi span{font-size:11px;color:var(--mu)}
+.linha{display:flex;align-items:center;gap:10px;background:#ffffff07;border:1px solid var(--borda);border-radius:11px;padding:11px 12px;margin-bottom:8px;animation:aparecer .6s ease both}
+.linha:nth-child(2){animation-delay:.15s}.linha:nth-child(3){animation-delay:.3s}.linha:nth-child(4){animation-delay:.45s}
+@keyframes aparecer{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+.linha .dotc{width:9px;height:9px;border-radius:50%;flex:none}
+.linha .tx{flex:1;font-size:13px}.linha .tx small{display:block;color:var(--mu);font-size:11px}
+.linha .val{font-weight:700;font-size:13px;color:var(--ciano)}
+.float{position:absolute;background:#16274a;border:1px solid #2f6bff55;border-radius:12px;padding:10px 13px;font-size:12px;font-weight:700;box-shadow:0 12px 30px #0007;animation:boiar 5s ease-in-out infinite}
+.float.f1{top:16%;left:-26px}.float.f2{bottom:16%;right:-24px;animation-delay:-2.5s}
+@keyframes boiar{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.float b{display:block;color:var(--ciano);font-family:'Barlow Condensed';font-size:20px}
+
+/* seções */
+section{padding:92px 0}
+.sec-head{text-align:center;max-width:720px;margin:0 auto 52px}
+.sec-head .pill{margin-bottom:16px}
+.sec-head h2{font-size:clamp(34px,4.4vw,52px);font-weight:800;line-height:1.08}
+.sec-head p{color:var(--mu);font-size:18px;margin-top:14px}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+.reveal.vis{opacity:1;transform:none}
+
+/* features */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.card{background:linear-gradient(160deg,var(--card),#121d36);border:1px solid var(--borda);border-radius:18px;padding:28px 24px;transition:.3s;position:relative;overflow:hidden}
+.card::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#2f6bff12,transparent 60%);opacity:0;transition:.3s}
+.card:hover{transform:translateY(-7px);border-color:#2f6bff66;box-shadow:0 18px 44px #0006}
+.card:hover::after{opacity:1}
+.card .ic{font-size:32px;margin-bottom:14px;display:inline-block;animation:boiar 5s ease-in-out infinite}
+.card:nth-child(2) .ic{animation-delay:-1s}.card:nth-child(3) .ic{animation-delay:-2s}.card:nth-child(4) .ic{animation-delay:-3s}
+.card h3{font-size:23px;font-weight:700;margin-bottom:8px}
+.card p{color:var(--mu);font-size:15px}
+
+/* como funciona */
+.passos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;counter-reset:passo}
+.passo{position:relative;padding:34px 24px 26px;background:#ffffff06;border:1px solid var(--borda);border-radius:18px}
+.passo::before{counter-increment:passo;content:counter(passo);position:absolute;top:-20px;left:24px;width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--azul),var(--ciano));display:grid;place-items:center;font-family:'Barlow Condensed';font-weight:800;font-size:22px;box-shadow:0 8px 20px #2f6bff55}
+.passo h3{margin:8px 0;font-size:22px}.passo p{color:var(--mu);font-size:15px}
+
+/* numeros */
+.numeros{background:linear-gradient(120deg,#13224a,#0b1220);border-top:1px solid var(--borda);border-bottom:1px solid var(--borda)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:30px;text-align:center}
+.num b{font-family:'Barlow Condensed';font-size:clamp(44px,6vw,68px);font-weight:800;background:linear-gradient(120deg,var(--azul2),var(--ciano));-webkit-background-clip:text;background-clip:text;color:transparent;display:block}
+.num span{color:var(--mu);font-size:15px}
+
+/* preco */
+.preco-wrap{display:flex;justify-content:center}
+.preco{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid #2f6bff66;border-radius:24px;padding:44px;max-width:440px;width:100%;text-align:center;box-shadow:0 24px 70px #0008,0 0 60px #2f6bff18;position:relative;overflow:hidden}
+.preco .selo{position:absolute;top:18px;right:-34px;transform:rotate(38deg);background:var(--verde);color:#fff;font-size:11px;font-weight:800;padding:6px 40px;text-transform:uppercase;letter-spacing:1px}
+.preco h3{font-size:28px;margin-bottom:6px}
+.preco .valor{font-family:'Barlow Condensed';font-weight:800;font-size:70px;line-height:1;margin:14px 0}
+.preco .valor small{font-family:'Barlow';font-size:18px;color:var(--mu);font-weight:500}
+.preco ul{list-style:none;text-align:left;margin:24px 0;display:grid;gap:11px}
+.preco li{display:flex;gap:10px;align-items:flex-start;color:var(--mu);font-size:15px}
+.preco li::before{content:"✓";color:var(--verde);font-weight:800;flex:none}
+.preco .btn-wa{width:100%;justify-content:center;font-size:17px;padding:16px}
+
+/* download */
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;max-width:760px;margin:auto}
+.dl{background:#ffffff06;border:1px solid var(--borda);border-radius:16px;padding:26px;text-align:center;transition:.3s}
+.dl:hover{transform:translateY(-6px);border-color:var(--ciano)}
+.dl .ic{font-size:36px}.dl h3{margin:10px 0 6px;font-size:22px}.dl p{color:var(--mu);font-size:14px;margin-bottom:16px}
+.dl a{display:inline-block;background:#2f6bff22;border:1px solid #2f6bff55;color:var(--azul2);padding:10px 18px;border-radius:9px;font-weight:700;font-size:14px;transition:.25s}
+.dl a:hover{background:var(--azul);color:#fff}
+
+/* cta final */
+.cta-final{text-align:center;background:radial-gradient(700px 300px at 50% 0%,#2f6bff33,transparent),linear-gradient(120deg,#13224a,#0b1220);border-top:1px solid var(--borda);padding:100px 0}
+.cta-final h2{font-size:clamp(36px,5vw,56px);font-weight:800;margin-bottom:18px}
+.cta-final p{color:var(--mu);font-size:19px;margin-bottom:30px}
+
+footer{border-top:1px solid var(--borda);padding:30px 0;text-align:center;color:var(--mu);font-size:14px}
+footer .logo{justify-content:center;font-size:20px;margin-bottom:10px}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="grid-linhas"></div>
+
+<nav>
+  <div class="nav-in">
+    <div class="logo"><span class="mark">🏗️</span> Apont.AI</div>
+    <div class="nav-links">
+      <a href="#recursos">Recursos</a>
+      <a href="#como">Como funciona</a>
+      <a href="#preco">Preço</a>
+      <a href="#download">Download</a>
+    </div>
+    <a href="#preco" class="btn-cta">Começar teste grátis</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="pill"><span class="pulse"></span> Teste grátis por 15 dias</span>
+      <h1>Obra organizada,<br><span class="grad">decisões mais rápidas.</span></h1>
+      <p class="lead">Equipamentos, equipes, diárias, RDO e transporte — tudo em um só aplicativo. Funciona offline e sincroniza automaticamente na nuvem.</p>
+      <div class="hero-btns">
+        <a href="https://wa.me/5531999999999?text=Ol%C3%A1!%20Quero%20conhecer%20o%20Apont.AI" target="_blank" rel="noopener" class="btn-wa">💬 Falar no WhatsApp</a>
+        <a href="#recursos" class="btn-ghost">Ver recursos ↓</a>
+      </div>
+    </div>
+    <div class="mockup">
+      <div class="phone">
+        <div class="screen">
+          <div class="sc-h">
+            <div class="ic">🏗️</div>
+            <div><div class="t">Apont.AI</div><div class="s">Painel da obra · hoje</div></div>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><b>24</b><span>Equipamentos</span></div>
+            <div class="kpi"><b>38</b><span>Funcionários</span></div>
+            <div class="kpi"><b>92%</b><span>Diárias</span></div>
+          </div>
+          <div class="linha"><span class="dotc" style="background:var(--azul)"></span><span class="tx">Escavadeira 01<small>Turno manhã · Obra Centro</small></span><span class="val">09h</span></div>
+          <div class="linha"><span class="dotc" style="background:var(--ciano)"></span><span class="tx">Caminhão basculante<small>Transporte de material</small></span><span class="val">07h30</span></div>
+          <div class="linha"><span class="dotc" style="background:var(--verde)"></span><span class="tx">Equipe Alvenaria<small>12 funcionários · RDO</small></span><span class="val">100%</span></div>
+          <div class="linha"><span class="dotc" style="background:#f59e0b"></span><span class="tx">Refeições do dia<small>43 pratos servidos</small></span><span class="val">OK</span></div>
+        </div>
+      </div>
+      <div class="float f1">Sincronizado<b>☁️ Online</b></div>
+      <div class="float f2">Economia<b>≈ 6h/semana</b></div>
+    </div>
+  </div>
+</header>
+
+<section id="recursos">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="pill">Recursos</span>
+      <h2>Tudo que sua obra precisa,<br>em um só lugar</h2>
+      <p>Substitua planilhas e anotações por um fluxo simples, rápido e confiável.</p>
+    </div>
+    <div class="cards">
+      <div class="card reveal"><span class="ic">🚜</span><h3>Equipamentos</h3><p>Cadastre máquinas, controle horas, manutenção, abastecimento e movimentação de material.</p></div>
+      <div class="card reveal"><span class="ic">👷</span><h3>Funcionários & diárias</h3><p>Lance diárias por funcionário ou máquina, com horas normais, extras e relatórios automáticos.</p></div>
+      <div class="card reveal"><span class="ic">📋</span><h3>RDO de obra</h3><p>Relatório diário com atividades, clima, equipe e ocorrências — organizado e exportável.</p></div>
+      <div class="card reveal"><span class="ic">🍽️</span><h3>Refeições</h3><p>Controle de refeições e tickets por obra, com totais e histórico em tempo real.</p></div>
+      <div class="card reveal"><span class="ic">🚚</span><h3>Transporte</h3><p>Tickets simples e avançados, viagens de pipa, abs e quilômetros — tudo consolidado.</p></div>
+      <div class="card reveal"><span class="ic">📊</span><h3>Relatórios</h3><p>Relatórios por equipamento, obra ou período, prontos para compartilhar com a equipe.</p></div>
+      <div class="card reveal"><span class="ic">☁️</span><h3>Offline-first</h3><p>Use sem internet: os dados ficam salvos no aparelho e sincronizam quando a conexão volta.</p></div>
+      <div class="card reveal"><span class="ic">🔒</span><h3>Dados privados</h3><p>Cada empresa tem seu próprio espaço, com acesso controlado e backup na nuvem.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="como">
+  <div class="container">
+    <div class="sec-head reveal"><span class="pill">Como funciona</span><h2>Simples de começar</h2><p>Sem instalação complicada, sem planilhas, sem confusão.</p></div>
+    <div class="passos">
+      <div class="passo reveal"><h3>Crie sua conta</h3><p>Entre com e-mail e senha. Sua conta é criada na hora e seus dados ficam isolados por empresa.</p></div>
+      <div class="passo reveal"><h3>Personalize</h3><p>Defina nome, logo e cor da sua empresa — o aplicativo fica com a sua identidade.</p></div>
+      <div class="passo reveal"><h3>Lance o dia a dia</h3><p>Registre equipamentos, diárias, RDO e ocorrências direto do celular ou computador.</p></div>
+      <div class="passo reveal"><h3>Acompanhe e exporte</h3><p>Veja relatórios e indicadores, exporte backups e compartilhe com quem precisa.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="numeros">
+  <div class="container nums">
+    <div class="num reveal"><b>15</b><span>dias de teste grátis</span></div>
+    <div class="num reveal"><b>3</b><span>plataformas (web, APK e desktop)</span></div>
+    <div class="num reveal"><b>0</b><span>cartão para começar</span></div>
+    <div class="num reveal"><b>24/7</b><span>dados sincronizados</span></div>
+  </div>
+</section>
+
+<section id="preco">
+  <div class="container">
+    <div class="sec-head reveal"><span class="pill">Preço</span><h2>Um plano, sem surpresas</h2><p>Comece grátis e continue quando fizer sentido para sua obra.</p></div>
+    <div class="preco-wrap">
+      <div class="preco reveal">
+        <span class="selo">15 dias grátis</span>
+        <h3>Apont.AI Completo</h3>
+        <div class="valor">R$ 99<small> /mês</small></div>
+        <ul>
+          <li>Todos os módulos liberados</li>
+          <li>Usuários e empresas ilimitados</li>
+          <li>Sincronização na nuvem</li>
+          <li>Backup e relatórios</li>
+          <li>Suporte direto com o criador</li>
+        </ul>
+        <a href="https://wa.me/5531999999999?text=Ol%C3%A1!%20Quero%20come%C3%A7ar%20o%20teste%20gr%C3%A1tis%20do%20Apont.AI" target="_blank" rel="noopener" class="btn-wa">💬 Quero começar</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="container">
+    <div class="sec-head reveal"><span class="pill">Download</span><h2>Escolha como usar</h2><p>Os mesmos recursos em cada plataforma.</p></div>
+    <div class="dl-grid">
+      <div class="dl reveal"><div class="ic">📱</div><h3>APK Android</h3><p>Instale no celular e use em qualquer obra.</p><a href="https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/latest" target="_blank" rel="noopener">Baixar APK →</a></div>
+      <div class="dl reveal"><div class="ic">💻</div><h3>Desktop Windows</h3><p>Instalador para notebooks e computadores.</p><a href="https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/latest" target="_blank" rel="noopener">Baixar EXE →</a></div>
+      <div class="dl reveal"><div class="ic">🌐</div><h3>Navegador</h3><p>Acesse de qualquer lugar, sem instalar.</p><a href="https://apontaiapp.web.app" target="_blank" rel="noopener">Abrir na web →</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-final">
+  <div class="container reveal">
+    <h2>Pronto para organizar sua obra?</h2>
+    <p>Comece o teste grátis de 15 dias. Sem cartão, sem compromisso.</p>
+    <a href="https://wa.me/5531999999999?text=Ol%C3%A1!%20Quero%20come%C3%A7ar%20o%20teste%20gr%C3%A1tis%20do%20Apont.AI" target="_blank" rel="noopener" class="btn-wa">💬 Falar no WhatsApp agora</a>
+  </div>
+</section>
+
+<footer>
+  <div class="logo"><span class="mark">🏗️</span> Apont.AI</div>
+  <p>Gestão inteligente de obras · Feito para quem está no canteiro.</p>
+</footer>
+
+<script>
+// revelar ao rolar
+const obs=new IntersectionObserver(function(entries){
+  entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('vis'); obs.unobserve(e.target);} });
+},{threshold:.14});
+document.querySelectorAll('.reveal').forEach(function(el){obs.observe(el);});
+
+// parallax suave do fundo
+const bg=document.querySelector('.bg');
+window.addEventListener('scroll',function(){
+  const y=window.scrollY*0.06;
+  if(bg)bg.style.transform='translateY('+y+'px)';
+},{passive:true});
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+name: Deploy Landing Apont.AI (GitHub Pages)
+
+# Publica a página de apresentação (docs/index.html) no GitHub Pages.
+# PRÉ-REQUISITO (fazer UMA vez, manualmente, no console do GitHub):
+#   Settings → Pages → "Build and deployment" → Source: "GitHub Actions"
+# O token do Actions (GITHUB_TOKEN) publica sem precisar de PAT com escopo de Pages.
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/deploy-landing.yml'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
