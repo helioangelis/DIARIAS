@@ -1,48 +1,34 @@
-# Instruções do Projeto — Apont.AI (Angelis Gerenciamento)
+# Apont.AI (Angelis Gerenciamento de Obras)
 
-## ⚠️ REGRA CRÍTICA — SEMPRE gerar novos APK e EXE e atualizar o `main`
+## Fluxo obrigatório
+- Toda mudança de código: commit + `git push origin HEAD:main`.
+- Após o push, **disparar manualmente** os `workflow_dispatch`: `build-desktop.yml`, `deploy-site.yml`, `deploy-landing.yml`. `build-apk.yml` e `security-scan.yml` disparam sozinhos no push.
+- Sempre gerar **APK novo + EXE novo**. Releases em `helioangelis/Angelis-Gerenciamento-Releases` (tags `angelis-build-N` / `angelis-desktop-N`); manifesto `updates/manifest.json` com SHA-256 publicado via REST nos dois sites.
+- Disparo via API: `POST /repos/helioangelis/App-Auditado/actions/workflows/<arquivo>.yml/dispatches` com `{"ref":"main"}`. PAT tem Contents + Actions + Workflows + Secrets.
+- Secrets do repo: `RELEASES_REPO_TOKEN`, `FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO`, `ANGELIS_KEYSTORE_BASE64`, `ANGELIS_KEYSTORE_PASSWORD`, `ANGELIS_KEY_ALIAS`, `ANGELIS_KEY_PASSWORD`.
 
-**Toda vez que houver mudança de código** (ou a cada tarefa concluída), é obrigatório:
+## Hostings e identidade
+- `apontaiapp` → app (`www`), `https://apontaiapp.web.app`. `angelis-gerenciamento` → landing/painel (`docs/`), `https://angelis-gerenciamento.web.app`.
+- Site `apontai` está reservado por outro projeto — não usar.
+- Firebase: somente `angelis-gerenciamento` (Firestore em `southamerica-east1`). Não tocar em "Ponto Flow" nem "CTM GESTAO".
+- Identificadores fixos: package `br.com.angelis.gerenciamento`, app id `Angelis-Gerenciamento-V1`, desktop `br.com.angelis.gerenciamento.desktop`. Renome para Apont.AI foi só o nome.
+- Não operar o AppManus (repo/token) — nada, nunca.
 
-1. **Gerar um novo APK** — via workflow `Build Apont.AI APK` (`.github/workflows/build-apk.yml`).
-2. **Gerar um novo EXE (Desktop)** — via workflow `Build Apont.AI Desktop` (`.github/workflows/build-desktop.yml`).
-3. **Atualizar o site web** — via workflow `Deploy Apont.AI Site` (`.github/workflows/deploy-site.yml`).
-4. **Commitar e fazer push para o `main`** — o `main` deve estar sempre atualizado com o código final.
+## Código e build
+- `src/` são fragmentos HTML; `scripts/build.js` os concatena na ordem exata de `src/manifest.json` → `www/index.html` (gerado, gitignored: nunca editar direto).
+- `build:html` substitui `__APP_VERSION__` (de `VERSION_NAME`) e `__APP_BUILD__` (env `APP_BUILD`). Versão em `VERSION_NAME`; build = `github.run_number` (APK e desktop com sequências independentes).
+- Updater: allowlist só do repo de releases; SHA-256 obrigatório para desktop e APK; `senderFrame` validado no IPC do Electron.
 
-> O APK e o EXE são publicados no repositório público `helioangelis/Angelis-Gerenciamento-Releases` com tags `angelis-build-<run>` e `angelis-desktop-<run>`. O manifesto de atualização (`updates/manifest.json`) é publicado via REST no Firebase Hosting e contém SHA-256 de ambos.
-
-### Como disparar os workflows
-- O token do GitHub tem permissões **Contents + Actions + Workflows + Secrets** — pode usar a API REST do GitHub (`gh` ou `curl`/`Invoke-RestMethod`) para:
-  - Listar/disparar workflows: `POST /repos/helioangelis/App-Auditado/actions/workflows/<arquivo>/dispatches` com `{"ref":"main"}`.
-  - O `Security Scan` (`.github/workflows/security-scan.yml`) e o `Build APK` disparam **automaticamente** a cada push no `main`.
-  - `Build Desktop` e `Deploy Site` são `workflow_dispatch` — **disparar manualmente após o push**.
-
-### Secrets necessários (já configurados no repo)
-- `RELEASES_REPO_TOKEN` — PAT com acesso ao repo público de releases (atualizado em 16/11/2026).
-- `FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO` — conta de serviço para deploy de regras/manifesto.
-- `ANGELIS_KEYSTORE_BASE64` / `ANGELIS_KEYSTORE_PASSWORD` / `ANGELIS_KEY_ALIAS` / `ANGELIS_KEY_PASSWORD` — keystore de release do APK.
-
----
-
-## Outras regras do projeto
-
-- **Não mexer no AppManus** (repo/token) — nada, nunca. Não mencionar.
-- **Projeto Firebase**: usar somente `angelis-gerenciamento`. Não mexer em "Ponto Flow" (`ponto-flow-4ba01`) nem "CTM GESTAO" (`ctm-gestao`).
-- **Domínio web único do app**: `https://apontaiapp.web.app` (não há mais site `apontai`; o nome está reservado por outro projeto). O `angelis-gerenciamento.web.app` serve a **landing de apresentação + painel de controle/manutenção** (`docs/`), sob controle do usuário (não público).
-- **Identificadores inalterados**: package `br.com.angelis.gerenciamento`, app id `Angelis-Gerenciamento-V1`. A renomeação para Apont.AI foi somente o nome.
-- **Renovação do token**: PATs e secrets do GitHub Actions devem ser rotacionados periodicamente.
+## Comandos (armadilhas)
+- `npm ci --legacy-peer-deps` (conflito de peer `rules-unit-testing` ↔ firebase 12).
+- `npm run build:html` antes de qualquer teste.
+- Suítes: `test:baseline` (32), `test:update` (30), `test:transporte` (26), `test:backup-local`, `test:desktop-ui`, `test:multiempresa`, `test:cadastros`, `test:rdo`, `test:refeicoes`, `test:diarias-horas`.
+- `node scripts/test-rules-runtime.js` exige emulador Firestore na porta 8080 (JDK 21 + firebase-tools).
+- Commits longos: `git commit -F <arquivo>` — hook gitleaks bloqueia `-m` complexo e detecta segredos; exceções ficam em `.gitleaks.toml`.
 
 ## Validação
+- Sem emulação nem testes em navegador automatizado, salvo pedido explícito. Por padrão, checagens estáticas apenas.
+- Skill `security-audit` (Cloudflare) instalada em `~/.config/opencode/skill/security-audit` — usar em auditorias/vulnerabilidades em qualquer projeto.
 
-- **Skill de auditoria de segurança**: `security-audit` (Cloudflare) instalada globalmente em `~/.config/opencode/skill/security-audit` — usar para auditorias, revisões de vulnerabilidades e pentests em **todos** os projetos.
-
-- **Não fazer emulação nem testes em navegador automatizado** — somente quando **expressamente solicitado pelo usuário**. O usuário testa por conta própria; por padrão, valide apenas com checagens estáticas.
-- Validar apenas com checagens estáticas: `npm run build:html`, `npm run test:baseline`, `npm run test:update`, `npm run test:transporte`, validação de `firebase.json` e `gitleaks`.
-- Suítes de regras do Firestore (`scripts/test-rules-runtime.js`) exigem emulador local (JDK portátil + porta 8080).
-- Commits longos: usar `git commit -F <arquivo>` (o hook gitleaks bloqueia `-m` complexos e detecta segredos).
-
-## Estado atual (referência)
-
-- Branch `main`, projeto `helioangelis/App-Auditado` (privado).
-- Relatório de melhorias pendentes: `MELHORIAS_PENDENTES.md`.
-- Auditoria consolidada: `Relatorio_Auditoria_Consolidada_ApontAI.pdf` (SEC-01..15).
+## Referências
+- `MELHORIAS_PENDENTES.md` — pendências; `Relatorio_Auditoria_Consolidada_ApontAI.pdf` — achados SEC-01..15.
