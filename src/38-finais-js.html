@@ -687,7 +687,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const ne=DB.eqs.length,nl=DB.lans.length,nf=DB.func.length,nd=DB.diarias.length,nrl=DB.rdoLans.length,nr=DB.refLans.length,nra=DB.rdoAtv.length,no=DB.obras.length,nori=DB.origens.length,ntr=DB.transpLans.length,nma=DB.manuts.length,nmo=DB.movObra.length,nts=DB.transpSimples.length,nab=DB.abasts.length,nmm=DB.matMov.length,temRest=!!DB.restaurante;
   setTimeout(()=>{
     if(ne===0&&nl===0&&nf===0&&nd===0&&nr===0&&nrl===0&&nra===0&&no===0&&nori===0&&ntr===0&&nma===0&&nmo===0&&nts===0&&nab===0&&nmm===0&&!temRest){
-      toast('⚠ Banco vazio — buscando dados na nuvem (Firebase)...','ok');
+      // Primeiro acesso (banco vazio): sem alarme — os dados chegam da nuvem
+      // automaticamente quando a conta é identificada.
     } else {
       toast(`✓ ${nl} lanç. · ${ne} equip. · ${nf} func. · ${nd} diárias · ${nrl} viagens · ${ntr} transp. carregados`,'ok');
     }

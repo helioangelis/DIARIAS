@@ -40,6 +40,9 @@ nav{position:sticky;top:0;z-index:50;background:rgba(11,18,32,.72);backdrop-filt
 .nav-links a:hover{color:var(--tx)}
 .btn-cta{background:linear-gradient(135deg,var(--azul),#1e4fd0);color:#fff;padding:11px 20px;border-radius:10px;font-weight:700;font-size:15px;border:1px solid #ffffff22;box-shadow:0 8px 24px #2f6bff40;transition:.25s;white-space:nowrap}
 .btn-cta:hover{transform:translateY(-2px);box-shadow:0 12px 30px #2f6bff70}
+.btn-cliente{font-size:14px;color:var(--mu);white-space:nowrap}
+.btn-cliente b{color:var(--ciano)}
+.btn-cliente:hover{color:var(--tx)}
 @media(max-width:760px){.nav-links{display:none}}
 
 /* hero */
@@ -158,6 +161,7 @@ footer .logo{justify-content:center;font-size:20px;margin-bottom:10px}
       <a href="#preco">Preço</a>
       <a href="#download">Download</a>
     </div>
+    <a href="https://apontaiapp.web.app" target="_blank" rel="noopener" class="btn-cliente">Já é cliente? <b>Acessar →</b></a>
     <a href="#preco" class="btn-cta">Começar teste grátis</a>
   </div>
 </nav>
@@ -263,9 +267,8 @@ footer .logo{justify-content:center;font-size:20px;margin-bottom:10px}
   <div class="container">
     <div class="sec-head reveal"><span class="pill">Download</span><h2>Escolha como usar</h2><p>Os mesmos recursos em cada plataforma.</p></div>
     <div class="dl-grid">
-      <div class="dl reveal"><div class="ic">📱</div><h3>APK Android</h3><p>Instale no celular e use em qualquer obra.</p><a href="https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/latest" target="_blank" rel="noopener">Baixar APK →</a></div>
-      <div class="dl reveal"><div class="ic">💻</div><h3>Desktop Windows</h3><p>Instalador para notebooks e computadores.</p><a href="https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/latest" target="_blank" rel="noopener">Baixar EXE →</a></div>
-      <div class="dl reveal"><div class="ic">🌐</div><h3>Navegador</h3><p>Acesse de qualquer lugar, sem instalar.</p><a href="https://apontaiapp.web.app" target="_blank" rel="noopener">Abrir na web →</a></div>
+      <div class="dl reveal"><div class="ic">📱</div><h3>APK Android</h3><p>Instale no celular e use em qualquer obra.</p><a href="#" onclick="baixarUltimo('apk',this);return false;" data-alvo="apk">Baixar última versão →</a></div>
+      <div class="dl reveal"><div class="ic">💻</div><h3>Desktop Windows</h3><p>Instalador para notebooks e computadores.</p><a href="#" onclick="baixarUltimo('desktop',this);return false;" data-alvo="desktop">Baixar última versão →</a></div>
     </div>
   </div>
 </section>
@@ -284,6 +287,44 @@ footer .logo{justify-content:center;font-size:20px;margin-bottom:10px}
 </footer>
 
 <script>
+// Consulta a última versão no GitHub Releases e faz o download automático.
+const API_RELEASES='https://api.github.com/repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100';
+async function baixarUltimo(tipo,el){
+  if(!el)return;
+  const txt=el.textContent;
+  el.textContent='Consultando última versão…';
+  try{
+    const resp=await fetch(API_RELEASES,{headers:{Accept:'application/vnd.github+json'}});
+    if(!resp.ok)throw new Error('HTTP '+resp.status);
+    const releases=await resp.json();
+    const desktop=tipo==='desktop';
+    const tagPattern=desktop?/^angelis-desktop-(\d+)$/i:/^angelis-build-(\d+)$/i;
+    const fileName=desktop?'angelis-gerenciamento-desktop.exe':'angelis-gerenciamento.apk';
+    const releasesValidas=(Array.isArray(releases)?releases:[]).filter(r=>r&&!r.draft&&!r.prerelease);
+    let melhor=null;
+    for(const r of releasesValidas){
+      const m=String(r.tag_name||'').match(tagPattern);
+      if(!m)continue;
+      const asset=(r.assets||[]).find(a=>a.name===fileName&&a.browser_download_url);
+      if(!asset)continue;
+      const build=Number(m[1]);
+      if(!melhor||build>melhor.build)melhor={build,url:asset.browser_download_url,tag:r.tag_name};
+    }
+    if(!melhor)throw new Error('nenhum instalador encontrado');
+    // URL confirmada: apenas domínio oficial de releases do GitHub
+    if(!/^https:\/\/github\.com\/helioangelis\/Angelis-Gerenciamento-Releases\/releases\/download\//i.test(melhor.url))throw new Error('URL não autorizada');
+    el.textContent='Baixando v'+melhor.tag+'…';
+    const a=document.createElement('a');a.href=melhor.url;a.download=fileName;a.rel='noopener';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>{el.textContent='Baixar última versão →';},4000);
+  }catch(e){
+    el.textContent='Ver releases no GitHub →';
+    el.href='https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/latest';
+    el.target='_blank';el.rel='noopener';
+    console.warn('Download automático falhou:',e.message);
+  }
+}
+
 // revelar ao rolar
 const obs=new IntersectionObserver(function(entries){
   entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('vis'); obs.unobserve(e.target);} });

@@ -34,6 +34,8 @@
 
 ## Validação
 
+- **Skill de auditoria de segurança**: `security-audit` (Cloudflare) instalada globalmente em `~/.config/opencode/skill/security-audit` — usar para auditorias, revisões de vulnerabilidades e pentests em **todos** os projetos.
+
 - **Não fazer emulação nem testes em navegador automatizado** — somente quando **expressamente solicitado pelo usuário**. O usuário testa por conta própria; por padrão, valide apenas com checagens estáticas.
 - Validar apenas com checagens estáticas: `npm run build:html`, `npm run test:baseline`, `npm run test:update`, `npm run test:transporte`, validação de `firebase.json` e `gitleaks`.
 - Suítes de regras do Firestore (`scripts/test-rules-runtime.js`) exigem emulador local (JDK portátil + porta 8080).

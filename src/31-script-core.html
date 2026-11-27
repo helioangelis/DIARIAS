@@ -501,8 +501,6 @@ function updateDBStatus(){
   const co=document.getElementById('cnt-obras');if(co)co.textContent=no;
   const ct=document.getElementById('bkp-total');
   if(ct)ct.textContent=ne+nl+nf+nd+nr+nrl+nra+no+nori+ntr+DB.manuts.length+DB.movObra.length+DB.transpSimples.length+DB.abasts.length+DB.matMov.length;
-  const al=document.getElementById('alert-empty');
-  if(al)al.className='alert-empty'+(ne===0&&nl===0&&nf===0&&nd===0&&nr===0&&nrl===0?' show':'');
   const lt=document.getElementById('live-txt');
   if(lt)lt.textContent=(nl+nr+nrl+ntr)+' reg.';
   const bB=document.getElementById('nb-cnt'),bT=document.getElementById('tnb-cnt');
