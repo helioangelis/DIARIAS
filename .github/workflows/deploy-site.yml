@@ -48,3 +48,25 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
         run: npx firebase-tools@latest deploy --only hosting:apontaiapp --project angelis-gerenciamento --non-interactive
+
+      - name: Publicar versão do site no repositório de releases
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: helioangelis/Angelis-Gerenciamento-Releases
+          token: ${{ secrets.RELEASES_REPO_TOKEN }}
+          tag_name: site-build-${{ github.run_number }}
+          name: "Apont.AI Site — build ${{ github.run_number }}"
+          body: |
+            Versão do site (web app) — build ${{ github.run_number }}
+
+            Acesso: https://apontaiapp.web.app
+
+      - name: Manter somente as 5 versões mais recentes do SITE
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100" \
+            --paginate --jq '[.[] | select(.tag_name | startswith("site-build-"))] | sort_by(.created_at) | reverse | .[5:] | .[].tag_name' \
+            | while read -r tag; do
+                [ -n "$tag" ] && gh api -X DELETE "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/$tag" > /dev/null 2>&1 || true
+              done

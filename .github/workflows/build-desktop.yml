@@ -86,6 +86,16 @@ jobs:
           generate_release_notes: true
           files: |
             release-assets/angelis-gerenciamento-desktop.exe
+      - name: Manter somente as 5 versões mais recentes do DESKTOP
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100" \
+            --paginate --jq '[.[] | select(.tag_name | startswith("angelis-desktop-"))] | sort_by(.created_at) | reverse | .[5:] | .[].tag_name' \
+            | while read -r tag; do
+                [ -n "$tag" ] && gh api -X DELETE "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/$tag" > /dev/null 2>&1 || true
+              done
       - name: Publicar manifesto Firebase via REST sem substituir o site
         shell: bash
         env:

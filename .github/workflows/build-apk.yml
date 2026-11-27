@@ -136,6 +136,15 @@ jobs:
           tag_name: angelis-build-${{ github.run_number }}
           name: "Apont.AI v${{ steps.app_version.outputs.version }} — build ${{ github.run_number }}"
           files: release-assets/angelis-gerenciamento.apk
+      - name: Manter somente as 5 versões mais recentes do APK
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100" \
+            --paginate --jq '[.[] | select(.tag_name | startswith("angelis-build-"))] | sort_by(.created_at) | reverse | .[5:] | .[].tag_name' \
+            | while read -r tag; do
+                [ -n "$tag" ] && gh api -X DELETE "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/$tag" > /dev/null 2>&1 || true
+              done
       - name: Publicar manifesto Firebase via REST sem substituir o site
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
