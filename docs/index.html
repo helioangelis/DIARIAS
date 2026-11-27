@@ -2,341 +2,805 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0b1220">
-<title>Apont.AI — Gestão Inteligente de Obras</title>
-<meta name="description" content="Apont.AI — controle de equipamentos, equipes, diárias, RDO e transporte de obras em um só aplicativo. Funciona offline e sincroniza na nuvem.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apont.AI — Angelis Gerenciamento de Obras</title>
+<meta name="description" content="Apont.AI: gestão multiempresa de obras com RDO, transporte e tickets, máquinas, funcionários e restauração. Funciona offline, sincroniza na nuvem e roda no Android e no Windows.">
+<meta name="theme-color" content="#0b2a35">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://angelis-gerenciamento.web.app/"><!-- EDITE AQUI: URL canônica -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Apont.AI — Gestão Inteligente de Obras">
+<meta property="og:description" content="Controle de equipamentos, equipes, diárias, RDO e transporte em um só aplicativo. Offline-first, multiempresa, Android e Windows.">
+<meta property="og:url" content="https://angelis-gerenciamento.web.app/"><!-- EDITE AQUI -->
+<meta property="og:site_name" content="Apont.AI">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Apont.AI — Gestão Inteligente de Obras">
+<meta name="twitter:description" content="RDO, transporte, máquinas, funcionários e restauração em um aplicativo offline-first para obras.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b2a35'/%3E%3Cpath d='M11 41L32 18l21 23' fill='none' stroke='%23ff9f43' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='17' y='41' width='30' height='10' rx='3' fill='%23ffffff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Apont.AI — Angelis Gerenciamento de Obras",
+  "description": "Aplicativo multiempresa para gestão de obras com RDO, transporte e tickets, máquinas, funcionários e restauração, sincronização online/offline e backup local.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Android, Windows, Web",
+  "inLanguage": "pt-BR",
+  "url": "https://angelis-gerenciamento.web.app/",
+  "author": { "@type": "Organization", "name": "Angelis Gerenciamento de Obras" },
+  "offers": { "@type": "Offer", "price": "99,00", "priceCurrency": "BRL", "description": "Assinatura mensal com 15 dias de teste gratuito" }
+}
+</script>
 <style>
+/* ============================================================
+   1. VARIÁVEIS DE DESIGN — EDITE AQUI para trocar a identidade
+   ============================================================ */
 :root{
-  --bg:#0b1220; --bg2:#111c33; --card:#16233f; --card2:#1c2d50;
-  --azul:#2f6bff; --azul2:#5b8dff; --ciano:#00d4d4; --verde:#25d366;
-  --tx:#eaf0ff; --mu:#9bb0d4; --borda:rgba(120,160,255,.16);
-  --max:1160px;
+  --petroleo:#0b2a35; --petroleo-2:#0e3a49; --grafite:#12222c; --grafite-2:#19303c;
+  --linha:rgba(230,245,250,.13); --bg:#081c24; --bg-2:#0c2630;
+  --surface:rgba(255,255,255,.055); --surface-2:rgba(255,255,255,.09);
+  --texto:#eef7f9; --texto-mu:#a9c3cc;
+  --destaque:#ff9f43; --destaque-2:#ffc46b; --ok:#4fd1a5; --erro:#ff7d7d;
+  --raio:18px; --sombra:0 18px 50px rgba(0,0,0,.35); --max:1180px;
+  --fonte-tit:'Poppins',sans-serif; --fonte-tx:'Inter',system-ui,sans-serif;
+}
+html[data-theme="light"]{
+  --bg:#f2f6f8; --bg-2:#e7eef2; --surface:rgba(11,42,53,.045); --surface-2:rgba(11,42,53,.08);
+  --linha:rgba(11,42,53,.13); --texto:#102a35; --texto-mu:#45606b;
+  --destaque:#c2620a; --destaque-2:#a34f06; --ok:#17795e; --erro:#b43434;
+  --sombra:0 18px 44px rgba(11,42,53,.12);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{font-family:'Barlow',system-ui,sans-serif;background:var(--bg);color:var(--tx);overflow-x:hidden;line-height:1.6}
-h1,h2,h3,.h{font-family:'Barlow Condensed',sans-serif;letter-spacing:.4px}
-a{text-decoration:none;color:inherit}
-.container{max-width:var(--max);margin:0 auto;padding:0 22px}
+html{scroll-behavior:smooth;scroll-padding-top:92px}
+body{font-family:var(--fonte-tx);background:var(--bg);color:var(--texto);line-height:1.65;overflow-x:hidden;transition:background .35s,color .35s;-webkit-font-smoothing:antialiased}
+img,svg{max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--destaque);outline-offset:3px;border-radius:6px}
+.skip{position:absolute;left:-9999px;top:0;z-index:200;background:var(--destaque);color:#0b2a35;padding:12px 18px;font-weight:700;border-radius:0 0 12px 0}
+.skip:focus{left:0}
+.container{width:min(100% - 40px,var(--max));margin-inline:auto}
+h1,h2,h3,h4{font-family:var(--fonte-tit);line-height:1.14;letter-spacing:-.3px}
+h2{font-size:clamp(30px,4.4vw,48px);font-weight:800}
+h3{font-size:clamp(18px,2vw,22px);font-weight:700}
+p{color:var(--texto-mu)}
+.mu{color:var(--texto-mu)}
+.destaque{color:var(--destaque)}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* fundo animado */
-.bg{position:fixed;inset:0;z-index:-2;overflow:hidden;background:radial-gradient(1200px 700px at 80% -10%,#1b3a7a33,transparent 60%),radial-gradient(900px 600px at -10% 30%,#00d4d41a,transparent 55%),var(--bg)}
-.bg::before,.bg::after{content:"";position:absolute;border-radius:50%;filter:blur(90px);opacity:.22;animation:flutuar 18s ease-in-out infinite}
-.bg::before{width:520px;height:520px;background:var(--azul);top:-120px;right:-80px}
-.bg::after{width:420px;height:420px;background:var(--ciano);bottom:-120px;left:-60px;animation-delay:-9s}
-@keyframes flutuar{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.12)}}
-.grid-linhas{position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(120,160,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,255,.045) 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(to bottom,#000,transparent 75%)}
+/* fundo animado e progresso */
+.fundo{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden;background:radial-gradient(900px 600px at 82% -8%,rgba(255,159,67,.13),transparent 62%),radial-gradient(800px 620px at -10% 26%,rgba(79,209,165,.10),transparent 58%),linear-gradient(180deg,var(--bg),var(--bg-2))}
+.fundo::before,.fundo::after{content:"";position:absolute;border-radius:50%;filter:blur(100px);opacity:.20;animation:flutuar 20s ease-in-out infinite}
+.fundo::before{width:560px;height:560px;background:var(--petroleo-2);top:-160px;right:-100px}
+.fundo::after{width:440px;height:440px;background:var(--destaque);bottom:-180px;left:-80px;animation-delay:-10s;opacity:.11}
+@keyframes flutuar{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(34px,-26px) scale(1.12)}}
+#progresso{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--destaque),var(--destaque-2));z-index:120;transition:width .1s linear}
 
-/* nav */
-nav{position:sticky;top:0;z-index:50;background:rgba(11,18,32,.72);backdrop-filter:blur(14px);border-bottom:1px solid var(--borda)}
-.nav-in{max-width:var(--max);margin:auto;padding:13px 22px;display:flex;align-items:center;gap:18px}
-.logo{display:flex;align-items:center;gap:10px;font-family:'Barlow Condensed';font-weight:800;font-size:24px;letter-spacing:.6px}
-.logo .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--azul),var(--ciano));display:grid;place-items:center;font-size:19px;box-shadow:0 0 24px #2f6bff66}
-.nav-links{margin-left:auto;display:flex;gap:26px;font-size:15px;color:var(--mu)}
-.nav-links a:hover{color:var(--tx)}
-.btn-cta{background:linear-gradient(135deg,var(--azul),#1e4fd0);color:#fff;padding:11px 20px;border-radius:10px;font-weight:700;font-size:15px;border:1px solid #ffffff22;box-shadow:0 8px 24px #2f6bff40;transition:.25s;white-space:nowrap}
-.btn-cta:hover{transform:translateY(-2px);box-shadow:0 12px 30px #2f6bff70}
-.btn-cliente{font-size:14px;color:var(--mu);white-space:nowrap}
-.btn-cliente b{color:var(--ciano)}
-.btn-cliente:hover{color:var(--tx)}
-@media(max-width:760px){.nav-links{display:none}}
+/* header */
+header.site{position:sticky;top:0;z-index:100;border-bottom:1px solid transparent;transition:background .3s,border-color .3s,box-shadow .3s}
+header.site.rolado{background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(16px);border-color:var(--linha);box-shadow:0 8px 30px rgba(0,0,0,.12)}
+.nav{max-width:var(--max);margin:auto;padding:14px 20px;display:flex;align-items:center;gap:20px}
+.marca{display:flex;align-items:center;gap:10px;font-family:var(--fonte-tit);font-weight:800;font-size:22px;white-space:nowrap}
+.marca svg{width:34px;height:34px;flex:none}
+.nav-links{margin-left:auto;display:flex;gap:24px;align-items:center}
+.nav-links a{font-size:14px;color:var(--texto-mu);font-weight:500;transition:color .2s}
+.nav-links a:hover{color:var(--texto)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:11px;padding:12px 20px;font-weight:700;font-size:14px;border:1px solid transparent;transition:transform .22s,box-shadow .22s,background .22s;white-space:nowrap}
+.btn:hover{transform:translateY(-2px)}
+.btn-prim{background:linear-gradient(135deg,var(--destaque),var(--destaque-2));color:#1a1206;box-shadow:0 10px 26px rgba(255,159,67,.28)}
+.btn-sec{background:var(--surface);border-color:var(--linha);color:var(--texto)}
+.btn-sec:hover{background:var(--surface-2)}
+.btn-peq{padding:9px 15px;font-size:13px}
+#temaBtn{background:var(--surface);border:1px solid var(--linha);color:var(--texto);width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none}
+.btn-cliente{font-size:13px;color:var(--texto-mu);white-space:nowrap}
+.btn-cliente b{color:var(--destaque)}
+.btn-cliente:hover{color:var(--texto)}
+.menu-mobile{display:none;background:var(--surface);border:1px solid var(--linha);color:var(--texto);width:40px;height:40px;border-radius:11px;place-items:center}
+@media(max-width:860px){
+  .nav-links{display:none;position:absolute;top:68px;left:16px;right:16px;flex-direction:column;align-items:stretch;gap:4px;background:var(--bg-2);border:1px solid var(--linha);border-radius:16px;padding:12px;box-shadow:var(--sombra)}
+  .nav-links.aberto{display:flex}
+  .nav-links a{padding:10px 12px;border-radius:8px}
+  .menu-mobile{display:grid;margin-left:auto}
+  .nav .btn-prim{display:none}
+}
 
 /* hero */
-.hero{min-height:calc(100vh - 64px);display:flex;align-items:center;padding:70px 0 90px}
-.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:60px;align-items:center}
-@media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:44px}}
-.pill{display:inline-flex;align-items:center;gap:8px;background:#2f6bff1c;border:1px solid #2f6bff44;color:var(--azul2);padding:7px 14px;border-radius:100px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:22px}
-.pill .pulse{width:8px;height:8px;background:var(--ciano);border-radius:50%;box-shadow:0 0 0 0 #00d4d488;animation:pulso 2s infinite}
-@keyframes pulso{70%{box-shadow:0 0 0 12px #00d4d400}100%{box-shadow:0 0 0 0 #00d4d400}}
-.hero h1{font-size:clamp(44px,6.4vw,78px);line-height:1.02;font-weight:800}
-.hero h1 .grad{background:linear-gradient(120deg,var(--azul2),var(--ciano));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p.lead{font-size:19px;color:var(--mu);margin:22px 0 30px;max-width:560px}
-.hero-btns{display:flex;gap:14px;flex-wrap:wrap}
-.btn-wa{background:linear-gradient(135deg,#20bd5a,#25d366);color:#fff;display:inline-flex;align-items:center;gap:9px;padding:13px 22px;border-radius:10px;font-weight:700;box-shadow:0 8px 24px #25d36640;transition:.25s}
-.btn-wa:hover{transform:translateY(-2px);box-shadow:0 12px 30px #25d36670}
-.btn-ghost{display:inline-flex;align-items:center;padding:13px 22px;border-radius:10px;border:1px solid var(--borda);font-weight:700;transition:.25s}
-.btn-ghost:hover{background:#ffffff0a;border-color:var(--azul)}
+.hero{padding:76px 0 92px;min-height:calc(100vh - 70px);display:flex;align-items:center}
+.hero-grade{display:grid;grid-template-columns:1.05fr .95fr;gap:58px;align-items:center}
+@media(max-width:960px){.hero-grade{grid-template-columns:1fr;gap:46px}}
+.etiqueta{display:inline-flex;align-items:center;gap:9px;border:1px solid rgba(255,159,67,.4);background:rgba(255,159,67,.10);color:var(--destaque);padding:7px 14px;border-radius:100px;font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:22px}
+.etiqueta .ponto{width:8px;height:8px;border-radius:50%;background:var(--destaque);animation:pulso 2s infinite}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(255,159,67,.6)}70%{box-shadow:0 0 0 12px rgba(255,159,67,0)}100%{box-shadow:0 0 0 0 rgba(255,159,67,0)}}
+.hero h1{font-size:clamp(42px,6.2vw,72px);font-weight:800;letter-spacing:-1.6px}
+.hero h1 .grad{background:linear-gradient(115deg,var(--destaque),var(--destaque-2) 45%,var(--ok));-webkit-background-clip:text;background-clip:text;color:transparent;background-size:220% 220%;animation:grad 9s ease infinite}
+@keyframes grad{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.hero .sub{font-size:clamp(16px,2vw,19px);max-width:590px;margin:22px 0 30px}
+.hero-botoes{display:flex;gap:12px;flex-wrap:wrap}
+.hero-nota{margin-top:18px;font-size:13px;color:var(--texto-mu);display:flex;align-items:center;gap:8px}
 
-/* mockup */
-.mockup{position:relative;width:100%;max-width:430px;margin:auto;animation:subir 1s ease both}
-@keyframes subir{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
-.phone{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--borda);border-radius:38px;padding:16px;box-shadow:0 30px 80px #0008,inset 0 1px #ffffff18;position:relative;overflow:hidden}
-.phone::before{content:"";position:absolute;top:0;left:30%;right:30%;height:22px;background:#0b1220;border-radius:0 0 16px 16px;z-index:2}
-.screen{background:linear-gradient(180deg,#0f1a30,#121f3b);border-radius:26px;padding:44px 18px 20px;min-height:470px}
-.sc-h{display:flex;align-items:center;gap:10px;margin-bottom:18px}
-.sc-h .ic{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--azul),var(--ciano));display:grid;place-items:center;font-size:20px}
-.sc-h .t{font-weight:800;font-size:19px}
-.sc-h .s{font-size:12px;color:var(--mu)}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px}
-.kpi{background:#ffffff08;border:1px solid var(--borda);border-radius:12px;padding:12px 8px;text-align:center}
-.kpi b{display:block;font-family:'Barlow Condensed';font-size:24px;color:var(--azul2)}
-.kpi span{font-size:11px;color:var(--mu)}
-.linha{display:flex;align-items:center;gap:10px;background:#ffffff07;border:1px solid var(--borda);border-radius:11px;padding:11px 12px;margin-bottom:8px;animation:aparecer .6s ease both}
-.linha:nth-child(2){animation-delay:.15s}.linha:nth-child(3){animation-delay:.3s}.linha:nth-child(4){animation-delay:.45s}
-@keyframes aparecer{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
-.linha .dotc{width:9px;height:9px;border-radius:50%;flex:none}
-.linha .tx{flex:1;font-size:13px}.linha .tx small{display:block;color:var(--mu);font-size:11px}
-.linha .val{font-weight:700;font-size:13px;color:var(--ciano)}
-.float{position:absolute;background:#16274a;border:1px solid #2f6bff55;border-radius:12px;padding:10px 13px;font-size:12px;font-weight:700;box-shadow:0 12px 30px #0007;animation:boiar 5s ease-in-out infinite}
-.float.f1{top:16%;left:-26px}.float.f2{bottom:16%;right:-24px;animation-delay:-2.5s}
-@keyframes boiar{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
-.float b{display:block;color:var(--ciano);font-family:'Barlow Condensed';font-size:20px}
+/* mockups */
+.mockups{position:relative;width:100%;max-width:520px;margin:auto;min-height:480px;display:grid;place-items:center;animation:entrar .8s ease both}
+@keyframes entrar{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+.celular{width:min(270px,72%);background:linear-gradient(160deg,var(--grafite-2),var(--grafite));border:1px solid var(--linha);border-radius:34px;padding:13px;box-shadow:var(--sombra);position:relative;z-index:2;transform:rotate(-3deg)}
+.celular::before{content:"";position:absolute;top:0;left:32%;right:32%;height:20px;border-radius:0 0 14px 14px;background:#051318}
+.tela-cel{background:linear-gradient(180deg,var(--petroleo-2),var(--petroleo));border-radius:24px;padding:38px 14px 16px;min-height:420px}
+.tela-cab{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+.tela-cab .logo-q{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--destaque),var(--destaque-2));display:grid;place-items:center;color:#1a1206;font-weight:800}
+.tela-cab b{display:block;font-size:14px}
+.tela-cab small{font-size:10px;color:var(--texto-mu)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:13px}
+.kpi{background:rgba(255,255,255,.06);border:1px solid var(--linha);border-radius:10px;padding:9px 5px;text-align:center}
+.kpi b{display:block;font-family:var(--fonte-tit);font-size:19px;color:var(--destaque-2)}
+.kpi span{font-size:9px;color:var(--texto-mu)}
+.linha-app{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid var(--linha);border-radius:9px;padding:9px;margin-bottom:7px;animation:aparecer .5s ease both}
+.linha-app:nth-of-type(2){animation-delay:.18s}.linha-app:nth-of-type(3){animation-delay:.36s}.linha-app:nth-of-type(4){animation-delay:.54s}
+@keyframes aparecer{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.linha-app .bol{width:8px;height:8px;border-radius:50%;flex:none}
+.linha-app .txt{flex:1;font-size:10px}
+.linha-app .txt small{display:block;color:var(--texto-mu);font-size:9px}
+.linha-app .v{font-size:10px;font-weight:700;color:var(--ok)}
+.nav-inferior{display:flex;justify-content:space-around;margin-top:14px;padding-top:10px;border-top:1px solid var(--linha);font-size:9px;color:var(--texto-mu)}
+.janela{position:absolute;right:0;top:8%;width:min(310px,62%);background:linear-gradient(160deg,var(--grafite-2),var(--grafite));border:1px solid var(--linha);border-radius:14px;box-shadow:var(--sombra);z-index:1;transform:rotate(3deg);overflow:hidden;animation:boiar 6s ease-in-out infinite}
+@keyframes boiar{0%,100%{transform:rotate(3deg) translateY(0)}50%{transform:rotate(3deg) translateY(-12px)}}
+.barra-janela{display:flex;gap:5px;padding:9px 12px;background:rgba(255,255,255,.05);border-bottom:1px solid var(--linha)}
+.barra-janela i{width:8px;height:8px;border-radius:50%;background:var(--texto-mu);opacity:.5}
+.menu-janela{display:flex;gap:10px;padding:8px 12px;font-size:9px;color:var(--texto-mu);border-bottom:1px solid var(--linha)}
+.corpo-janela{padding:14px}
+.corpo-janela h4{font-size:12px;margin-bottom:10px}
+.tabela-q{width:100%;border-collapse:collapse;font-size:9px}
+.tabela-q th{text-align:left;color:var(--texto-mu);padding:5px;border-bottom:1px solid var(--linha);font-weight:600}
+.tabela-q td{padding:6px 5px;border-bottom:1px solid rgba(255,255,255,.05)}
+.flutuante{position:absolute;background:var(--grafite-2);border:1px solid rgba(255,159,67,.45);border-radius:12px;padding:9px 12px;font-size:10px;font-weight:700;box-shadow:var(--sombra);z-index:3;animation:boiar2 5s ease-in-out infinite}
+.flutuante b{display:block;color:var(--destaque-2);font-family:var(--fonte-tit);font-size:16px}
+.flutuante.f1{top:14%;left:0}.flutuante.f2{bottom:13%;right:2%;animation-delay:-2.4s}
+@keyframes boiar2{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@media(max-width:520px){.mockups{min-height:430px}.janela{top:2%;right:-6%}.flutuante.f1{left:-4%}}
 
-/* seções */
-section{padding:92px 0}
-.sec-head{text-align:center;max-width:720px;margin:0 auto 52px}
-.sec-head .pill{margin-bottom:16px}
-.sec-head h2{font-size:clamp(34px,4.4vw,52px);font-weight:800;line-height:1.08}
-.sec-head p{color:var(--mu);font-size:18px;margin-top:14px}
-.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+/* seções e reveal */
+section{padding:88px 0}
+.cabecalho-secao{text-align:center;max-width:760px;margin:0 auto 48px}
+.cabecalho-secao p{margin-top:14px;font-size:17px}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .68s ease,transform .68s ease}
 .reveal.vis{opacity:1;transform:none}
-
-/* features */
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
-.card{background:linear-gradient(160deg,var(--card),#121d36);border:1px solid var(--borda);border-radius:18px;padding:28px 24px;transition:.3s;position:relative;overflow:hidden}
-.card::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#2f6bff12,transparent 60%);opacity:0;transition:.3s}
-.card:hover{transform:translateY(-7px);border-color:#2f6bff66;box-shadow:0 18px 44px #0006}
-.card:hover::after{opacity:1}
-.card .ic{font-size:32px;margin-bottom:14px;display:inline-block;animation:boiar 5s ease-in-out infinite}
-.card:nth-child(2) .ic{animation-delay:-1s}.card:nth-child(3) .ic{animation-delay:-2s}.card:nth-child(4) .ic{animation-delay:-3s}
-.card h3{font-size:23px;font-weight:700;margin-bottom:8px}
-.card p{color:var(--mu);font-size:15px}
-
-/* como funciona */
-.passos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;counter-reset:passo}
-.passo{position:relative;padding:34px 24px 26px;background:#ffffff06;border:1px solid var(--borda);border-radius:18px}
-.passo::before{counter-increment:passo;content:counter(passo);position:absolute;top:-20px;left:24px;width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--azul),var(--ciano));display:grid;place-items:center;font-family:'Barlow Condensed';font-weight:800;font-size:22px;box-shadow:0 8px 20px #2f6bff55}
-.passo h3{margin:8px 0;font-size:22px}.passo p{color:var(--mu);font-size:15px}
-
-/* numeros */
-.numeros{background:linear-gradient(120deg,#13224a,#0b1220);border-top:1px solid var(--borda);border-bottom:1px solid var(--borda)}
-.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:30px;text-align:center}
-.num b{font-family:'Barlow Condensed';font-size:clamp(44px,6vw,68px);font-weight:800;background:linear-gradient(120deg,var(--azul2),var(--ciano));-webkit-background-clip:text;background-clip:text;color:transparent;display:block}
-.num span{color:var(--mu);font-size:15px}
-
-/* preco */
-.preco-wrap{display:flex;justify-content:center}
-.preco{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid #2f6bff66;border-radius:24px;padding:44px;max-width:440px;width:100%;text-align:center;box-shadow:0 24px 70px #0008,0 0 60px #2f6bff18;position:relative;overflow:hidden}
-.preco .selo{position:absolute;top:18px;right:-34px;transform:rotate(38deg);background:var(--verde);color:#fff;font-size:11px;font-weight:800;padding:6px 40px;text-transform:uppercase;letter-spacing:1px}
-.preco h3{font-size:28px;margin-bottom:6px}
-.preco .valor{font-family:'Barlow Condensed';font-weight:800;font-size:70px;line-height:1;margin:14px 0}
-.preco .valor small{font-family:'Barlow';font-size:18px;color:var(--mu);font-weight:500}
-.preco ul{list-style:none;text-align:left;margin:24px 0;display:grid;gap:11px}
-.preco li{display:flex;gap:10px;align-items:flex-start;color:var(--mu);font-size:15px}
-.preco li::before{content:"✓";color:var(--verde);font-weight:800;flex:none}
-.preco .btn-wa{width:100%;justify-content:center;font-size:17px;padding:16px}
-
-/* download */
-.dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;max-width:760px;margin:auto}
-.dl{background:#ffffff06;border:1px solid var(--borda);border-radius:16px;padding:26px;text-align:center;transition:.3s}
-.dl:hover{transform:translateY(-6px);border-color:var(--ciano)}
-.dl .ic{font-size:36px}.dl h3{margin:10px 0 6px;font-size:22px}.dl p{color:var(--mu);font-size:14px;margin-bottom:16px}
-.dl a{display:inline-block;background:#2f6bff22;border:1px solid #2f6bff55;color:var(--azul2);padding:10px 18px;border-radius:9px;font-weight:700;font-size:14px;transition:.25s}
-.dl a:hover{background:var(--azul);color:#fff}
-
-/* cta final */
-.cta-final{text-align:center;background:radial-gradient(700px 300px at 50% 0%,#2f6bff33,transparent),linear-gradient(120deg,#13224a,#0b1220);border-top:1px solid var(--borda);padding:100px 0}
-.cta-final h2{font-size:clamp(36px,5vw,56px);font-weight:800;margin-bottom:18px}
-.cta-final p{color:var(--mu);font-size:19px;margin-bottom:30px}
-
-footer{border-top:1px solid var(--borda);padding:30px 0;text-align:center;color:var(--mu);font-size:14px}
-footer .logo{justify-content:center;font-size:20px;margin-bottom:10px}
-
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+.grade{display:grid;gap:18px}
+.grade-4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.grade-3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grade-2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.numeros{padding:54px 0;border-top:1px solid var(--linha);border-bottom:1px solid var(--linha);background:linear-gradient(120deg,rgba(11,42,53,.5),transparent)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:24px;text-align:center}
+.num b{display:block;font-family:var(--fonte-tit);font-size:clamp(38px,5vw,58px);font-weight:800;color:var(--destaque);line-height:1}
+.num span{font-size:13px;color:var(--texto-mu)}
+.cartao{background:var(--surface);border:1px solid var(--linha);border-radius:var(--raio);padding:26px;transition:transform .25s,box-shadow .25s,border-color .25s;transform-style:preserve-3d;will-change:transform}
+.cartao:hover{border-color:rgba(255,159,67,.45);box-shadow:var(--sombra)}
+.cartao .ico{width:46px;height:46px;border-radius:13px;background:rgba(255,159,67,.12);border:1px solid rgba(255,159,67,.3);display:grid;place-items:center;margin-bottom:16px;color:var(--destaque)}
+.cartao .ico svg{width:24px;height:24px}
+.cartao h3{margin-bottom:8px}
+.cartao p{font-size:14px}
+.cartao ul{list-style:none;margin-top:14px;display:grid;gap:7px}
+.cartao li{font-size:13px;color:var(--texto-mu);padding-left:18px;position:relative}
+.cartao li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:800}
+.abas{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:30px}
+.aba{background:var(--surface);border:1px solid var(--linha);color:var(--texto-mu);padding:10px 16px;border-radius:100px;font-size:13px;font-weight:600;transition:.2s}
+.aba[aria-selected="true"]{background:var(--destaque);color:#1a1206;border-color:var(--destaque)}
+.painel-aba{display:none;animation:aparecer .4s ease}
+.painel-aba.ativo{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center}
+@media(max-width:820px){.painel-aba.ativo{grid-template-columns:1fr}}
+.mockup-modulo{background:linear-gradient(160deg,var(--grafite-2),var(--grafite));border:1px solid var(--linha);border-radius:var(--raio);padding:20px;box-shadow:var(--sombra)}
+.mockup-modulo .barra{display:flex;gap:5px;margin-bottom:14px}
+.mockup-modulo .barra i{width:8px;height:8px;border-radius:50%;background:var(--texto-mu);opacity:.45}
+.linha-rel{background:rgba(255,255,255,.05);border:1px solid var(--linha);border-radius:9px;padding:10px;margin-bottom:8px;font-size:12px;display:flex;justify-content:space-between;gap:10px}
+.linha-rel span{color:var(--texto-mu)}
+.linha-rel b{color:var(--destaque-2)}
+.alerta-demo{border:1px solid rgba(255,159,67,.4);background:rgba(255,159,67,.1);color:var(--destaque-2);border-radius:9px;padding:9px 11px;font-size:12px;margin-top:10px}
+.bloco-onde{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.item-onde{background:var(--surface);border:1px solid var(--linha);border-radius:var(--raio);padding:24px}
+.item-onde h3{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.item-onde h3 svg{width:22px;height:22px;color:var(--destaque)}
+.comparar{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:760px){.comparar{grid-template-columns:1fr}}
+.col-comp{background:var(--surface);border:1px solid var(--linha);border-radius:var(--raio);padding:26px}
+.col-comp h3{display:flex;align-items:center;gap:9px;margin-bottom:16px}
+.col-comp ul{list-style:none;display:grid;gap:10px}
+.col-comp li{padding-left:22px;position:relative;font-size:14px;color:var(--texto-mu)}
+.col-comp li::before{content:"→";position:absolute;left:0;color:var(--destaque)}
+.mini-nav{display:flex;justify-content:space-around;gap:8px;background:var(--bg);border:1px solid var(--linha);border-radius:10px;padding:10px;margin-top:16px;font-size:11px;color:var(--texto-mu)}
+.mini-menu{display:flex;gap:14px;background:var(--bg);border:1px solid var(--linha);border-radius:10px;padding:10px 14px;margin-top:16px;font-size:11px;color:var(--texto-mu)}
+.grade-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.selo{background:var(--surface);border:1px solid var(--linha);border-radius:var(--raio);padding:22px;text-align:center}
+.selo svg{width:30px;height:30px;color:var(--destaque);margin-bottom:12px}
+.selo h3{font-size:17px;margin-bottom:6px}
+.selo p{font-size:13px}
+.passos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;counter-reset:passo}
+.passo{background:var(--surface);border:1px solid var(--linha);border-radius:var(--raio);padding:34px 24px 26px;position:relative}
+.passo::before{counter-increment:passo;content:counter(passo);position:absolute;top:-18px;left:22px;width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--destaque),var(--destaque-2));color:#1a1206;display:grid;place-items:center;font-family:var(--fonte-tit);font-weight:800;font-size:20px}
+.passo h3{margin:6px 0;font-size:20px}
+.passo p{font-size:14px}
+.dl-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;max-width:760px;margin:0 auto}
+.dl-card{background:var(--surface);border:1px solid var(--linha);border-radius:var(--raio);padding:30px;text-align:center}
+.dl-card .ico{font-size:38px;margin-bottom:10px}
+.dl-card h3{margin-bottom:6px}
+.dl-card .versao{font-size:12px;color:var(--destaque);font-weight:700;margin-bottom:18px}
+.dl-card .btn{width:100%;margin-bottom:14px}
+.instalacao{text-align:left;font-size:12px;color:var(--texto-mu)}
+.instalacao summary{cursor:pointer;font-weight:700;color:var(--texto);padding:8px 0}
+.instalacao ol{padding-left:18px;margin:8px 0 0}
+.instalacao li{margin-bottom:5px}
+.faq{max-width:820px;margin:auto;display:grid;gap:10px}
+.faq-item{background:var(--surface);border:1px solid var(--linha);border-radius:14px;overflow:hidden}
+.faq-pergunta{width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:left;background:none;border:0;color:var(--texto);padding:18px 20px;font-weight:600;font-size:15px}
+.faq-pergunta .sinal{color:var(--destaque);font-size:20px;flex:none;transition:transform .25s}
+.faq-pergunta[aria-expanded="true"] .sinal{transform:rotate(45deg)}
+.faq-resposta{padding:0 20px 18px;font-size:14px}
+.faq-resposta[hidden]{display:none}
+.contato{max-width:720px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;text-align:center}
+.contato a{display:block;background:var(--surface);border:1px solid var(--linha);border-radius:var(--raio);padding:26px;transition:.25s}
+.contato a:hover{border-color:var(--destaque);transform:translateY(-4px)}
+.contato b{display:block;font-family:var(--fonte-tit);font-size:18px;margin-bottom:5px}
+footer.site{border-top:1px solid var(--linha);padding:44px 0 28px;background:rgba(0,0,0,.12)}
+.rodape-grade{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:28px}
+@media(max-width:760px){.rodape-grade{grid-template-columns:1fr}}
+.rodape-links{display:grid;gap:8px}
+.rodape-links button{background:none;border:0;color:var(--texto-mu);text-align:left;font-size:13px;padding:0}
+.rodape-links button:hover{color:var(--destaque)}
+.rodape-bottom{margin-top:28px;padding-top:20px;border-top:1px solid var(--linha);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;font-size:12px;color:var(--texto-mu)}
+.modal[hidden]{display:none}
+.modal{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:18px}
+.modal-fundo{position:absolute;inset:0;background:rgba(3,14,19,.78);backdrop-filter:blur(6px)}
+.modal-cartao{position:relative;width:min(100%,860px);max-height:86vh;overflow:auto;background:var(--bg-2);border:1px solid var(--linha);border-radius:var(--raio);box-shadow:var(--sombra);padding:30px}
+.modal-fechar{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:10px;background:var(--surface);border:1px solid var(--linha);color:var(--texto);font-size:22px;display:grid;place-items:center}
+.modal-cartao h2{font-size:26px;margin-bottom:16px;padding-right:44px}
+.modal-cartao h3{font-size:16px;margin:20px 0 8px;color:var(--destaque-2)}
+.modal-cartao p,.modal-cartao li{font-size:14px;color:var(--texto-mu)}
+.modal-cartao ul,.modal-cartao ol{padding-left:20px;margin:8px 0;display:grid;gap:6px}
+.nota-legal{border:1px solid rgba(255,159,67,.4);background:rgba(255,159,67,.1);border-radius:11px;padding:12px 14px;color:var(--destaque-2);font-size:12px;margin-top:18px}
+#cookies[hidden]{display:none}
+#cookies{position:fixed;left:16px;right:16px;bottom:16px;z-index:140;max-width:760px;margin:auto;background:var(--bg-2);border:1px solid var(--linha);border-radius:16px;box-shadow:var(--sombra);padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+#cookies p{flex:1;min-width:220px;font-size:13px;margin:0}
+#topo{position:fixed;right:18px;bottom:18px;z-index:90;width:44px;height:44px;border-radius:50%;background:var(--destaque);color:#1a1206;border:0;display:grid;place-items:center;font-size:20px;opacity:0;pointer-events:none;transform:translateY(12px);transition:.3s;box-shadow:0 10px 26px rgba(255,159,67,.35)}
+#topo.visivel{opacity:1;pointer-events:auto;transform:none}
+#cookies:not([hidden])~#topo{bottom:110px}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{animation:none!important;transition:none!important}
+  .reveal{opacity:1!important;transform:none!important}
+}
 </style>
 </head>
 <body>
-<div class="bg"></div><div class="grid-linhas"></div>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<div class="fundo" aria-hidden="true"></div>
+<div id="progresso" aria-hidden="true"></div>
 
-<nav>
-  <div class="nav-in">
-    <div class="logo"><span class="mark">🏗️</span> Apont.AI</div>
-    <div class="nav-links">
-      <a href="#recursos">Recursos</a>
-      <a href="#como">Como funciona</a>
-      <a href="#preco">Preço</a>
-      <a href="#download">Download</a>
+<header class="site" id="header">
+  <nav class="nav" aria-label="Navegação principal">
+    <a class="marca" href="#inicio" aria-label="Apont.AI, início">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b2a35"/><path d="M11 41L32 18l21 23" fill="none" stroke="#ff9f43" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="41" width="30" height="10" rx="3" fill="#ffffff"/></svg>
+      Apont.AI
+    </a>
+    <button class="menu-mobile" id="menuBtn" aria-label="Abrir menu" aria-expanded="false" aria-controls="navLinks">☰</button>
+    <div class="nav-links" id="navLinks">
+      <a href="#modulos">Módulos</a><a href="#onde">Offline e nuvem</a><a href="#plataformas">Android x Desktop</a><a href="#seguranca">Segurança</a><a href="#download">Download</a><a href="#faq">FAQ</a><a href="#contato">Contato</a>
     </div>
-    <a href="https://apontaiapp.web.app" target="_blank" rel="noopener" class="btn-cliente">Já é cliente? <b>Acessar →</b></a>
-    <a href="#preco" class="btn-cta">Começar teste grátis</a>
-  </div>
-</nav>
-
-<header class="hero">
-  <div class="container hero-grid">
-    <div>
-      <span class="pill"><span class="pulse"></span> Teste grátis por 15 dias</span>
-      <h1>Obra organizada,<br><span class="grad">decisões mais rápidas.</span></h1>
-      <p class="lead">Equipamentos, equipes, diárias, RDO e transporte — tudo em um só aplicativo. Funciona offline e sincroniza automaticamente na nuvem.</p>
-      <div class="hero-btns">
-        <a href="https://wa.me/5531999999999?text=Ol%C3%A1!%20Quero%20conhecer%20o%20Apont.AI" target="_blank" rel="noopener" class="btn-wa">💬 Falar no WhatsApp</a>
-        <a href="#recursos" class="btn-ghost">Ver recursos ↓</a>
-      </div>
-    </div>
-    <div class="mockup">
-      <div class="phone">
-        <div class="screen">
-          <div class="sc-h">
-            <div class="ic">🏗️</div>
-            <div><div class="t">Apont.AI</div><div class="s">Painel da obra · hoje</div></div>
-          </div>
-          <div class="kpis">
-            <div class="kpi"><b>24</b><span>Equipamentos</span></div>
-            <div class="kpi"><b>38</b><span>Funcionários</span></div>
-            <div class="kpi"><b>92%</b><span>Diárias</span></div>
-          </div>
-          <div class="linha"><span class="dotc" style="background:var(--azul)"></span><span class="tx">Escavadeira 01<small>Turno manhã · Obra Centro</small></span><span class="val">09h</span></div>
-          <div class="linha"><span class="dotc" style="background:var(--ciano)"></span><span class="tx">Caminhão basculante<small>Transporte de material</small></span><span class="val">07h30</span></div>
-          <div class="linha"><span class="dotc" style="background:var(--verde)"></span><span class="tx">Equipe Alvenaria<small>12 funcionários · RDO</small></span><span class="val">100%</span></div>
-          <div class="linha"><span class="dotc" style="background:#f59e0b"></span><span class="tx">Refeições do dia<small>43 pratos servidos</small></span><span class="val">OK</span></div>
-        </div>
-      </div>
-      <div class="float f1">Sincronizado<b>☁️ Online</b></div>
-      <div class="float f2">Economia<b>≈ 6h/semana</b></div>
-    </div>
-  </div>
+    <a class="btn-cliente" href="https://apontaiapp.web.app" target="_blank" rel="noopener">Já é cliente? <b>Acessar →</b></a>
+    <button id="temaBtn" aria-label="Alternar tema claro e escuro" title="Alternar tema">◐</button>
+    <a class="btn btn-prim btn-peq" href="#download">Baixar</a>
+  </nav>
 </header>
 
-<section id="recursos">
-  <div class="container">
-    <div class="sec-head reveal">
-      <span class="pill">Recursos</span>
-      <h2>Tudo que sua obra precisa,<br>em um só lugar</h2>
-      <p>Substitua planilhas e anotações por um fluxo simples, rápido e confiável.</p>
+<main id="conteudo">
+<section class="hero" id="inicio">
+  <div class="container hero-grade">
+    <div>
+      <span class="etiqueta"><span class="ponto"></span> Feito para obras no Brasil</span>
+      <h1>Sua obra no <span class="grad">controle total.</span></h1>
+      <p class="sub">Apont.AI reúne RDO, transporte e tickets, máquinas, funcionários e restauração em um só aplicativo. Multiempresa, offline-first e com backup automático.</p>
+      <div class="hero-botoes">
+        <a class="btn btn-prim" href="#download" data-baixar="apk">Baixar para Android</a>
+        <a class="btn btn-sec" href="#download" data-baixar="windows">Baixar para Windows</a>
+      </div>
+      <p class="hero-nota"><span aria-hidden="true">✓</span> Teste gratuito por 15 dias — sem cartão de crédito</p>
     </div>
-    <div class="cards">
-      <div class="card reveal"><span class="ic">🚜</span><h3>Equipamentos</h3><p>Cadastre máquinas, controle horas, manutenção, abastecimento e movimentação de material.</p></div>
-      <div class="card reveal"><span class="ic">👷</span><h3>Funcionários & diárias</h3><p>Lance diárias por funcionário ou máquina, com horas normais, extras e relatórios automáticos.</p></div>
-      <div class="card reveal"><span class="ic">📋</span><h3>RDO de obra</h3><p>Relatório diário com atividades, clima, equipe e ocorrências — organizado e exportável.</p></div>
-      <div class="card reveal"><span class="ic">🍽️</span><h3>Refeições</h3><p>Controle de refeições e tickets por obra, com totais e histórico em tempo real.</p></div>
-      <div class="card reveal"><span class="ic">🚚</span><h3>Transporte</h3><p>Tickets simples e avançados, viagens de pipa, abs e quilômetros — tudo consolidado.</p></div>
-      <div class="card reveal"><span class="ic">📊</span><h3>Relatórios</h3><p>Relatórios por equipamento, obra ou período, prontos para compartilhar com a equipe.</p></div>
-      <div class="card reveal"><span class="ic">☁️</span><h3>Offline-first</h3><p>Use sem internet: os dados ficam salvos no aparelho e sincronizam quando a conexão volta.</p></div>
-      <div class="card reveal"><span class="ic">🔒</span><h3>Dados privados</h3><p>Cada empresa tem seu próprio espaço, com acesso controlado e backup na nuvem.</p></div>
+    <div class="mockups" aria-hidden="true">
+      <div class="celular"><div class="tela-cel">
+        <div class="tela-cab"><div class="logo-q">A</div><div><b>Apont.AI</b><small>Painel da obra · hoje</small></div></div>
+        <div class="kpis"><div class="kpi"><b>24</b><span>Máquinas</span></div><div class="kpi"><b>38</b><span>Funcionários</span></div><div class="kpi"><b>12</b><span>Viagens</span></div></div>
+        <div class="linha-app"><span class="bol" style="background:#ff9f43"></span><span class="txt">Escavadeira 01<small>Obra Centro · turno manhã</small></span><span class="v">09h</span></div>
+        <div class="linha-app"><span class="bol" style="background:#4fd1a5"></span><span class="txt">Caminhão pipa<small>Abastecimento concluído</small></span><span class="v">OK</span></div>
+        <div class="linha-app"><span class="bol" style="background:#8ec5ff"></span><span class="txt">Tickets de transporte<small>Peso líquido validado</small></span><span class="v">12</span></div>
+        <div class="linha-app"><span class="bol" style="background:#ffc46b"></span><span class="txt">RDO do dia<small>Atividades registradas</small></span><span class="v">100%</span></div>
+        <div class="nav-inferior"><span>Início</span><span>Módulos</span><span>Relatórios</span><span>Mais</span></div>
+      </div></div>
+      <div class="janela">
+        <div class="barra-janela"><i></i><i></i><i></i></div>
+        <div class="menu-janela"><span>Arquivo</span><span>Módulos</span><span>Ajuda</span></div>
+        <div class="corpo-janela"><h4>Relatório Diário de Obra</h4>
+          <table class="tabela-q"><thead><tr><th>Máquina</th><th>Horas</th><th>Status</th></tr></thead><tbody>
+            <tr><td>Escavadeira 01</td><td>09h00</td><td style="color:var(--ok)">Ativa</td></tr>
+            <tr><td>Rolo compressor</td><td>06h30</td><td style="color:var(--destaque)">Parada</td></tr>
+            <tr><td>Caminhão 07</td><td>08h00</td><td style="color:var(--ok)">Ativa</td></tr>
+          </tbody></table>
+          <div class="alerta-demo">Total de viagens preenchido automaticamente a partir dos transportes.</div>
+        </div>
+      </div>
+      <div class="flutuante f1">Sincronizado<b>☁ Nuvem SP</b></div>
+      <div class="flutuante f2">Economia<b>≈ 6h/semana</b></div>
+    </div>
+  </div>
+</section>
+
+<section class="numeros" aria-label="Benefícios em números">
+  <div class="container nums">
+    <div class="num reveal"><b data-contar="4">0</b><span>empresas isoladas por conta</span></div>
+    <div class="num reveal"><b data-contar="100" data-sufixo="%">0</b><span>funciona sem internet</span></div>
+    <div class="num reveal"><b data-contar="3">0</b><span>plataformas: Android, Windows e web</span></div>
+    <div class="num reveal"><b data-contar="15">0</b><span>dias de teste gratuito</span></div>
+  </div>
+</section>
+
+<section id="modulos">
+  <div class="container">
+    <div class="cabecalho-secao reveal"><span class="etiqueta">Módulos</span><h2>Tudo o que a obra exige, integrado</h2><p>Cada módulo conversa com os outros. O que é lançado uma vez aparece nos relatórios automaticamente.</p></div>
+    <div class="abas" role="tablist" aria-label="Módulos do Apont.AI">
+      <button class="aba" role="tab" id="aba-rdo" aria-controls="painel-rdo" aria-selected="true" data-aba="rdo">RDO</button>
+      <button class="aba" role="tab" id="aba-transporte" aria-controls="painel-transporte" aria-selected="false" tabindex="-1" data-aba="transporte">Transporte e Tickets</button>
+      <button class="aba" role="tab" id="aba-maquinas" aria-controls="painel-maquinas" aria-selected="false" tabindex="-1" data-aba="maquinas">Máquinas</button>
+      <button class="aba" role="tab" id="aba-func" aria-controls="painel-func" aria-selected="false" tabindex="-1" data-aba="func">Funcionários</button>
+      <button class="aba" role="tab" id="aba-rest" aria-controls="painel-rest" aria-selected="false" tabindex="-1" data-aba="rest">Restaurante</button>
+      <button class="aba" role="tab" id="aba-cad" aria-controls="painel-cad" aria-selected="false" tabindex="-1" data-aba="cad">Cadastros e materiais</button>
+    </div>
+
+    <div class="painel-aba ativo reveal" role="tabpanel" id="painel-rdo" aria-labelledby="aba-rdo" data-painel="rdo">
+      <div><h3>RDO — Relatório Diário de Obra</h3><p>Registre as máquinas presentes na obra, observe paradas e manutenção por máquina e descreva as atividades do dia. O total de viagens é preenchido automaticamente a partir dos transportes lançados.</p>
+        <ul class="cartao-lista"><li>Máquinas na obra com status por turno</li><li>Observação de parada e manutenção por equipamento</li><li>Total de viagens calculado dos transportes</li><li>Relatório pronto para impressão com a marca da empresa</li></ul></div>
+      <div class="mockup-modulo"><div class="barra"><i></i><i></i><i></i></div><h4>RDO — 18/11/2026</h4>
+        <div class="linha-rel"><span>Máquinas na obra</span><b>07</b></div><div class="linha-rel"><span>Paradas registradas</span><b>01</b></div>
+        <div class="linha-rel"><span>Viagens (auto)</span><b>12</b></div><div class="linha-rel"><span>Atividades do dia</span><b>04</b></div>
+        <div class="alerta-demo">Rolo compressor: parada para manutenção preventiva.</div></div>
+    </div>
+
+    <div class="painel-aba reveal" role="tabpanel" id="painel-transporte" aria-labelledby="aba-transporte" data-painel="transporte" hidden>
+      <div><h3>Transporte e Tickets</h3><p>Validação de peso líquido versus bruto, alerta de ticket duplicado, filtros avançados com resumo completo, exportação CSV em UTF-8 e OCR de tickets pela câmera.</p>
+        <ul class="cartao-lista"><li>Validação automática bruto, tara e líquido</li><li>Alerta imediato de ticket duplicado</li><li>Resumo: tickets, bruto, líquido, tara e caminhões</li><li>Exportação CSV UTF-8 e leitura OCR do ticket</li></ul></div>
+      <div class="mockup-modulo"><div class="barra"><i></i><i></i><i></i></div><h4>Resumo de tickets</h4>
+        <div class="linha-rel"><span>Tickets</span><b>128</b></div><div class="linha-rel"><span>Peso bruto</span><b>412.300 kg</b></div>
+        <div class="linha-rel"><span>Peso líquido</span><b>298.740 kg</b></div><div class="linha-rel"><span>Tara total</span><b>113.560 kg</b></div>
+        <div class="linha-rel"><span>Caminhões</span><b>19</b></div><div class="alerta-demo">Ticket 0042 duplicado — confirmação necessária.</div></div>
+    </div>
+
+    <div class="painel-aba reveal" role="tabpanel" id="painel-maquinas" aria-labelledby="aba-maquinas" data-painel="maquinas" hidden>
+      <div><h3>Máquinas</h3><p>Lançamentos diários, modo fracionado para operações divididas, caminhão-pipa com controle de viagens e abs, além de cálculo e edição posterior dos apontamentos.</p>
+        <ul class="cartao-lista"><li>Lançamento por máquina, obra e turno</li><li>Modo fracionado com valores editáveis</li><li>Caminhão-pipa: viagens, litros e modo viagem</li><li>Cálculo automático de horários e totais</li></ul></div>
+      <div class="mockup-modulo"><div class="barra"><i></i><i></i><i></i></div><h4>Lançamentos de máquinas</h4>
+        <div class="linha-rel"><span>Escavadeira 01 — direto</span><b>09h00</b></div><div class="linha-rel"><span>Motoniveladora — fracionado</span><b>06h45</b></div>
+        <div class="linha-rel"><span>Caminhão-pipa — viagens</span><b>08</b></div><div class="linha-rel"><span>Abs acumulado</span><b>1.240 L</b></div></div>
+    </div>
+
+    <div class="painel-aba reveal" role="tabpanel" id="painel-func" aria-labelledby="aba-func" data-painel="func" hidden>
+      <div><h3>Funcionários</h3><p>Diárias e horas por colaborador, relatórios consolidados, restauração de dados e backup local para não perder nada — mesmo sem conexão.</p>
+        <ul class="cartao-lista"><li>Diárias por funcionário com horas extras</li><li>Relatórios imprimíveis com logo e cor da empresa</li><li>Restauração de backup em um clique</li><li>Backup local gravado no aparelho</li></ul></div>
+      <div class="mockup-modulo"><div class="barra"><i></i><i></i><i></i></div><h4>Funcionários — diárias</h4>
+        <div class="linha-rel"><span>Funcionários ativos</span><b>38</b></div><div class="linha-rel"><span>Diárias do mês</span><b>612</b></div>
+        <div class="linha-rel"><span>Horas extras</span><b>84h</b></div><div class="linha-rel"><span>Último backup local</span><b>Hoje, 18:40</b></div></div>
+    </div>
+
+    <div class="painel-aba reveal" role="tabpanel" id="painel-rest" aria-labelledby="aba-rest" data-painel="rest" hidden>
+      <div><h3>Restaurante</h3><p>Controle de refeições por obra e por dia, com vinculação de funcionários à obra e totalização automática para o relatório.</p>
+        <ul class="cartao-lista"><li>Lançamento de refeições por obra</li><li>Vinculação de funcionários à obra</li><li>Totais diários e histórico</li><li>Números integrados ao RDO</li></ul></div>
+      <div class="mockup-modulo"><div class="barra"><i></i><i></i><i></i></div><h4>Refeições do dia</h4>
+        <div class="linha-rel"><span>Obra Centro</span><b>24</b></div><div class="linha-rel"><span>Obra Sul</span><b>16</b></div>
+        <div class="linha-rel"><span>Total de pratos</span><b>40</b></div><div class="linha-rel"><span>Funcionários vinculados</span><b>38</b></div></div>
+    </div>
+
+    <div class="painel-aba reveal" role="tabpanel" id="painel-cad" aria-labelledby="aba-cad" data-painel="cad" hidden>
+      <div><h3>Cadastros, materiais e manutenção</h3><p>Equipamentos, obras e atividades organizados em cadastros gerais. Registre chegada e saída de materiais e acompanhe a manutenção de cada máquina.</p>
+        <ul class="cartao-lista"><li>Cadastro de equipamentos, obras e atividades</li><li>Chegada e saída de material na obra</li><li>Manutenção por equipamento com histórico</li><li>Movimentações consolidadas nos relatórios</li></ul></div>
+      <div class="mockup-modulo"><div class="barra"><i></i><i></i><i></i></div><h4>Cadastros gerais</h4>
+        <div class="linha-rel"><span>Equipamentos</span><b>24</b></div><div class="linha-rel"><span>Obras ativas</span><b>03</b></div>
+        <div class="linha-rel"><span>Materiais em obra</span><b>18</b></div><div class="linha-rel"><span>Manutenções abertas</span><b>02</b></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="onde">
+  <div class="container">
+    <div class="cabecalho-secao reveal"><span class="etiqueta">Onde você estiver</span><h2>Trabalhe no canteiro, na estrada ou no escritório</h2><p>Os dados acompanham você. Sem internet o app continua funcionando; quando a conexão volta, tudo sincroniza.</p></div>
+    <div class="bloco-onde">
+      <div class="item-onde reveal"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20z"/><path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20"/></svg> Nuvem em São Paulo</h3><p>Sincronização com Firebase/Google Cloud na região de São Paulo. Seus registros ficam disponíveis em todos os seus aparelhos.</p></div>
+      <div class="item-onde reveal"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2h-3"/><path d="M9 12l2 2 4-4"/></svg> Modo offline</h3><p>Lance dados sem sinal. As alterações ficam na fila local e sobem automaticamente quando a conexão retorna.</p></div>
+      <div class="item-onde reveal"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/></svg> Backup local</h3><p>Cópia de segurança gravada na área interna do aparelho, protegida por senha opcional e sem exposição a outros aplicativos.</p></div>
+      <div class="item-onde reveal"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg> Sua identidade</h3><p>Logotipo e cor de destaque por empresa. Relatórios impressos saem com a marca da sua companhia.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="plataformas">
+  <div class="container">
+    <div class="cabecalho-secao reveal"><span class="etiqueta">Plataformas</span><h2>O mesmo app, do seu jeito</h2><p>No celular, navegação inferior e agilidade no canteiro. No computador, menu superior e conforto para o escritório.</p></div>
+    <div class="comparar">
+      <div class="col-comp reveal"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="width:24px;color:var(--destaque)"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg> Android (APK)</h3>
+        <ul><li>Módulos acessíveis pela barra inferior</li><li>Leitura de tickets com a câmera (OCR)</li><li>Backup local no armazenamento interno</li><li>Instalação direta pelo arquivo APK</li><li>Ideal para o encarregado em movimento</li></ul>
+        <div class="mini-nav"><span>Início</span><span>Módulos</span><span>Relatórios</span><span>Mais</span></div></div>
+      <div class="col-comp reveal"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="width:24px;color:var(--destaque)"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Desktop (Windows)</h3>
+        <ul><li>Menu superior estilo Windows</li><li>Arquivo, Módulos e Ajuda sempre à mão</li><li>Telas largas para relatórios e tabelas</li><li>Instalador com verificação de integridade</li><li>Ideal para conferência e gestão no escritório</li></ul>
+        <div class="mini-menu"><span>Arquivo</span><span>Módulos</span><span>Ajuda</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="seguranca">
+  <div class="container">
+    <div class="cabecalho-secao reveal"><span class="etiqueta">Segurança e privacidade</span><h2>Seus dados, só seus</h2><p>Cada empresa possui conta própria e dados isolados. O acesso é controlado no servidor, não apenas no aplicativo.</p></div>
+    <div class="grade-seg">
+      <div class="selo reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><h3>Isolamento por conta</h3><p>Uma empresa nunca lê dados de outra. Regras de acesso no Firestore garantem o isolamento no servidor.</p></div>
+      <div class="selo reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/></svg><h3>Login por e-mail e senha</h3><p>Autenticação gerenciada pelo Firebase, com limitação de tentativas e recuperação de senha.</p></div>
+      <div class="selo reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg><h3>Regras fechadas por padrão</h3><p>Todo documento é negado por padrão. Só o proprietário da empresa e o criador do sistema têm acesso.</p></div>
+      <div class="selo reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 21h16"/></svg><h3>Atualizações íntegras</h3><p>O instalador é verificado por SHA-256 antes de abrir. O APK é assinado com keystore de release própria.</p></div>
     </div>
   </div>
 </section>
 
 <section id="como">
   <div class="container">
-    <div class="sec-head reveal"><span class="pill">Como funciona</span><h2>Simples de começar</h2><p>Sem instalação complicada, sem planilhas, sem confusão.</p></div>
+    <div class="cabecalho-secao reveal"><span class="etiqueta">Como começar</span><h2>Três passos e pronto para lançar</h2><p>Sem planilha, sem instalação complicada e sem perder tempo.</p></div>
     <div class="passos">
-      <div class="passo reveal"><h3>Crie sua conta</h3><p>Entre com e-mail e senha. Sua conta é criada na hora e seus dados ficam isolados por empresa.</p></div>
-      <div class="passo reveal"><h3>Personalize</h3><p>Defina nome, logo e cor da sua empresa — o aplicativo fica com a sua identidade.</p></div>
-      <div class="passo reveal"><h3>Lance o dia a dia</h3><p>Registre equipamentos, diárias, RDO e ocorrências direto do celular ou computador.</p></div>
-      <div class="passo reveal"><h3>Acompanhe e exporte</h3><p>Veja relatórios e indicadores, exporte backups e compartilhe com quem precisa.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="numeros">
-  <div class="container nums">
-    <div class="num reveal"><b>15</b><span>dias de teste grátis</span></div>
-    <div class="num reveal"><b>3</b><span>plataformas (web, APK e desktop)</span></div>
-    <div class="num reveal"><b>0</b><span>cartão para começar</span></div>
-    <div class="num reveal"><b>24/7</b><span>dados sincronizados</span></div>
-  </div>
-</section>
-
-<section id="preco">
-  <div class="container">
-    <div class="sec-head reveal"><span class="pill">Preço</span><h2>Um plano, sem surpresas</h2><p>Comece grátis e continue quando fizer sentido para sua obra.</p></div>
-    <div class="preco-wrap">
-      <div class="preco reveal">
-        <span class="selo">15 dias grátis</span>
-        <h3>Apont.AI Completo</h3>
-        <div class="valor">R$ 99<small> /mês</small></div>
-        <ul>
-          <li>Todos os módulos liberados</li>
-          <li>Usuários e empresas ilimitados</li>
-          <li>Sincronização na nuvem</li>
-          <li>Backup e relatórios</li>
-          <li>Suporte direto com o criador</li>
-        </ul>
-        <a href="https://wa.me/5531999999999?text=Ol%C3%A1!%20Quero%20come%C3%A7ar%20o%20teste%20gr%C3%A1tis%20do%20Apont.AI" target="_blank" rel="noopener" class="btn-wa">💬 Quero começar</a>
-      </div>
+      <div class="passo reveal"><h3>Crie sua conta</h3><p>Entre com e-mail e senha. Sua conta é criada na hora e seus dados ficam separados de qualquer outra empresa.</p></div>
+      <div class="passo reveal"><h3>Instale o aplicativo</h3><p>Baixe o APK no Android ou o instalador no Windows. Use o botão “Atualizar” para acompanhar novas versões.</p></div>
+      <div class="passo reveal"><h3>Cadastre a obra e lance</h3><p>Defina nome, logo e cor da empresa, cadastre equipamentos e obras e comece a lançar o dia a dia.</p></div>
     </div>
   </div>
 </section>
 
 <section id="download">
   <div class="container">
-    <div class="sec-head reveal"><span class="pill">Download</span><h2>Escolha como usar</h2><p>Os mesmos recursos em cada plataforma.</p></div>
-    <div class="dl-grid">
-      <div class="dl reveal"><div class="ic">📱</div><h3>APK Android</h3><p>Instale no celular e use em qualquer obra.</p><a href="#" onclick="baixarUltimo('apk',this);return false;" data-alvo="apk">Baixar última versão →</a></div>
-      <div class="dl reveal"><div class="ic">💻</div><h3>Desktop Windows</h3><p>Instalador para notebooks e computadores.</p><a href="#" onclick="baixarUltimo('desktop',this);return false;" data-alvo="desktop">Baixar última versão →</a></div>
+    <div class="cabecalho-secao reveal"><span class="etiqueta">Download</span><h2>Escolha sua plataforma</h2><p>Versão e build exibidos abaixo são preenchidos automaticamente a partir da configuração no topo do JavaScript.</p></div>
+    <div class="dl-cards">
+      <div class="dl-card reveal"><div class="ico" aria-hidden="true">📱</div><h3>Android</h3>
+        <p class="versao" id="versaoApk">v1.6 · build 0</p><a class="btn btn-prim" href="#" id="btnApk">Baixar APK</a>
+        <details class="instalacao"><summary>Como instalar no Android</summary><ol><li>Baixe o arquivo APK no seu aparelho.</li><li>Abra o arquivo pelo gerenciador de arquivos.</li><li>Se solicitado, permita “instalar fontes desconhecidas” apenas para este app.</li><li>Confirme a instalação e abra o Apont.AI.</li><li>Depois da instalação, desative a permissão de fontes desconhecidas novamente.</li></ol></details></div>
+      <div class="dl-card reveal"><div class="ico" aria-hidden="true">💻</div><h3>Windows</h3>
+        <p class="versao" id="versaoWin">v1.6 · build 0</p><a class="btn btn-prim" href="#" id="btnWin">Baixar instalador</a>
+        <details class="instalacao"><summary>Como instalar no Windows</summary><ol><li>Baixe o arquivo executável.</li><li>Execute o instalador e siga as instruções.</li><li>Confirme a instalação quando o Windows solicitar.</li><li>Abra o Apont.AI pelo menu iniciar.</li><li>Use o botão “Atualizar” no app para receber versões novas.</li></ol></details></div>
+    </div>
+    <p class="mu" style="text-align:center;margin-top:22px;font-size:13px">Os instaladores são publicados com hash SHA-256 conferido antes da instalação. EDITE AQUI: substitua os links se publicar em outro canal.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="container">
+    <div class="cabecalho-secao reveal"><span class="etiqueta">Perguntas frequentes</span><h2>Dúvidas comuns</h2><p>Se não encontrar sua resposta, fale com o suporte pelo WhatsApp.</p></div>
+    <div class="faq">
+      <div class="faq-item reveal"><button class="faq-pergunta" aria-expanded="false" aria-controls="r1">Como instalo o APK no Android?<span class="sinal" aria-hidden="true">+</span></button><div class="faq-resposta" id="r1" hidden><p>Baixe o APK, abra o arquivo e permita a instalação de fontes desconhecidas apenas para este aplicativo. Depois de instalar, desative a permissão novamente. O passo a passo completo está na seção Download.</p></div></div>
+      <div class="faq-item reveal"><button class="faq-pergunta" aria-expanded="false" aria-controls="r2">Como atualizo o aplicativo?<span class="sinal" aria-hidden="true">+</span></button><div class="faq-resposta" id="r2" hidden><p>No Android e no Windows use o botão “Atualizar” no topo do app. Ele consulta a última versão publicada e confere o hash SHA-256 do instalador antes de abrir a instalação. A versão instalada aparece no card “Sobre o Apont.AI”.</p></div></div>
+      <div class="faq-item reveal"><button class="faq-pergunta" aria-expanded="false" aria-controls="r3">Funciona sem internet?<span class="sinal" aria-hidden="true">+</span></button><div class="faq-resposta" id="r3" hidden><p>Sim. Os lançamentos ficam salvos no aparelho e são sincronizados com a nuvem quando a conexão retorna. Você também pode gerar um backup local criptografado por senha.</p></div></div>
+      <div class="faq-item reveal"><button class="faq-pergunta" aria-expanded="false" aria-controls="r4">Como faço backup e restauro?<span class="sinal" aria-hidden="true">+</span></button><div class="faq-resposta" id="r4" hidden><p>Em “Backup &amp; dados” você exporta um arquivo JSON, protegido por senha opcional, e restaura quando precisar. No APK também há cópia local automática gravada na área interna do aplicativo.</p></div></div>
+      <div class="faq-item reveal"><button class="faq-pergunta" aria-expanded="false" aria-controls="r5">Como funciona o teste gratuito?<span class="sinal" aria-hidden="true">+</span></button><div class="faq-resposta" id="r5" hidden><p>São 15 dias de teste sem cartão, com limites configuráveis de registros. Após o período, a gravação de novos dados exige assinatura ativa. A leitura dos dados já registrados continua disponível.</p></div></div>
+      <div class="faq-item reveal"><button class="faq-pergunta" aria-expanded="false" aria-controls="r6">Como recebo suporte?<span class="sinal" aria-hidden="true">+</span></button><div class="faq-resposta" id="r6" hidden><p>Fale com o criador do sistema pelo WhatsApp ou e-mail informados na seção Contato. Ao pedir ajuda, informe a versão e o build exibidos no card “Sobre o Apont.AI”.</p></div></div>
     </div>
   </div>
 </section>
 
-<section class="cta-final">
-  <div class="container reveal">
-    <h2>Pronto para organizar sua obra?</h2>
-    <p>Comece o teste grátis de 15 dias. Sem cartão, sem compromisso.</p>
-    <a href="https://wa.me/5531999999999?text=Ol%C3%A1!%20Quero%20come%C3%A7ar%20o%20teste%20gr%C3%A1tis%20do%20Apont.AI" target="_blank" rel="noopener" class="btn-wa">💬 Falar no WhatsApp agora</a>
+<section id="contato">
+  <div class="container">
+    <div class="cabecalho-secao reveal"><span class="etiqueta">Contato e suporte</span><h2>Precisa de ajuda?</h2><p>Fale direto com quem mantém o sistema. EDITE AQUI: substitua os placeholders abaixo.</p></div>
+    <div class="contato">
+      <a href="mailto:contato@exemplo.com.br" class="reveal"><b>E-mail</b><span>contato@exemplo.com.br</span></a>
+      <a href="https://wa.me/5531999999999" target="_blank" rel="noopener" class="reveal"><b>WhatsApp</b><span>+55 (31) 99999-9999</span></a>
+    </div>
   </div>
 </section>
+</main>
 
-<footer>
-  <div class="logo"><span class="mark">🏗️</span> Apont.AI</div>
-  <p>Gestão inteligente de obras · Feito para quem está no canteiro.</p>
+<footer class="site">
+  <div class="container">
+    <div class="rodape-grade">
+      <div><div class="marca" style="margin-bottom:8px"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b2a35"/><path d="M11 41L32 18l21 23" fill="none" stroke="#ff9f43" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="41" width="30" height="10" rx="3" fill="#ffffff"/></svg> Apont.AI</div><p style="font-size:13px">Angelis Gerenciamento de Obras — gestão inteligente para quem está no canteiro.</p></div>
+      <div><h4 style="font-size:14px;margin-bottom:10px">Legal</h4><div class="rodape-links">
+        <button type="button" data-legal="lgpd">Política de Privacidade (LGPD)</button>
+        <button type="button" data-legal="termos">Termos de Uso</button>
+        <button type="button" data-legal="cookies">Política de Cookies e armazenamento local</button>
+        <button type="button" data-legal="permissoes">Permissões do Android</button>
+        <button type="button" data-legal="atualizacoes">Atualizações e integridade</button>
+        <button type="button" data-legal="modelos">Aviso sobre os textos legais</button>
+      </div></div>
+      <div><h4 style="font-size:14px;margin-bottom:10px">Links rápidos</h4><div class="rodape-links"><a href="#download">Download</a><a href="#faq">FAQ</a><a href="#contato">Contato</a></div></div>
+    </div>
+    <div class="rodape-bottom"><span>CNPJ: 00.000.000/0001-00 — EDITE AQUI</span><span>© <span id="ano">2026</span> Apont.AI · v<span class="versao-topo">1.6</span></span></div>
+  </div>
 </footer>
 
+<button id="topo" aria-label="Voltar ao topo" title="Voltar ao topo">↑</button>
+
+<div class="modal" id="modalLegal" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" hidden>
+  <div class="modal-fundo" data-fechar></div>
+  <div class="modal-cartao"><button class="modal-fechar" type="button" aria-label="Fechar" data-fechar>×</button>
+    <h2 id="modalTitulo">Informação legal</h2><div id="modalCorpo"></div></div>
+</div>
+
+<div id="cookies" role="region" aria-label="Consentimento de armazenamento local" hidden>
+  <p>Este site usa armazenamento local (localStorage) para memorizar suas preferências de tema e consentimento. O aplicativo também grava dados de trabalho no seu dispositivo para funcionar offline. <button type="button" data-legal="cookies" style="background:none;border:0;color:var(--destaque);font-weight:700;text-decoration:underline;padding:0">Saiba mais</button>.</p>
+  <button class="btn btn-prim btn-peq" type="button" id="aceitarCookies">Aceitar</button>
+</div>
+
+<template id="tpl-lgpd">
+  <h3>1. Quem é o controlador</h3><p>Angelis Gerenciamento de Obras, inscrita no CNPJ 00.000.000/0001-00 (EDITE AQUI), é a controladora dos dados pessoais tratados pelo aplicativo Apont.AI. O encarregado pelo tratamento (DPO) pode ser contatado pelo e-mail dpo@exemplo.com.br (EDITE AQUI).</p>
+  <h3>2. Dados coletados</h3><p><b>Dados da conta:</b> e-mail, identificador único de usuário e credenciais de autenticação gerenciadas pelo Firebase Auth. <b>Dados da empresa:</b> razão social, CNPJ, contato, cidade, logotipo e cor de destaque. <b>Registros de obra:</b> equipamentos, lançamentos, horas, funcionários, diárias, restaurante e refeições, RDO, transportes e tickets, manutenção, chegada e saída de materiais. <b>Dados técnicos:</b> versão do aplicativo, build e registros necessários à sincronização e ao suporte.</p>
+  <h3>3. Finalidade</h3><p>Os dados são usados para: permitir o acesso do usuário à sua conta; armazenar e organizar as informações da obra; sincronizar registros entre aparelhos; gerar relatórios impressos com a identidade da empresa; realizar backup e recuperação; cumprir obrigações legais e prestar suporte.</p>
+  <h3>4. Base legal</h3><p>O tratamento fundamenta-se na execução do contrato de uso (art. 7º, V, da LGPD) para os dados necessários à prestação do serviço, no legítimo interesse (art. 7º, IX) para segurança e melhoria, no consentimento (art. 7º, I) quando expressamente solicitado, e na obrigação legal (art. 7º, II) quando aplicável.</p>
+  <h3>5. Armazenamento e região</h3><p>Os dados são armazenados no Firebase/Google Cloud, na região de São Paulo (sa-east1), em ambiente controlado. Cópias locais podem ser gravadas no armazenamento interno do aparelho ou exportadas pelo usuário em arquivo JSON, com senha opcional.</p>
+  <h3>6. Compartilhamento</h3><p>Não vendemos dados pessoais. O compartilhamento ocorre apenas com o Google/Firebase para hospedagem, autenticação e banco de dados, e com o GitHub para distribuição pública dos instaladores, sem inclusão de dados pessoais dos usuários. Pode haver compartilhamento por determinação judicial ou obrigação legal.</p>
+  <h3>7. Retenção</h3><p>Os dados são mantidos enquanto a conta estiver ativa. Após o encerramento, são excluídos em prazo razoável, ressalvadas obrigações legais de retenção. O backup local permanece no dispositivo até ser removido pelo usuário.</p>
+  <h3>8. Direitos do titular (art. 18 da LGPD)</h3><p>Você pode solicitar: confirmação da existência de tratamento; acesso aos dados; correção de dados incompletos ou desatualizados; anonimização, bloqueio ou eliminação de dados desnecessários; portabilidade; eliminação de dados tratados com consentimento; informação sobre compartilhamento; e revogação do consentimento. Para exercer seus direitos, escreva para dpo@exemplo.com.br (EDITE AQUI).</p>
+  <h3>9. Segurança</h3><p>Adotamos medidas técnicas como tráfego HTTPS, regras de acesso fechadas por padrão no Firestore, isolamento por conta e verificação de integridade dos instaladores por SHA-256.</p>
+  <h3>10. Alterações</h3><p>Esta política pode ser atualizada. A versão vigente estará sempre disponível no rodapé do site e no aplicativo.</p>
+  <div class="nota-legal">Texto-modelo para fins informativos. EDITE AQUI: faça revisão jurídica antes de publicar, ajustando controladora, CNPJ, DPO, prazos e procedimentos à realidade da sua empresa.</div>
+</template>
+
+<template id="tpl-termos">
+  <h3>1. Aceite</h3><p>Ao criar conta e utilizar o Apont.AI, você declara ter lido e concordado com estes Termos de Uso e com a Política de Privacidade.</p>
+  <h3>2. Licença de uso</h3><p>É concedida licença limitada, não exclusiva, intransferível e revogável para uso do aplicativo em dispositivos de sua propriedade ou sob sua responsabilidade, exclusivamente para gestão de obras da sua empresa.</p>
+  <h3>3. Contas de teste e limites</h3><p>Contas de teste têm duração de 15 dias e limites configuráveis de registros. Ao fim do período, a gravação de novos dados depende de assinatura ativa. Os limites podem ser visualizados no aplicativo.</p>
+  <h3>4. Responsabilidades do usuário</h3><p>Você é responsável pela veracidade dos dados inseridos, pela guarda de suas credenciais, pelo uso adequado do aplicativo e por manter cópias de segurança quando necessário. Não é permitido tentar acessar dados de outras empresas ou alterar o funcionamento do serviço.</p>
+  <h3>5. Disponibilidade</h3><p>O serviço pode passar por manutenção, atualizações ou indisponibilidade decorrente de falhas de provedores. O modo offline e o backup local ajudam a reduzir impactos.</p>
+  <h3>6. Limitação de responsabilidade</h3><p>O Apont.AI é uma ferramenta de apoio à gestão. Não substitui laudos, projetos, responsabilidades técnicas ou obrigações legais do engenheiro e da empresa responsável pela obra. Na extensão permitida em lei, não respondemos por perdas indiretas ou lucros cessantes.</p>
+  <h3>7. Propriedade intelectual</h3><p>O código, o layout, os textos e as marcas do Apont.AI pertencem ao titular do produto. Logotipos e dados inseridos pelo usuário permanecem sob responsabilidade do usuário.</p>
+  <h3>8. Rescisão</h3><p>Você pode encerrar a conta a qualquer momento. O acesso pode ser suspenso em caso de uso indevido ou violação destes termos.</p>
+  <h3>9. Foro e lei aplicável</h3><p>Estes termos são regidos pela lei brasileira, com foro da comarca de Uberlândia/MG (EDITE AQUI), renunciando as partes a qualquer outro.</p>
+  <div class="nota-legal">Texto-modelo para fins informativos. EDITE AQUI: submeter à revisão de advogado, ajustando foro, limites e cláusulas comerciais.</div>
+</template>
+
+<template id="tpl-cookies">
+  <h3>1. O que usamos</h3><p>Este site e o aplicativo utilizam armazenamento local para funcionar. Não usamos cookies de publicidade nem ferramentas de rastreamento de terceiros para perfilamento comercial.</p>
+  <h3>2. Finalidade do armazenamento local</h3><p><b>No site:</b> guardar a preferência de tema claro/escuro e o registro do seu consentimento. <b>No aplicativo:</b> manter filas de sincronização offline, dados de trabalho e um backup local gravado na área interna do aparelho, com senha opcional.</p>
+  <h3>3. Como gerenciar</h3><p>Você pode limpar os dados do site nas configurações do navegador. No aplicativo, use “Sair da conta” para limpar o cache persistente do Firestore e os dados locais da conta. O backup local pode ser apagado pelo próprio usuário.</p>
+  <h3>4. Consentimento</h3><p>Ao aceitar o aviso exibido no site, você concorda com o uso de armazenamento local descrito acima. A recusa não impede a navegação, mas algumas preferências não serão lembradas.</p>
+  <div class="nota-legal">Texto-modelo. EDITE AQUI: revisar com apoio jurídico e ajustar à política real de cookies e armazenamento da sua operação.</div>
+</template>
+
+<template id="tpl-permissoes">
+  <h3>Permissões solicitadas no Android</h3><p><b>Armazenamento:</b> usado para gravar o backup local na área interna do aplicativo, sem exposição a outros apps. <b>Câmera:</b> usada para leitura OCR de tickets de transporte. <b>Internet:</b> necessária para sincronizar com a nuvem. <b>Instalação de fontes desconhecidas:</b> exigida apenas no momento de instalar o APK fora da Play Store; deve ser desativada após a instalação.</p>
+  <h3>Como revogar</h3><p>Em Android, abra Configurações, Apps, Apont.AI, Permissões e desative o que desejar. Note que algumas funções, como OCR e sincronização, deixarão de funcionar.</p>
+  <h3>Atualizações e integridade</h3><p>Os instaladores são publicados com hash SHA-256. O botão “Atualizar” confere o hash antes de abrir o arquivo. O APK é assinado com a keystore de release da empresa, garantindo a origem do instalador.</p>
+  <div class="nota-legal">Texto-modelo. EDITE AQUI: conferir a lista exata de permissões do seu build antes de publicar.</div>
+</template>
+
+<template id="tpl-atualizacoes">
+  <h3>Como funcionam as atualizações</h3><p>O aplicativo consulta um manifesto público que traz a versão, o build, a URL do instalador e o hash SHA-256. Quando há versão mais recente, o botão “Atualizar” inicia o download e verifica a integridade do arquivo antes de abrir a instalação.</p>
+  <h3>Origem dos arquivos</h3><p>Os instaladores são baixados exclusivamente do repositório oficial de releases do projeto. O aplicativo recusa URLs de outros domínios.</p>
+  <h3>Assinatura</h3><p>O APK é assinado com a keystore de release mantida pela empresa. O instalador Windows pode conter assinatura digital de código quando o certificado estiver configurado. EDITE AQUI: informar a situação atual da assinatura do EXE.</p>
+  <h3>Recomendação</h3><p>Mantenha o aplicativo atualizado para receber correções de segurança. Para identificar sua instalação, abra o card “Sobre o Apont.AI” e informe a versão e o build ao suporte.</p>
+  <div class="nota-legal">Texto-modelo. EDITE AQUI: ajustar o canal de distribuição e o status da assinatura do instalador.</div>
+</template>
+
+<template id="tpl-modelos">
+  <h3>Aviso importante</h3><p>Os textos de Política de Privacidade, Termos de Uso, Política de Cookies, Aviso de Permissões e Informações de Atualização apresentados neste site são modelos gerais, elaborados para fins informativos e de demonstração.</p>
+  <h3>Revisão profissional</h3><p>Antes de publicar, submeta todos os textos à revisão de advogado especializado em direito digital e LGPD. A controladora, o CNPJ, o encarregado de dados, os prazos de retenção, o foro e as cláusulas comerciais são placeholders e devem ser substituídos pelas informações reais da sua empresa.</p>
+  <h3>Responsabilidade</h3><p>A simples presença destes textos não garante conformidade legal. A adequação à LGPD (Lei 13.709/2018) depende de procedimentos internos, contratos, inventário de dados e medidas técnicas efetivas.</p>
+</template>
+
 <script>
-// Consulta a última versão no GitHub Releases e faz o download automático.
-const API_RELEASES='https://api.github.com/repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100';
-async function baixarUltimo(tipo,el){
-  if(!el)return;
-  const txt=el.textContent;
-  el.textContent='Consultando última versão…';
-  try{
-    const resp=await fetch(API_RELEASES,{headers:{Accept:'application/vnd.github+json'}});
-    if(!resp.ok)throw new Error('HTTP '+resp.status);
-    const releases=await resp.json();
-    const desktop=tipo==='desktop';
-    const tagPattern=desktop?/^angelis-desktop-(\d+)$/i:/^angelis-build-(\d+)$/i;
-    const fileName=desktop?'angelis-gerenciamento-desktop.exe':'angelis-gerenciamento.apk';
-    const releasesValidas=(Array.isArray(releases)?releases:[]).filter(r=>r&&!r.draft&&!r.prerelease);
-    let melhor=null;
-    for(const r of releasesValidas){
-      const m=String(r.tag_name||'').match(tagPattern);
-      if(!m)continue;
-      const asset=(r.assets||[]).find(a=>a.name===fileName&&a.browser_download_url);
-      if(!asset)continue;
-      const build=Number(m[1]);
-      if(!melhor||build>melhor.build)melhor={build,url:asset.browser_download_url,tag:r.tag_name};
+/* ============================================================
+   EDITE AQUI — BLOCO DE CONFIGURAÇÃO
+   Altere os valores abaixo conforme sua publicação.
+   ============================================================ */
+const VERSAO = "1.6";
+const BUILD = 0;
+const URL_APK = "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/latest/download/angelis-gerenciamento.apk";
+const URL_WINDOWS = "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/latest/download/angelis-gerenciamento-desktop.exe";
+const URL_RELEASES_API = "https://api.github.com/repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100";
+const URL_SUPORTE_WHATSAPP = "https://wa.me/5531999999999"; /* EDITE AQUI */
+const ANO_BASE = 2026; /* EDITE AQUI se desejar fixar o ano */
+const HABILITAR_CONSULTA_RELEASES = true; /* EDITE AQUI: false para usar apenas os links fixos */
+/* ============================================================ */
+
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const raiz = document.documentElement;
+try {
+  const salvo = localStorage.getItem("apontai_tema");
+  if (salvo === "light" || salvo === "dark") raiz.dataset.theme = salvo;
+  else if (window.matchMedia("(prefers-color-scheme: light)").matches) raiz.dataset.theme = "light";
+} catch (e) { /* armazenamento indisponível */ }
+document.getElementById("temaBtn").addEventListener("click", function () {
+  raiz.dataset.theme = raiz.dataset.theme === "light" ? "dark" : "light";
+  try { localStorage.setItem("apontai_tema", raiz.dataset.theme); } catch (e) { /* ignora */ }
+});
+
+const menuBtn = document.getElementById("menuBtn");
+const navLinks = document.getElementById("navLinks");
+menuBtn.addEventListener("click", function () {
+  const aberto = navLinks.classList.toggle("aberto");
+  menuBtn.setAttribute("aria-expanded", String(aberto));
+  menuBtn.textContent = aberto ? "×" : "☰";
+});
+navLinks.addEventListener("click", function (e) {
+  if (e.target.tagName === "A") { navLinks.classList.remove("aberto"); menuBtn.setAttribute("aria-expanded", "false"); menuBtn.textContent = "☰"; }
+});
+
+const header = document.getElementById("header");
+const progresso = document.getElementById("progresso");
+const topo = document.getElementById("topo");
+function aoRolar() {
+  const y = window.scrollY || window.pageYOffset;
+  header.classList.toggle("rolado", y > 24);
+  const altura = document.documentElement.scrollHeight - window.innerHeight;
+  progresso.style.width = (altura > 0 ? (y / altura) * 100 : 0) + "%";
+  topo.classList.toggle("visivel", y > 520);
+}
+window.addEventListener("scroll", aoRolar, { passive: true });
+aoRolar();
+topo.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); });
+
+const observador = new IntersectionObserver(function (entradas) {
+  entradas.forEach(function (entrada) {
+    if (entrada.isIntersecting) {
+      const irmaos = Array.from(entrada.target.parentElement.children).filter(function (n) { return n.classList.contains("reveal"); });
+      const indice = irmaos.indexOf(entrada.target);
+      entrada.target.style.transitionDelay = reduced ? "0ms" : Math.min(indice, 6) * 80 + "ms";
+      entrada.target.classList.add("vis");
+      observador.unobserve(entrada.target);
     }
-    if(!melhor)throw new Error('nenhum instalador encontrado');
-    // URL confirmada: apenas domínio oficial de releases do GitHub
-    if(!/^https:\/\/github\.com\/helioangelis\/Angelis-Gerenciamento-Releases\/releases\/download\//i.test(melhor.url))throw new Error('URL não autorizada');
-    el.textContent='Baixando v'+melhor.tag+'…';
-    const a=document.createElement('a');a.href=melhor.url;a.download=fileName;a.rel='noopener';
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>{el.textContent='Baixar última versão →';},4000);
-  }catch(e){
-    el.textContent='Ver releases no GitHub →';
-    el.href='https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/latest';
-    el.target='_blank';el.rel='noopener';
-    console.warn('Download automático falhou:',e.message);
+  });
+}, { threshold: 0.12 });
+document.querySelectorAll(".reveal").forEach(function (el) { observador.observe(el); });
+if (reduced) document.querySelectorAll(".reveal").forEach(function (el) { el.classList.add("vis"); });
+
+const contadores = document.querySelectorAll("[data-contar]");
+function animarContador(el) {
+  const alvo = Number(el.dataset.contar) || 0;
+  const sufixo = el.dataset.sufixo || "";
+  if (reduced) { el.textContent = alvo + sufixo; return; }
+  const inicio = performance.now();
+  const duracao = 1400;
+  function quadro(agora) {
+    const p = Math.min((agora - inicio) / duracao, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(alvo * ease) + sufixo;
+    if (p < 1) requestAnimationFrame(quadro);
   }
+  requestAnimationFrame(quadro);
+}
+const obsContadores = new IntersectionObserver(function (entradas) {
+  entradas.forEach(function (e) { if (e.isIntersecting) { animarContador(e.target); obsContadores.unobserve(e.target); } });
+}, { threshold: 0.6 });
+contadores.forEach(function (el) { obsContadores.observe(el); });
+
+if (!reduced && window.matchMedia("(pointer: fine)").matches) {
+  document.querySelectorAll(".cartao, .dl-card, .col-comp").forEach(function (card) {
+    card.addEventListener("mousemove", function (e) {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = "perspective(900px) rotateY(" + (x * 4).toFixed(2) + "deg) rotateX(" + (-y * 4).toFixed(2) + "deg) translateY(-4px)";
+    });
+    card.addEventListener("mouseleave", function () { card.style.transform = ""; });
+  });
 }
 
-// revelar ao rolar
-const obs=new IntersectionObserver(function(entries){
-  entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('vis'); obs.unobserve(e.target);} });
-},{threshold:.14});
-document.querySelectorAll('.reveal').forEach(function(el){obs.observe(el);});
+const abas = Array.from(document.querySelectorAll('[role="tab"]'));
+function ativarAba(aba) {
+  abas.forEach(function (b) {
+    const ativo = b === aba;
+    b.setAttribute("aria-selected", String(ativo));
+    b.tabIndex = ativo ? 0 : -1;
+    const painel = document.getElementById(b.getAttribute("aria-controls"));
+    painel.hidden = !ativo;
+    painel.classList.toggle("ativo", ativo);
+  });
+}
+abas.forEach(function (aba, i) {
+  aba.addEventListener("click", function () { ativarAba(aba); });
+  aba.addEventListener("keydown", function (e) {
+    let alvo = null;
+    if (e.key === "ArrowRight") alvo = abas[(i + 1) % abas.length];
+    if (e.key === "ArrowLeft") alvo = abas[(i - 1 + abas.length) % abas.length];
+    if (e.key === "Home") alvo = abas[0];
+    if (e.key === "End") alvo = abas[abas.length - 1];
+    if (alvo) { e.preventDefault(); ativarAba(alvo); alvo.focus(); }
+  });
+});
 
-// parallax suave do fundo
-const bg=document.querySelector('.bg');
-window.addEventListener('scroll',function(){
-  const y=window.scrollY*0.06;
-  if(bg)bg.style.transform='translateY('+y+'px)';
-},{passive:true});
+document.querySelectorAll(".faq-pergunta").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    const resposta = document.getElementById(btn.getAttribute("aria-controls"));
+    const aberto = btn.getAttribute("aria-expanded") === "true";
+    document.querySelectorAll(".faq-pergunta").forEach(function (outro) {
+      outro.setAttribute("aria-expanded", "false");
+      document.getElementById(outro.getAttribute("aria-controls")).hidden = true;
+    });
+    if (!aberto) { btn.setAttribute("aria-expanded", "true"); resposta.hidden = false; }
+  });
+});
+
+const modal = document.getElementById("modalLegal");
+const modalTitulo = document.getElementById("modalTitulo");
+const modalCorpo = document.getElementById("modalCorpo");
+let ultimoFoco = null;
+const titulos = { lgpd: "Política de Privacidade (LGPD)", termos: "Termos de Uso", cookies: "Política de Cookies e armazenamento local", permissoes: "Permissões do app Android", atualizacoes: "Atualizações e integridade dos instaladores", modelos: "Aviso sobre os textos legais" };
+function abrirLegal(chave) {
+  const tpl = document.getElementById("tpl-" + chave);
+  if (!tpl) return;
+  ultimoFoco = document.activeElement;
+  modalTitulo.textContent = titulos[chave] || "Informação legal";
+  modalCorpo.innerHTML = "";
+  modalCorpo.appendChild(tpl.content.cloneNode(true));
+  modal.hidden = false;
+  document.body.style.overflow = "hidden";
+  modal.querySelector(".modal-fechar").focus();
+}
+function fecharLegal() {
+  modal.hidden = true;
+  document.body.style.overflow = "";
+  if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus();
+}
+document.querySelectorAll("[data-legal]").forEach(function (b) { b.addEventListener("click", function () { abrirLegal(b.dataset.legal); }); });
+modal.querySelectorAll("[data-fechar]").forEach(function (b) { b.addEventListener("click", fecharLegal); });
+document.addEventListener("keydown", function (e) {
+  if (modal.hidden) return;
+  if (e.key === "Escape") { fecharLegal(); return; }
+  if (e.key !== "Tab") return;
+  const focaveis = Array.from(modal.querySelectorAll("button, a[href], [tabindex]:not([tabindex='-1'])")).filter(function (n) { return !n.disabled; });
+  if (!focaveis.length) return;
+  const primeiro = focaveis[0];
+  const ultimo = focaveis[focaveis.length - 1];
+  if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+  else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+});
+
+const banner = document.getElementById("cookies");
+try { if (!localStorage.getItem("apontai_consentimento")) banner.hidden = false; } catch (e) { banner.hidden = false; }
+document.getElementById("aceitarCookies").addEventListener("click", function () {
+  try { localStorage.setItem("apontai_consentimento", "aceito"); } catch (e) { /* ignora */ }
+  banner.hidden = true;
+});
+
+document.getElementById("ano").textContent = String(new Date().getFullYear() || ANO_BASE);
+document.querySelectorAll(".versao-topo").forEach(function (el) { el.textContent = VERSAO; });
+document.getElementById("versaoApk").textContent = "v" + VERSAO + " · build " + BUILD;
+document.getElementById("versaoWin").textContent = "v" + VERSAO + " · build " + BUILD;
+
+let apkUrl = URL_APK;
+let winUrl = URL_WINDOWS;
+function ligarDownload(id, url) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.href = url;
+  el.setAttribute("aria-label", "Baixar instalador: " + url);
+}
+ligarDownload("btnApk", apkUrl);
+ligarDownload("btnWin", winUrl);
+async function consultarReleases() {
+  if (!HABILITAR_CONSULTA_RELEASES) return;
+  try {
+    const resp = await fetch(URL_RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
+    if (!resp.ok) return;
+    const dados = await resp.json();
+    if (!Array.isArray(dados)) return;
+    const validas = dados.filter(function (r) { return r && !r.draft && !r.prerelease; });
+    function melhor(tipo) {
+      const padrao = tipo === "apk" ? /^angelis-build-(\d+)$/i : /^angelis-desktop-(\d+)$/i;
+      const nome = tipo === "apk" ? "angelis-gerenciamento.apk" : "angelis-gerenciamento-desktop.exe";
+      let melhorItem = null;
+      validas.forEach(function (r) {
+        const m = String(r.tag_name || "").match(padrao);
+        if (!m) return;
+        const asset = (r.assets || []).find(function (a) { return a.name === nome && a.browser_download_url; });
+        if (!asset || !/^https:\/\/github\.com\/helioangelis\/Angelis-Gerenciamento-Releases\/releases\/download\//i.test(asset.browser_download_url)) return;
+        const build = Number(m[1]);
+        if (!melhorItem || build > melhorItem.build) melhorItem = { build: build, url: asset.browser_download_url, tag: r.tag_name };
+      });
+      return melhorItem;
+    }
+    const apk = melhor("apk");
+    const win = melhor("desktop");
+    if (apk) { apkUrl = apk.url; ligarDownload("btnApk", apkUrl); document.getElementById("versaoApk").textContent = apk.tag + " · build " + apk.build; }
+    if (win) { winUrl = win.url; ligarDownload("btnWin", winUrl); document.getElementById("versaoWin").textContent = win.tag + " · build " + win.build; }
+  } catch (e) {
+    console.info("Consulta de releases indisponível; usando links configurados.");
+  }
+}
+consultarReleases();
 </script>
 </body>
 </html>
