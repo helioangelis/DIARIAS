@@ -167,7 +167,8 @@ service cloud.firestore {
       allow read: if logado() && (request.auth.uid == empresa || souMaster());
       allow create: if logado() && request.auth.uid == empresa && perfilValido();
       allow update: if logado() && request.auth.uid == empresa && perfilValido() && inicioInalterado();
-      allow delete: if false;
+      // Titular pode excluir o próprio perfil (direito à exclusão — LGPD art. 18).
+      allow delete: if logado() && (request.auth.uid == empresa || souMaster());
     }
 
     // Assinatura da empresa (liberação pós-teste) — doc fixo 'situacao' (SEC-10).
@@ -190,7 +191,8 @@ service cloud.firestore {
       allow list: if souMaster();
       allow get: if logado() && (request.auth.uid == empresa || souMaster());
       allow create, update: if logado() && request.auth.uid == empresa && empresaMetaValido();
-      allow delete: if false;
+      // Titular pode excluir o próprio doc-pai (exclusão de conta — LGPD art. 18).
+      allow delete: if logado() && (request.auth.uid == empresa || souMaster());
     }
 
     // Todo o resto é fechado — inclusive coleções legadas.

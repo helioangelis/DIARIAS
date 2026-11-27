@@ -49,7 +49,7 @@ function authMensagemErro(e){
   const code=e&&e.code?e.code:'';
   const mapa={
     'auth/invalid-email':'E-mail inválido — confira o endereço.',
-    'auth/user-not-found':'E-mail ou senha incorretos.',
+    'auth/user-not-found':'E-mail não encontrado. Crie uma conta da empresa: toque em “Criar conta da empresa” aqui embaixo.',
     'auth/wrong-password':'E-mail ou senha incorretos.',
     'auth/invalid-credential':'E-mail ou senha incorretos.',
     'auth/email-already-in-use':'Este e-mail já tem conta. Use Entrar ou troque a senha.',
@@ -81,14 +81,43 @@ function authRecuperar(){
   }).catch(function(e){authMostrarErro(authMensagemErro(e));});
 }
 function authSair(){
-  // SEC-08: sincroniza o que estiver pendente (teto 4s p/ não travar offline),
-  // sai e limpa o cache persistente do Firestore (dados de outro usuário não
-  // podem ficar legíveis em disco neste aparelho).
-  const limpar=function(){try{if(fsDb&&fsDb.clearPersistence)fsDb.clearPersistence().catch(function(){});}catch(e){}};
-  const espera=(fsDb&&fsDb.waitForPendingWrites)?fsDb.waitForPendingWrites():Promise.resolve();
-  const teto=function(){return new Promise(function(res){setTimeout(res,4000);});};
-  Promise.race([espera.catch(function(){}),teto()]).then(function(){return firebase.auth().signOut();}).then(limpar)
-    .catch(function(e){limpar();toast('Não foi possível sair: '+(e&&e.code||e),'err');});
+  // Encerra a sessão e abre a página de apresentação quando o acesso é via web.
+  firebase.auth().signOut().then(function(){
+    if(!window.Capacitor&&!window.angelisDesktop){
+      try{window.location.href='https://angelis-gerenciamento.web.app';}catch(e){}
+    }
+  }).catch(function(e){toast('Não foi possível sair: '+(e&&e.code||e),'err');});
+}
+function excluirConta(){
+  const u=fsUserUid();
+  if(!u){toast('Entre na conta antes de excluir.','err');return;}
+  if(!confirm('EXCLUIR CONTA?\n\nTodos os dados da sua empresa na nuvem e neste aparelho serão apagados. Essa ação não pode ser desfeita.'))return;
+  const usuario=firebase.auth().currentUser;
+  if(!usuario){toast('Sessão encerrada. Entre novamente para excluir.','err');return;}
+  const apagarNuvem=function(){
+    if(!fsDb)return Promise.resolve();
+    const base=fsDb.collection('usuarios').doc(u);
+    const tarefas=FS_KEYS.map(function(k){return base.collection('dados').doc(k).delete().catch(function(){});});
+    tarefas.push(base.collection('perfil').doc('empresa').delete().catch(function(){}));
+    tarefas.push(base.collection('assinatura').doc('situacao').delete().catch(function(){}));
+    tarefas.push(base.delete().catch(function(){}));
+    return Promise.all(tarefas);
+  };
+  const excluir=function(){
+    return apagarNuvem().then(function(){limparDadosLocais();return usuario.delete();});
+  };
+  const erro=function(e){
+    if(e&&e.code==='auth/requires-recent-login'){
+      const senha=prompt('Por segurança, digite sua senha novamente para excluir a conta:');
+      if(!senha)return;
+      const cred=firebase.auth.EmailAuthProvider.credential(usuario.email,senha);
+      return usuario.reauthenticateWithCredential(cred).then(excluir).then(function(){
+        toast('Conta excluída.','ok');
+      }).catch(function(e2){toast('Não foi possível excluir: '+(e2&&e2.code||e2),'err');});
+    }
+    toast('Não foi possível excluir: '+(e&&e.code||e),'err');
+  };
+  excluir().then(function(){toast('Conta excluída.','ok');}).catch(erro);
 }
 function authSairPerguntar(){
   if(!fsUserUid())return;
@@ -191,7 +220,11 @@ function fsCarregarPerfilEmpresa(){
       EMP_NOVO=false;
     }else{
       EMP_NOVO=true;
-      ref.set({razao:'',cnpj:'',contato:'',cidade:'',cor:'',logo:'',criadoEmMs:Date.now(),
+      // Garante Âncora local imediata do teste: o serverTimestamp do Firestore
+      // só é resolvido depois; sem isso o trial aparece "encerrado" no 1º login.
+      const agora=Date.now();
+      EMP.criadoEm=agora;
+      ref.set({razao:'',cnpj:'',contato:'',cidade:'',cor:'',logo:'',criadoEmMs:agora,
         criadoEm:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(e){console.warn('Perfil inicial falhou:',e.code||e);});
     }
   });
@@ -239,10 +272,14 @@ function fsTrialEstado(){
   if(eMaster())return{master:true,assinatura:false,restantes:Infinity,usados:0,max:LIMITES.maxRegistros,expirou:false};
   if(fsAssinaturaAtiva())return{master:false,assinatura:true,restantes:Infinity,usados:0,max:LIMITES.maxRegistros,expirou:false};
   const base=EMP.criadoEm||0;
-  const dias=Math.floor((Date.now()-base)/86400000);
-  const restantes=Math.max(0,(LIMITES.dias||0)-dias);
+  // Piso de 15 dias garantido para o primeiro cadastro, mesmo se config/limites
+  // estiver com valor menor. O MASTER pode aumentar, nunca reduzir abaixo disso.
+  const diasTeste=Math.max(15,Number(LIMITES.dias)||15);
+  const dias=base?Math.floor((Date.now()-base)/86400000):0;
+  const restantes=Math.max(0,diasTeste-dias);
   const usados=fsTotalRegistros();
-  return{master:false,assinatura:false,restantes:restantes,usados:usados,max:LIMITES.maxRegistros,expirou:fsAssinaturaSuspensa()||restantes<=0||usados>=(LIMITES.maxRegistros)};
+  const max=Math.max(50,Number(LIMITES.maxRegistros)||50);
+  return{master:false,assinatura:false,restantes:restantes,usados:usados,max:max,expirou:fsAssinaturaSuspensa()||restantes<=0||usados>=max};
 }
 function trialExpirado(){const e=fsTrialEstado();return e.master?false:e.expirou;}
 function bloquearModuloTela(id){
@@ -269,8 +306,17 @@ function aplicarEmpresaNaUI(){
   }
 }
 function atualizarPerfilInfo(){
-  const info=document.getElementById('pf-info');if(!info)return;
   const est=fsTrialEstado();
+  // Banner fixo no topo da home
+  const tb=document.getElementById('trial-banner'),tt=document.getElementById('trial-banner-txt');
+  if(tb&&tt){
+    tb.className='trial-banner';
+    if(est.master){tt.textContent='Perfil MASTER (criador do sistema) — sem limite de teste';tb.classList.add('ok');}
+    else if(est.assinatura){tt.textContent='Assinatura ativa — todos os módulos liberados';tb.classList.add('ok');}
+    else if(est.expirou){tt.textContent=fsAssinaturaSuspensa()?'Assinatura suspensa — fale com o criador do sistema':'Teste encerrado — fale com o criador do sistema para liberar a empresa';tb.classList.add('warn');}
+    else{tt.textContent='Teste grátis: restam '+est.restantes+' dia(s) · '+est.usados+'/'+est.max+' registros';}
+  }
+  const info=document.getElementById('pf-info');if(!info)return;
   let texto='Conta: '+fsUserEmail();
   texto+=est.master?' · perfil MASTER (criador do sistema)':est.assinatura?' · assinatura ativa':est.expirou?(fsAssinaturaSuspensa()?' · ASSINATURA SUSPENSA':' · TESTE ENCERRADO'):' · teste: '+est.restantes+' dia(s) · '+est.usados+'/'+est.max+' registros';
   info.textContent=texto;
