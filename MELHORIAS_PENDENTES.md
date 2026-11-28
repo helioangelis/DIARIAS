@@ -1,241 +1,145 @@
 # 📋 Documento de Melhorias Pendentes — Apont.AI (Angelis Gerenciamento)
 
-**Data:** 19 de Novembro de 2026  
-**Projeto:** Apont.AI — Angelis Gerenciamento de Obras  
-**Repositório:** `helioangelis/App-Auditado` (branch `main`, commit `04f26e6`)  
-**Projeto Firebase:** `angelis-gerenciamento`  
+**Data:** 27 de Novembro de 2026
+**Projeto:** Apont.AI — Angelis Gerenciamento de Obras
+**Repositório:** `helioangelis/App-Auditado` (branch `main`)
+**Projeto Firebase:** `angelis-gerenciamento`
 **Classificação:** CONFIDENCIAL / INTERNO
 
----
-
-## 1. Sumário Executivo
-
-Este documento consolida **apenas as melhorias pendentes** do projeto Apont.AI. Itens já concluídos foram removidos deste documento para focar no que resta fazer.
-
-Inclui:
-- Os achados da **Auditoria Consolidada de Segurança (SEC-01 a SEC-15)** que ainda não estão 100% corrigidos.
-- Os **itens de hardening técnico** que permanecem em aberto.
-- **Requisitos de política do Google Play** aplicáveis ao APK Android.
-- **Boas práticas técnicas de segurança** recomendadas para banco de dados, backend e frontend.
-- **Pendências de conteúdo da landing** aguardando confirmação do usuário.
-
-> ⚠️ **Restrições do projeto:**  
-> - Não mexer no AppManus (repo/token) — nada, nunca.  
-> - Não mexer nos outros projetos Firebase ("Ponto Flow" e "CTM GESTAO").  
-> - Identificadores mantidos: package `br.com.angelis.gerenciamento`, app id `Angelis-Gerenciamento-V1`.  
-> - App Check deixado para depois (decisão do usuário).  
+> ⚠️ **Restrições do projeto:**
+> - Não mexer no AppManus (repo/token) — nada, nunca.
+> - Não mexer nos outros projetos Firebase ("Ponto Flow" e "CTM GESTAO").
+> - Identificadores mantidos: package `br.com.angelis.gerenciamento`, app id `Angelis-Gerenciamento-V1`.
 > - Sandbox do Electron removido de propósito (incompatível com Firebase SDK v45).
 
 ---
 
-## 2. Achados da Auditoria — Pendentes (SEC-01 a SEC-15)
+## 1. Achados da Auditoria de Segurança (skill security-audit, 27/11/2026)
 
-| SEC | Título | Status | O que falta |
-|-----|--------|--------|-------------|
-| SEC-01 | Updater RCE (cadeia de atualização desktop) | ⚠️ Parcial | **Authenticode** (certificado de Code Signing pago). SHA-256 + allowlist já estão aplicados. |
-| SEC-06 | Electron (sandbox / CSP) | ⚠️ Parcial | **Sandbox do Electron** e **CSP completo** inviáveis sem refatoração do frontend. |
-| SEC-10 | Fragmentação 1MiB | ⏳ Deferido | Fase 3 — fragmentação de documentos grandes no Firestore. |
-| SEC-11 | Tombstones no merge 3-way | ⏳ Deferido | Fase 3 — marcadores de exclusão na sincronização offline. |
-| SEC-15 | App Check + Termos/LGPD | ⏳ Deferido | App Check (Firebase Console) + conteúdo legal do usuário. |
+Auditoria executada com a skill `security-audit` (Cloudflare), perfil `quick`, source-only (sem sandbox OS-enforced, sem execução de código). **0 confirmados, 1 needs_validation, 19 rejected com evidência.**
 
----
+### 1.1 Needs validation — ação pendente
 
-## 3. Detalhamento dos Itens Pendentes
+| Fingerprint | Achado | Ação do dono |
+|---|---|---|
+| `ci-keystore-artifact-01` | `create-keystore.yml:55-62` publica a keystore de release como artefato baixável do GitHub Actions (retenção 7 dias). | Em Settings → Actions: restringir quem baixa artefatos, deletar o artefato após rotação e garantir senha da keystore apenas em secrets com entropia adequada. |
 
-### 3.1 SEC-01 — Authenticode (assinatura de código do executável)
+### 1.2 Hardening notes (da mesma auditoria, não são achados)
 
-**O que falta:**  
-Assinar o instalador `.exe` do Windows com um **certificado de Code Signing** (CA pública: DigiCert, Sectigo, GlobalSign, etc.).
+- Hook gitleaks local **falha aberto** se o binário não estiver no PATH — compensado pelo gitleaks do CI em todo push/PR.
+- App Check não inicializado no código (chaves reCAPTCHA geradas, aguardando Console).
+- CSP só nos headers do Firebase Hosting; sem meta tag no shell (desktop `file://` e WebView não a recebem).
+- `valorJsonOk` e o sanitizador de backup limitam strings em um nível — strings aninhadas grandes são limitadas apenas pelo teto de 1 MiB do Firestore (auto-impacto).
 
-**Por que é necessário:**  
-Sem Authenticode, o Windows exibe "Editor desconhecido" no UAC e o SmartScreen pode bloquear o instalador. Um atacante que consiga substituir o EXE e o manifesto no repositório de releases burla a verificação de hash se o usuário ignorar avisos.
+### 1.3 Pendências da auditoria consolidada (SEC-01..15)
 
-**Ações necessárias:**
-1. Comprar certificado de Code Signing (custo médio R$ 300–900/ano).
-2. Adicionar secrets no GitHub Actions: `CSC_LINK` (caminho/base64 do `.pfx`) e `CSC_KEY_PASSWORD`.
-3. Configurar `electron-builder` no `package.json` (seção `build.win`):
-   ```json
-   "win": {
-     "target": "nsis",
-     "certificateFile": "./certificate.pfx",
-     "certificatePassword": "${env:CSC_LINK}"
-   }
-   ```
-4. Verificar assinatura com `signtool verify /v app-release.exe`.
-5. Publicar novo build desktop assinado e atualizar o relatório de auditoria.
+| SEC | Pendência | Prioridade |
+|---|---|---|
+| SEC-01 | **Authenticode**: comprar certificado Code Signing (R$ 300–900/ano), secrets `CSC_LINK`/`CSC_KEY_PASSWORD`, configurar `electron-builder` (`build.win`) e verificar com `signtool`. | Alta |
+| SEC-06 | **Sandbox do Electron** (mover Firebase ao processo main + IPC) e **CSP completa** (remover handlers inline, scripts externos, nonce). Refatoração grande. | Média/Baixa |
+| SEC-10 | Fragmentação de documentos > 1 MiB no Firestore. | Baixa (Fase 3) |
+| SEC-11 | Tombstones na sincronização offline 3-way. | Baixa (Fase 3) |
+| SEC-15 | **App Check**: ativar no Firebase Console (reCAPTCHA v3 web / Play Integrity Android) + integrar SDK. Chaves já geradas: site `6LfYEikuAAAAAEcgLmmLWEbmeNto6YacLknz2vjB`, secret `6LfYEikuAAAAAFUwGxyayupzJE1se-1Slat3T60m`. **Termos/LGPD**: conteúdo legal + tela de aceitação no primeiro login. | Alta |
 
-**Esforço:** Médio (depende da aquisição do certificado).  
-**Prioridade:** Alta (fecha o SEC-01 completamente).
+### 1.4 Hardening técnico restante (dos 20 itens)
+
+| # | Item | Pendência |
+|---|---|---|
+| 1 | Chaves de API | Parcial — apiKey é pública por design; proteção real = Rules + App Check + restrição de referrer no Google Cloud Console. |
+| 7 | Logs | Sem política de retenção/rotação. |
+| 12 | Anti-bots | App Check (Console). |
 
 ---
 
-### 3.2 SEC-06 — Sandbox do Electron e CSP
+## 2. Google Play (se publicar na loja)
 
-**Sandbox do Electron:**  
-Foi removido no commit `fc7d33b` por incompatibilidade com o Firebase SDK no Electron v45. Re-habilitar exigiria:
-- Mover o Firebase SDK para o processo `main` do Electron.
-- Expor operações via IPC (`ipcRenderer.invoke` / `ipcMain.handle`) com `contextBridge`.
-- Refatorar a camada de dados do renderer.
-
-**Content-Security-Policy (CSP):**  
-O app usa handlers inline (`onclick="..."`, scripts embutidos no `www/index.html` gerado pelo `build.js`). Um CSP rígido quebraria o app. Seria necessário:
-- Remover todos os handlers inline.
-- Mover scripts para arquivos `.js` externos.
-- Adicionar `nonce`/`hash` aos scripts permitidos.
-- Configurar `Content-Security-Policy` no `firebase.json` e nas meta tags HTML.
-
-**Decisão do usuário:** Ambos deixados para depois (inviáveis sem refatoração grande).
-
-**Prioridade:** Baixa/Média (depende de refatoração de frontend).
+- **Data Safety**: declarar dados coletados, compartilhamento (Firebase/Google), criptografia em trânsito/repouso e exclusão de dados.
+- **Permissões**: manter apenas `INTERNET`; `Filesystem` já usa `Directory.DATA` (sem storage externo); justificar `requestLegacyExternalStorage` se usado.
+- **Target API**: 34+ (verificar `targetSdkVersion`).
+- **Assinatura**: mesma keystore sempre (SEC-13 já garante fail-fast no CI); backup seguro da `angelis-release.keystore`.
+- **LGPD**: política de privacidade acessível + exclusão de conta/dados.
 
 ---
 
-### 3.3 SEC-11 — Tombstones no merge 3-way
+## 3. Melhorias Técnicas Pendentes
 
-**O que falta:**  
-Implementar mecanismo de "tombstones" (marcadores de exclusão) na sincronização offline de 3 vias do Firestore, para que excluídos em um dispositivo sejam propagados corretamente aos outros.
+### 3.1 Banco (Firestore)
+- App Check.
+- Índices compostos para consultas de relatório.
+- Backup programado (export Firestore → Cloud Storage).
 
-**Fase:** Fase 3 (não é bloqueante para produção).  
-**Prioridade:** Baixa.
+### 3.2 Backend (Cloud Functions)
+- Validações de negócio server-side (limites por plano, comissões, pagamentos).
+- Logs de auditoria (quem alterou o quê — LGPD/suporte).
+- Rate limiting customizado (import/export por usuário/IP).
 
----
+### 3.3 Frontend
+- CSP completa (remover handlers inline).
+- TypeScript.
+- Testes E2E (Cypress/Playwright): login, import de backup, pagamento.
+- PWA/Service Worker.
+- Lazy loading (`www/index.html` ~580 KB).
+- Validação client-side antes de enviar ao Firestore.
 
-### 3.4 SEC-10 — Fragmentação 1MiB
-
-**O que falta:**  
-Implementar fragmentação de documentos grandes (>1MiB) no Firestore, respeitando o limite físico do documento.
-
-**Fase:** Fase 3.  
-**Prioridade:** Baixa.
-
----
-
-### 3.5 SEC-15 — App Check e Termos/LGPD
-
-**Firebase App Check:**  
-- Não está ativado. Exige configuração no **Firebase Console** → Project Settings → App Check (reCAPTCHA v3 para web, App Attest/Play Integrity para Android).
-- Impede que scripts/bots acessem o Firestore diretamente, mesmo que as regras estejam abertas.
-- **Não pode ser feito apenas de código**; requer ativação no Console e integração do SDK no app.
-
-**Chaves do reCAPTCHA já geradas (aguardando ativação no Firebase Console):**
-- Site key: `6LfYEikuAAAAAEcgLmmLWEbmeNto6YacLknz2vjB`
-- Secret key: `6LfYEikuAAAAAFUwGxyayupzJE1se-1Slat3T60m`
-- Domínio: `apontaiapp.web.app`
-
-**Termos de Uso e LGPD:**  
-- O app ainda não possui tela de termos de uso, política de privacidade ou consentimento LGPD.
-- Precisa de conteúdo legal fornecido pelo usuário (texto dos termos, dados do responsável pelo tratamento, contato DPO, etc.).
-- Após o conteúdo, deve ser adicionada uma tela de aceitação no primeiro login e links no rodapé do site.
-
-**Prioridade:** Alta (App Check fecha uma porta importante; Termos/LGPD exigem conteúdo do usuário).
+### 3.4 CI/CD e operação
+- Renovar certificado Code Signing anualmente.
+- Rotacionar PATs e secrets periodicamente.
+- Manter Security Scan (osv + npm audit + gitleaks + Semgrep) ativo.
 
 ---
 
-## 4. Itens de Hardening Técnico — Pendentes
+## 4. Inspiração Marcenar.IA — Ideias de Landing/Produto (analisadas 27/11/2026)
 
-Na revisão dos 20 itens de segurança, estes permanecem em aberto:
+Site de referência: `https://marcenar-ia.com/#features` — visual dark premium com glassmorphism e alta taxa de conversão. Ideias aplicáveis ao Apont.AI **sem copiar conteúdo**:
 
-| # | Item | Status | Comentário |
-|---|------|--------|------------|
-| 1 | Esconder chaves de API | ⚠️ Parcial | API key do Firebase é pública por design (proteção = Security Rules + App Check). Não há como esconder totalmente no cliente. |
-| 7 | Travar acesso a logs | ⏳ Pendente | Logs de erro/local não são expostos publicamente, mas não há política de retenção nem rotação. |
-| 12 | Proteções contra bots | ⏳ Pendente | **Firebase App Check** (requer Firebase Console). |
+### 4.1 Alta prioridade (conversão)
+- **Card "Antes x Depois"**: dois blocos contrastantes — vermelho "Sem Apont.AI" (planilhas, papéis perdidos, RDO atrasado, horas somadas na calculadora) vs ciano "Com Apont.AI" (lançamento em 1 minuto, offline incluso, relatório pronto). Persuasão clássica e eficaz.
+- **Calculadora de ROI interativa** com sliders: "quantos lançamentos/dia você faz?", "quantas horas por semana gasta controlando em papel?" → mostra **horas e R$ economizados por mês**. Engajamento alto e prova de valor.
+- **JSON-LD mais rico**: `@graph` com `SoftwareApplication` + `Organization` (com WhatsApp/contactPoint) + `HowTo` (3 passos de uso) — melhora rich results no Google.
 
-Todos os outros 17 itens estão concluídos ou não se aplicam à arquitetura (sem backend próprio, Firebase Auth gerencia senhas/cookies, etc.).
+### 4.2 Média prioridade (visual)
+- **Canvas animados de fundo** (2 canvases: blobs difusos + scan wireframe) em vez de gradientes CSS — visual "tech premium" sem imagens pesadas.
+- **Mockup do hero com abas de módulos** (RDO → Transporte → Relatório) contando a história do produto em 3 etapas dentro do próprio mockup.
+- **Glassmorphism**: painéis translúcidos com blur e bordas sutis.
 
----
-
-## 5. Requisitos de Política do Google Play (APK Android)
-
-O APK do Apont.AI é publicado no repositório público `helioangelis/Angelis-Gerenciamento-Releases` e distribuído via GitHub Releases. Mesmo não estando na Play Store, segue abaixo os requisitos da **Política do Google Play** que se aplicariam caso o app seja submetido à loja:
-
-### 5.1 Declaração de Dados (Data Safety)
-Se submetido à Play Store, é obrigatório preencher a seção **Data Safety** no Google Play Console, declarando:
-- Quais dados são coletados (ex.: nome da empresa, CNPJ, e-mail, dados de equipamentos/lançamentos).
-- Se os dados são compartilhados com terceiros (Firebase/Google).
-- Se os dados são criptografados em trânsito (HTTPS — sim) e em repouso (Firestore criptografa automaticamente).
-- Se o usuário pode solicitar exclusão de dados.
-
-### 5.2 Permissões do Android
-O APK usa Capacitor com plugins: `Filesystem`, `Share`, `App`, `Printer`. Verificar:
-- `Filesystem` com `Directory.DATA` (apenas interno do app) — já corrigido (SEC-08). Não requer permissão de storage externo perigosa.
-- Se usar `android:requestLegacyExternalStorage`, deve ser justificado.
-- Não declarar permissões desnecessárias (ex.: `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` se não usados).
-
-### 5.3 Target API Level
-O `build.gradle` deve targetar o nível de API exigido pelo Google Play (atualmente **API 34 / Android 14** para novos apps e atualizações). Verificar `compileSdkVersion` e `targetSdkVersion` no `android/app/build.gradle`.
-
-### 5.4 Assinatura do APK
-O APK deve ser assinado com a **mesma keystore** em todas as atualizações. O SEC-13 já garante fail-fast se a keystore de release estiver ausente no CI. Manter backup seguro do `angelis-release.keystore`.
-
-### 5.5 Privacidade e LGPD
-- Política de privacidade acessível (link no app e no site).
-- Mecanismo de exclusão de conta/dados (LGPD Art. 18).
-- Consentimento para coleta de dados (se aplicável).
+### 4.3 Baixa prioridade (extra)
+- Consentimento de analytics **negado por padrão** (já compatível com LGPD).
+- Multi-idioma (`hreflang`) se expandir para outros mercados.
+- FAQ expandido com schema `FAQPage`.
 
 ---
 
-## 6. Boas Práticas Técnicas de Segurança — Recomendações Pendentes
+## 5. Pendências de Conteúdo (aguardando usuário)
 
-### 6.1 Banco de Dados (Firestore)
-1. **Ativar Firebase App Check** — evita acesso direto de bots/scripts.
-2. **Índices compostos** — evitar consultas sem índice em coleções grandes.
-3. **Backup programado** — exportar Firestore periodicamente para Cloud Storage (disaster recovery).
-
-### 6.2 Backend (Firebase / Cloud Functions)
-1. **Cloud Functions para validações de negócio** — ex.: limitar registros por plano, calcular comissões, validar pagamentos.
-2. **Logs de auditoria** — gravar quem alterou o quê e quando (útil para LGPD e suporte).
-3. **Rate limiting customizado** — além do Firebase Auth, limitar importações/exportações por usuário/IP.
-
-### 6.3 Frontend (Web + Android + Desktop)
-1. **CSP completo** — remover handlers inline e mover scripts para arquivos externos (alta complexidade).
-2. **TypeScript** — reduzir bugs de tipo e facilitar manutenção.
-3. **Testes E2E (Cypress/Playwright)** — cobrir fluxos críticos (login, importação de backup, pagamento).
-4. **PWA / Service Worker** — melhorar cache e experiência offline no navegador.
-5. **Lazy loading** — o `www/index.html` tem ~570 KB; carregar módulos sob demanda melhora o primeiro render.
-6. **Validação client-side robusta** — validar antes de enviar ao Firestore (economia de operações + melhor UX).
-
-### 6.4 Operações e CI/CD
-1. **Renovação do certificado de Code Signing** — acompanhar validade anual.
-2. **Rotação de secrets** — PATs e secrets do GitHub Actions devem ser rotacionados periodicamente.
-3. **Monitoramento de vulnerabilidades** — o Security Scan já roda `osv` + `npm audit`; manter ativo.
+| Item | Valor provisório | Onde |
+|---|---|---|
+| WhatsApp real | `5531999999999` | `src/02-login.html:27`, `src/03-home.html` (card valores), `docs/index.html` |
+| Preço real | R$ 99/mês | `src/02-login.html:23`, `src/03-home.html`, `docs/index.html` |
+| CNPJ, DPO, foro, textos legais finais | placeholders | `docs/index.html` (templates legais) |
 
 ---
 
-## 7. Pendências de Conteúdo da Landing (aguardando usuário)
-
-| Item | Valor provisório | Status |
-|------|------------------|--------|
-| Número do WhatsApp | `5531999999999` (`src/02-login.html:27`) | Aguardando confirmação do usuário |
-| Preço da assinatura | R$ 99/mês (`src/02-login.html:23`) | Aguardando confirmação do usuário |
-
----
-
-## 8. Roadmap Sugerido por Prioridade
+## 6. Roadmap por Prioridade
 
 | Prioridade | Item | Esforço | Dependência |
-|------------|------|---------|-------------|
-| **Alta** | Firebase App Check (SEC-15) | Baixo | Firebase Console |
-| **Alta** | Authenticode (SEC-01) | Médio | Compra de certificado Code Signing |
-| **Alta** | Termos de Uso + LGPD (SEC-15) | Baixo | Conteúdo legal do usuário |
-| **Alta** | WhatsApp e preço na landing | Baixo | Resposta do usuário |
-| **Média** | Cloud Functions para validações de negócio | Médio | — |
-| **Média** | CSP completo (SEC-06) | Alto | Refatoração de frontend |
-| **Média** | Sandbox do Electron (SEC-06) | Alto | Refatoração da camada de dados |
-| **Baixa** | Tombstones merge 3-way (SEC-11) | Médio | Fase 3 |
-| **Baixa** | Fragmentação 1MiB (SEC-10) | Médio | Fase 3 |
-| **Baixa** | Política de retenção de logs (Item 7) | Baixo | — |
-| **Baixa** | TypeScript / Testes E2E | Alto | — |
+|---|---|---|---|
+| Alta | App Check (SEC-15) | Baixo | Firebase Console |
+| Alta | Authenticode (SEC-01) | Médio | Certificado Code Signing |
+| Alta | Termos/LGPD + texto legal real (SEC-15) | Baixo | Conteúdo do usuário |
+| Alta | WhatsApp/preço reais na landing e no app | Baixo | Usuário |
+| Alta | Restringir artefato de keystore no Actions (auditoria) | Baixo | GitHub Settings |
+| Alta | Card Antes x Depois + Calculadora ROI (Marcenar.IA) | Médio | — |
+| Média | Cloud Functions (validações, logs, rate limit) | Médio | — |
+| Média | JSON-LD rico + HowTo (Marcenar.IA) | Baixo | — |
+| Média | CSP completa + Sandbox Electron (SEC-06) | Alto | Refatoração |
+| Baixa | Tombstones (SEC-11), Fragmentação (SEC-10) | Médio | Fase 3 |
+| Baixa | Retenção de logs, TypeScript, E2E, PWA, lazy loading | Alto | — |
 
 ---
 
-## 9. Contato e Responsável
+## 7. Contato
 
 - **Repositório principal:** `helioangelis/App-Auditado` (privado)
-- **Repositório de releases:** `helioangelis/Angelis-Gerenciamento-Releases` (público)
-- **Sites:** `https://apontaiapp.web.app` e `https://angelis-gerenciamento.web.app`
+- **Releases:** `helioangelis/Angelis-Gerenciamento-Releases` (público, máx. 5 versões por tipo)
+- **App web:** `https://apontaiapp.web.app` · **Landing/painel:** `https://angelis-gerenciamento.web.app`
 - **Projeto Firebase:** `angelis-gerenciamento`
-
----
-
-*Documento gerado automaticamente com base nas decisões e checkpoints do projeto. Revisar a cada novo ciclo de lançamento.*
