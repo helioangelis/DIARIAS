@@ -8,3 +8,16 @@ dist-electron/
 www/index.html
 .firebase/
 keystore/
+
+# chaves de signing: só a de debug (desenvolvimento) pode ficar rastreada
+*.keystore
+!android/app/debug.keystore
+android/app/angelis-release.keystore
+
+# credenciais locais de Firebase/Google
+*serviceAccount*.json
+credentials.json
+.env
+.env.local
+.env.*.local
+*.pem

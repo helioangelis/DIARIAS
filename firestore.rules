@@ -117,7 +117,19 @@ service cloud.firestore {
 
     // Escrever dados exige: ser MASTER, assinatura ativa OU teste em curso.
     function podeGravarDados(empresa) {
-      return souMaster() || assinaturaAtiva(empresa) || testeEmCurso(empresa);
+      // O teto de registros vem do contador gravado por Cloud Function,
+      // nunca do cliente (que poderia alterá-lo).
+      let limite = exists(/databases/$(database)/documents/config/limites)
+        ? get(/databases/$(database)/documents/config/limites).data
+        : {'dias': 15, 'maxRegistros': 100};
+      let max = limite.get('maxRegistros', 100);
+      let existeContador = exists(/databases/$(database)/documents/usuarios/$(empresa)/config/contagem);
+      let total = existeContador
+        ? get(/databases/$(database)/documents/usuarios/$(empresa)/config/contagem).data.get('total', 0)
+        : 0;
+      return souMaster()
+        || assinaturaAtiva(empresa)
+        || (testeEmCurso(empresa) && max is number && total is number && total < max);
     }
 
     // Quem é o MASTER do sistema (criador). Somente o MASTER pode trocar de master.
@@ -152,7 +164,7 @@ service cloud.firestore {
       allow read: if logado() && (request.auth.uid == empresa || souMaster());
       allow create, update: if logado() && (request.auth.uid == empresa || souMaster())
         && dadosValidos(chave) && podeGravarDados(empresa);
-      allow delete: if logado() && (request.auth.uid == empresa || souMaster());
+      allow delete: if logado() && (request.auth.uid == empresa || souMaster()) && podeGravarDados(empresa);
     }
 
     // SEC-04: em update do perfil, a marcação de início do teste não muda.
@@ -165,10 +177,11 @@ service cloud.firestore {
     // Perfil público da empresa (nome, cnpj, contato, cor) — doc fixo 'empresa' (SEC-10).
     match /usuarios/{empresa}/perfil/empresa {
       allow read: if logado() && (request.auth.uid == empresa || souMaster());
+      // O primeiro perfil é o próprio cadastro — sempre permitido ao dono.
       allow create: if logado() && request.auth.uid == empresa && perfilValido();
-      allow update: if logado() && request.auth.uid == empresa && perfilValido() && inicioInalterado();
+      allow update: if logado() && request.auth.uid == empresa && perfilValido() && inicioInalterado() && podeGravarDados(empresa);
       // Titular pode excluir o próprio perfil (direito à exclusão — LGPD art. 18).
-      allow delete: if logado() && (request.auth.uid == empresa || souMaster());
+      allow delete: if souMaster();
     }
 
     // Assinatura da empresa (liberação pós-teste) — doc fixo 'situacao' (SEC-10).
@@ -193,6 +206,16 @@ service cloud.firestore {
       allow create, update: if logado() && request.auth.uid == empresa && empresaMetaValido();
       // Titular pode excluir o próprio doc-pai (exclusão de conta — LGPD art. 18).
       allow delete: if logado() && (request.auth.uid == empresa || souMaster());
+    }
+
+    // REGISTRO DE SEGURANÇA (item 10): eventos de login falho.
+    // Escrita somente por Cloud Function (Admin SDK ignora as regras).
+    // O cliente não grava nem lê estas coleções.
+    match /usuarios/{empresa}/seguranca_eventos/{evento} {
+      allow read, create, update, delete: if false;
+    }
+    match /seguranca_eventos_anon/{evento} {
+      allow read, create, update, delete: if false;
     }
 
     // Todo o resto é fechado — inclusive coleções legadas.

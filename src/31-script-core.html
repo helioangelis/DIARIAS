@@ -667,8 +667,9 @@ function exportData(){
 const _BAK_ID_RE=/^[A-Za-z0-9_-]{1,64}$/;
 const _BAK_ITENS=2000, _BAK_STR=4000;
 function _validarBackupConteudo(d){
-  const limpa={};let _rej=0;
+  const limpa=Object.create(null);let _rej=0;
   for(const key in d){
+    if(key==='__proto__'||key==='constructor'||key==='prototype'){_rej++;continue;}
     const val=d[key];
     if(val===undefined||val===null){limpa[key]=val;continue;}
     if(Array.isArray(val)){
@@ -680,7 +681,7 @@ function _validarBackupConteudo(d){
           let _mal=false;
           for(const k in it){const v=it[k];
             if(typeof v==='string'&&v.length>_BAK_STR){_mal=true;break;}
-            if(typeof v==='number'&&!isFinite(v)){_mal=true;break;}
+            if(typeof v!=='number'||!isFinite(v)){_mal=true;break;}
           }
           if(_mal){_rej++;continue;}
           out.push(it);

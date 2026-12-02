@@ -137,7 +137,7 @@ function renderRdoAtvList(){
   if(!atvs.length){el.innerHTML='<div class="empty"><div class="ei">🚛</div><p>Nenhuma atividade cadastrada</p></div>';return;}
   el.innerHTML='<div class="eqlist">'+atvs.map(a=>{
     const qtd=DB.rdoLans.filter(l=>(l.atividades||[]).some(x=>x.atvId===a.id)).length;
-    const m3Tag=a.m3?`<span class="tag" style="background:rgba(21,128,61,.12);color:#15803d;border:1px solid rgba(21,128,61,.3)">${a.m3} m³/viagem</span>`:'';
+    const m3Tag=a.m3?`<span class="tag" style="background:rgba(21,128,61,.12);color:#15803d;border:1px solid rgba(21,128,61,.3)">${esc(a.m3)} m³/viagem</span>`:'';
     return`<div class="eqitem">
       <div style="flex:1;min-width:0">
         <div class="eqname">🚛 ${esc(a.nome)}</div>
@@ -415,7 +415,7 @@ function renderRdoAtividadesTemp(){
     const m3unit=atvDef?.m3||0;
     const m3total=m3unit?` · <span style="color:#0f766e;font-weight:700">${(a.qtd*m3unit).toFixed(1)} m³</span>`:'';
     return`<div class="eqitem" style="padding:8px 10px">
-      <div style="flex:1;min-width:0;font-size:13px"><strong>${esc(a.nomeAtv)}</strong>${a.qtd?` — <span style="color:#15803d;font-weight:700">${a.qtd} viagem(ns)</span>${m3total}`:' — <span style="color:var(--mu)">sem viagens registradas</span>'}</div>
+      <div style="flex:1;min-width:0;font-size:13px"><strong>${esc(a.nomeAtv)}</strong>${a.qtd?` — <span style="color:#15803d;font-weight:700">${esc(a.qtd)} viagem(ns)</span>${m3total}`:' — <span style="color:var(--mu)">sem viagens registradas</span>'}</div>
       <button class="btn btn-er btn-sm" onclick="removerAtividadeTemp(${idx})">✕</button>
     </div>`;}).join('');
 }
@@ -590,7 +590,7 @@ function renderRdoLanList(){
     const totM3=(l.atividades||[]).reduce((s,a)=>{const def=DB.rdoAtv.find(x=>x.id===a.atvId);return s+(def?.m3||0)*a.qtd;},0);
     const totEfetivo=(l.efetivo||[]).reduce((s,e)=>s+e.qtd,0);
     const nMaq=(l.maquinas||[]).length;
-    const atvTxt=(l.atividades||[]).map(a=>`${esc(a.nomeAtv)}${a.material?` (${esc(a.material)})`:''} (${a.qtd})`).join(', ')||'—';
+    const atvTxt=(l.atividades||[]).map(a=>`${esc(a.nomeAtv)}${a.material?` (${esc(a.material)})`:''} (${esc(a.qtd)})`).join(', ')||'—';
     const efeTxt=(l.efetivo||[]).map(e=>`${esc(e.funcao)} (${e.qtd})`).join(', ')||'—';
     const maqNomes=(l.maquinas||[]).map(id=>{const eq=DB.eqs.find(e=>e.id===id);if(!eq)return null;const obs=l.maquinasObs?.[id];const status=RDO_MAQ_STATUS[l.maquinasStatus?.[id]||'trabalhando']||'Trabalhando';return `${esc(eq.mod)} <span style="color:#15803d">[${status}]</span>${obs?` <span style="color:#b45309">— ${esc(obs)}</span>`:''}`;}).filter(Boolean).join(', ')||'—';
     return`
@@ -830,7 +830,7 @@ function renderRdoRelatorio(){
           </div>
           ${showAtv&&atvsDia.length?`<div style="margin-bottom:8px">
             ${atvsDia.map(a=>{const def=DB.rdoAtv.find(x=>x.id===a.atvId);const m3=def?.m3?(a.qtd*def.m3).toFixed(1)+' m³':'';
-              return`<div style="font-size:13px;padding:3px 0"><strong>🚛 ${esc(a.nomeAtv)}</strong>${a.material?` <span style="color:var(--mu)">(${esc(a.material)})</span>`:''} — <span style="color:#15803d;font-weight:700">${a.qtd} viagem(ns)</span>${m3?` · <span style="color:#0f766e;font-weight:700">${m3}</span>`:''}</div>`;
+              return`<div style="font-size:13px;padding:3px 0"><strong>🚛 ${esc(a.nomeAtv)}</strong>${a.material?` <span style="color:var(--mu)">(${esc(a.material)})</span>`:''} — <span style="color:#15803d;font-weight:700">${esc(a.qtd)} viagem(ns)</span>${m3?` · <span style="color:#0f766e;font-weight:700">${m3}</span>`:''}</div>`;
             }).join('')}
           </div>`:''}
           ${showEfe&&l.efetivo.length?`<div style="margin-bottom:8px;font-size:13px">👷 <strong>Efetivo:</strong> ${l.efetivo.map(e=>`${esc(e.funcao)} (${e.qtd})`).join(', ')}</div>`:''}
@@ -970,7 +970,7 @@ ${(()=>{
     const linhasInfo=[];
     if(showAtv&&atvsDia.length){
       linhasInfo.push(atvsDia.map(a=>{const def=DB.rdoAtv.find(x=>x.id===a.atvId);const m3=def?.m3?` · <span style="color:#0f766e">${(a.qtd*def.m3).toFixed(1)} m³</span>`:'';
-        return`<div>🚛 <strong>${esc(a.nomeAtv)}</strong>${a.material?` <span style="color:#888">(${esc(a.material)})</span>`:''} — <span style="color:#15803d;font-weight:700">${a.qtd} viagem(ns)</span>${m3}</div>`;}).join(''));
+        return`<div>🚛 <strong>${esc(a.nomeAtv)}</strong>${a.material?` <span style="color:#888">(${esc(a.material)})</span>`:''} — <span style="color:#15803d;font-weight:700">${esc(a.qtd)} viagem(ns)</span>${m3}</div>`;}).join(''));
     }
     if(showEfe&&l.efetivo.length)linhasInfo.push(`<div>👷 <strong>Efetivo:</strong> ${l.efetivo.map(e=>`${esc(e.funcao)} (${e.qtd})`).join(', ')}</div>`);
     if(showMaq&&maqNomesDia.length)linhasInfo.push(`<div>🔧 <strong>Máquinas:</strong> ${maqNomesDia.map(esc).join(', ')}</div>`);

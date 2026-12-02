@@ -71,7 +71,18 @@ function authPrincipal(){
   const nova=authModoNova();
   const tarefa=nova?firebase.auth().createUserWithEmailAndPassword(em,sn):firebase.auth().signInWithEmailAndPassword(em,sn);
   tarefa.then(function(){fsAuthRetryDelay=1000;})
-    .catch(function(e){authMostrarErro(authMensagemErro(e));console.warn('Login falhou',e&&e.code);});
+    .catch(function(e){
+      const codigo=e&&e.code||'desconhecido';
+      authMostrarErro(authMensagemErro(e));
+      console.warn('Login falhou',codigo);
+      // item 10: registra a tentativa falha via Cloud Function (servidor).
+      // Nunca envia senha nem e-mail — apenas o código do erro.
+      try{
+        if(window.angelisRegistrarEvento){
+          window.angelisRegistrarEvento({tipo:'login_falhou',codigo:codigo});
+        }
+      }catch(_){}
+    });
 }
 function authRecuperar(){
   const em=(document.getElementById('lg-email').value||'').trim();

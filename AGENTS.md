@@ -1,8 +1,8 @@
 # Apont.AI (Angelis Gerenciamento de Obras)
 
 ## Fluxo obrigatório
-- Toda mudança de código: commit + `git push origin HEAD:main`.
-- Após o push, **disparar manualmente** os `workflow_dispatch`: `build-desktop.yml`, `deploy-site.yml`, `deploy-landing.yml`. `build-apk.yml` e `security-scan.yml` disparam sozinhos no push.
+- Commit + `git push origin HEAD:main` **somente quando houver alteração de código ou funções do app** (src/, electron/, android/, scripts/, firestore.rules, firebase.json, workflows). Documentação isolada (AGENTS.md, MELHORIAS_PENDENTES.md, docs de análise) fica apenas no arquivo local — sem push e sem builds.
+- Após um push que tenha código, **disparar manualmente** os `workflow_dispatch`: `build-desktop.yml`, `deploy-site.yml`, `deploy-landing.yml`. `build-apk.yml` e `security-scan.yml` disparam sozinhos no push.
 - Sempre gerar **APK novo + EXE novo**. Releases em `helioangelis/Angelis-Gerenciamento-Releases` (tags `angelis-build-N` / `angelis-desktop-N`); manifesto `updates/manifest.json` com SHA-256 publicado via REST nos dois sites.
 - Disparo via API: `POST /repos/helioangelis/App-Auditado/actions/workflows/<arquivo>.yml/dispatches` com `{"ref":"main"}`. PAT tem Contents + Actions + Workflows + Secrets.
 - Secrets do repo: `RELEASES_REPO_TOKEN`, `FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO`, `ANGELIS_KEYSTORE_BASE64`, `ANGELIS_KEYSTORE_PASSWORD`, `ANGELIS_KEY_ALIAS`, `ANGELIS_KEY_PASSWORD`.

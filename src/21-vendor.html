@@ -1,3 +1,19 @@
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-firestore-compat.js"></script>
+<script>
+// Ponte para a Cloud Function de registro de segurança (item 10).
+// Usa fetch direto ao endpoint callable — sem depender do SDK de Functions.
+// Se a Function não estiver no ar, o login continua funcionando.
+window.angelisRegistrarEvento=function(dados){
+  try{
+    const projeto=(window.firebase&&firebase.app&&firebase.app().options.projectId)||'angelis-gerenciamento';
+    fetch('https://us-central1-'+projeto+'.cloudfunctions.net/registrarEventoSeguranca',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({data:dados}),
+      keepalive:true
+    }).catch(function(){});
+  }catch(e){}
+};
+</script>
