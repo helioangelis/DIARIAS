@@ -8,6 +8,8 @@ dist-electron/
 www/index.html
 .firebase/
 keystore/
+*.log
+.vscode/
 
 # chaves de signing: só a de debug (desenvolvimento) pode ficar rastreada
 *.keystore
