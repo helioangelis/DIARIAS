@@ -35,7 +35,7 @@ const fragsOk = jsFrags.every((n) => {
 check('fragments de JS nao tem tags de script', fragsOk, jsFrags.join(', '));
 const opens = (bundle.match(/<script[\s>]/g) || []).length;
 const closes = (bundle.match(/<\/script>/g) || []).length;
-check('bundle tem pares de script balanceados', opens === closes && opens === 5, `opens=${opens} closes=${closes}`);
+check('bundle tem pares de script balanceados', opens === closes && opens === 6, `opens=${opens} closes=${closes}`);
 check('Firebase configuration points to own project', modulos.includes('projectId: "angelis-gerenciamento"') && modulos.includes('authDomain: "angelis-gerenciamento.firebaseapp.com"'));
 check('update channel uses own Firebase Hosting', modulos.includes('https://apontaiapp.web.app/updates/manifest.json') && modulos.includes('https://angelis-gerenciamento.web.app/updates/manifest.json'));
 check('updater allowlist limited to release repository', modulos.includes('_urlAtualizacaoAutorizada') && /helioangelis\\\/Angelis-Gerenciamento-Releases\\\/releases\\\/download\\\//.test(modulos) && !/apontaiapp\\.web\\.app/.test(modulos) && !/angelis-gerenciamento\\.web\\.app/.test(modulos));

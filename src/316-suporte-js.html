@@ -46,15 +46,11 @@ function suporteListar(){
   const lista=document.getElementById('suporte-lista');
   if(!lista)return;
   lista.innerHTML='<div class="empty" style="padding:14px"><div class="ei">⏳</div><p>Carregando empresas...</p></div>';
-  // Empresas existem como subcoleções (perfil/dados) sem doc-pai; collectionGroup encontra todas.
-  fsDb.collectionGroup('perfil').get().then(function(snap){
-    const uids=[],visto={};
-    snap.forEach(function(doc){
-      if(doc.id!=='empresa'||!doc.ref||!doc.ref.parent||!doc.ref.parent.parent)return;
-      const uid=doc.ref.parent.parent.id;
-      if(!uid||visto[uid])return;
-      visto[uid]=true;uids.push(uid);
-    });
+  // Lista os documentos-pai (o MASTER tem allow list em /usuarios/{empresa}).
+  // A consulta por grupo de coleção não funciona: a regra de list não cobre a coleção.
+  fsDb.collection('usuarios').get().then(function(snap){
+    const uids=[];
+    snap.forEach(function(doc){ if(doc.id)uids.push(doc.id); });
     const promessas=uids.map(function(uid){
       return Promise.all([
         fsDb.collection('usuarios').doc(uid).collection('perfil').doc('empresa').get(),
@@ -72,7 +68,12 @@ function suporteListar(){
         });
         const p=rs[0].exists&&rs[0].data()?rs[0].data():null;
         const criadoMs=p&&p.criadoEm&&typeof p.criadoEm.toMillis==='function'?p.criadoEm.toMillis():(Number(p&&p.criadoEmMs)||0);
-        return {uid:uid,nome:(p&&p.razao||'').trim()||'(sem nome definido)',criadoEmMs:criadoMs,ass:(rs[1].exists&&rs[1].data())||null,registros:registros};
+        const ass=(rs[1].exists&&rs[1].data())||null;
+        return {uid:uid,nome:(p&&p.razao||'').trim()||'(sem nome definido)',
+          contato:(p&&p.contato||p&&p.email||'').trim(),
+          criadoEmMs:criadoMs,ass:ass,registros:registros,
+          liberadoEm:Number(ass&&ass.liberadoEm)||0,
+          pagamento:ass&&ass.pagamento||null};
       });
     });
     return Promise.all(promessas);
@@ -87,8 +88,13 @@ function suporteListar(){
       return '<div class="card" style="margin-bottom:12px">'
         +'<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">'
         +'<div style="min-width:0"><div style="font-weight:700;color:var(--tx)">'+esc(it.nome)+'</div>'
-        +'<div style="color:var(--mu);font-size:12px;word-break:break-all">'+esc(it.uid)+'</div></div>'
+        +'<div style="color:var(--mu);font-size:12px;word-break:break-all">'+esc(it.uid)+'</div>'
+        +'<div style="color:var(--mu);font-size:12px">'+esc(it.contato||'(sem e-mail cadastrado)')+'</div></div>'
         +'<div style="font-size:13px;white-space:nowrap">'+suporteEstadoLabel(it)+'</div></div>'
+        +'<div style="color:var(--mu);font-size:12px;margin-top:8px">Liberado em: '
+        +(it.liberadoEm?new Date(it.liberadoEm).toLocaleString('pt-BR'):'—')
+        +(it.pagamento?' · Pago: '+esc(String(it.pagamento.valor||''))+' em '+esc(String(it.pagamento.data||''))+' ('+esc(String(it.pagamento.forma||''))+')':'')
+        +'</div>'
         +'<div class="backup-btns" style="margin:10px 0 0">'
         +'<button class="bkp-btn bkp-export" onclick="suporteDefinirStatus('+i+',\'ativa\')">✔ Liberar</button>'
         +'<button class="bkp-btn bkp-import" onclick="suporteDefinirStatus('+i+',\'suspensa\')">⏸ Suspender</button>'
@@ -103,8 +109,19 @@ function suporteDefinirStatus(i,status){
   if(!it||!eMaster())return;
   const msg=status==='ativa'?'Liberar a assinatura de "'+it.nome+'"?\n\nA empresa volta a usar todos os módulos, sem limite de teste.':'Suspender a assinatura de "'+it.nome+'"?\n\nOs módulos de lançamento serão bloqueados; o backup continua liberado.';
   if(!confirm(msg))return;
+  let pagamento=null;
+  if(status==='ativa'){
+    const valor=prompt('Valor recebido (R$):','99');
+    if(valor===null)return;
+    const data=prompt('Data do pagamento (DD/MM/AAAA):',new Date().toLocaleDateString('pt-BR'));
+    if(data===null)return;
+    const forma=prompt('Forma de pagamento (Pix, boleto, transferência...):','Pix');
+    if(forma===null)return;
+    pagamento={valor:valor.trim(),data:data.trim(),forma:forma.trim()};
+  }
   const ref=fsDb.collection('usuarios').doc(it.uid).collection('assinatura').doc('situacao');
   const dados={status:status,liberadoEm:Date.now()};
+  if(pagamento)dados.pagamento=pagamento;
   ref.set(dados).then(function(){
     toast(status==='ativa'?'Empresa liberada: '+it.nome:'Empresa suspensa: '+it.nome,'ok');
     suporteListar();

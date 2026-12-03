@@ -148,14 +148,19 @@ service cloud.firestore {
       allow write: if souMaster() && limitesValidos();
     }
 
-    // Assinatura da empresa (liberação pós-teste): { status: 'ativa'|'suspensa', liberadoEm, obs? }
+    // Assinatura da empresa (liberação pós-teste): { status, liberadoEm, obs?, pagamento? }
     // Somente o MASTER (criador do sistema) escreve; a empresa só lê o próprio estado.
     function assinaturaValida() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['status','liberadoEm','obs'])
+      return d.keys().hasOnly(['status','liberadoEm','obs','pagamento'])
         && d.status is string && d.status in ['ativa','suspensa']
         && d.liberadoEm is number && d.liberadoEm >= 0 && d.liberadoEm <= request.time.toMillis() + 86400000
-        && (!('obs' in d) || (d.obs is string && d.obs.size() <= 280));
+        && (!('obs' in d) || (d.obs is string && d.obs.size() <= 280))
+        && (!('pagamento' in d) || (d.pagamento is map
+            && d.pagamento.keys().hasOnly(['valor','data','forma'])
+            && d.pagamento.get('valor','').size() <= 20
+            && d.pagamento.get('data','').size() <= 20
+            && d.pagamento.get('forma','').size() <= 60));
     }
 
     // Dados de cada empresa: isolados por conta; MASTER mantém acesso de manutenção.

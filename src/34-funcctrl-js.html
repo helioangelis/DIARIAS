@@ -8,9 +8,11 @@ function cadastrarFunc(){
   const pix=document.getElementById('func-pix').value.trim();
   const funcao=document.getElementById('func-funcao').value.trim();
   const valor=parseFloat(document.getElementById('func-valor').value)||0;
+  const tipo=document.getElementById('func-tipo').value||'diarista';
+  const situacao=document.getElementById('func-situacao').value||'ativo';
   if(!nome){toast('Informe o nome do funcionário!','err');return;}
   if(!funcao){toast('Informe a função do funcionário!','err');return;}
-  DB.func=[...DB.func,{id:uid(),nome,tel,cpf,pix,funcao,valor}];
+  DB.func=[...DB.func,{id:uid(),nome,tel,cpf,pix,funcao,valor,tipo,situacao}];
   ['func-nome','func-tel','func-cpf','func-pix','func-funcao','func-valor'].forEach(id=>document.getElementById(id).value='');
   renderFuncList();toast('Funcionário cadastrado!');
   agendarBackupLocal();
@@ -26,12 +28,12 @@ function renderFuncList(){
     <div class="eqitem">
       <div style="flex:1;min-width:0">
         <div class="eqname">👤 ${esc(f.nome)}</div>
-        <div class="eqsub">🔧 ${esc(f.funcao)} — 💰 ${fmtBRL(f.valor)}/diária</div>
+        <div class="eqsub">🔧 ${esc(f.funcao)} — 💰 ${fmtBRL(f.valor)}/diária · ${esc(f.tipo==='clt'?'CLT':'Diarista')}</div>
         <div class="eqsub">${f.tel?'📞 '+esc(f.tel):''}${f.tel&&f.cpf?' · ':''}${f.cpf?'🆔 '+esc(f.cpf):''}</div>
         ${f.pix?`<div class="eqsub">🔑 PIX: ${esc(f.pix)}</div>`:''}
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-        <span class="tag">Ativo</span>
+        <span class="tag" style="${f.situacao&&f.situacao!=='ativo'?'background:rgba(196,28,28,.12);color:var(--er)':''}">${esc(f.situacao==='demitido'?'Demitido':f.situacao==='inativo'?'Inativo':'Ativo')}</span>
         <button class="btn btn-edit btn-sm" onclick="abrirEditFunc('${escId(f.id)}')">✎ Editar</button>
         <button class="btn btn-er btn-sm" onclick="deletarFunc('${escId(f.id)}')">✕</button>
       </div>
@@ -58,6 +60,8 @@ function abrirEditFunc(id){
   document.getElementById('edt-func-pix').value=f.pix||'';
   document.getElementById('edt-func-funcao').value=f.funcao||'';
   document.getElementById('edt-func-valor').value=f.valor||'';
+  const et=document.getElementById('edt-func-tipo');if(et)et.value=f.tipo||'diarista';
+  const es=document.getElementById('edt-func-situacao');if(es)es.value=f.situacao||'ativo';
   abrirModalA11y('modal-func');
 }
 function fecharModalFunc(){fecharModalA11y('modal-func');}
@@ -69,9 +73,11 @@ function salvarEdicaoFunc(){
   const pix=document.getElementById('edt-func-pix').value.trim();
   const funcao=document.getElementById('edt-func-funcao').value.trim();
   const valor=parseFloat(document.getElementById('edt-func-valor').value)||0;
+  const et=document.getElementById('edt-func-tipo'),es=document.getElementById('edt-func-situacao');
+  const tipo=et?et.value:'diarista',situacao=es?es.value:'ativo';
   if(!nome){toast('Informe o nome do funcionário!','err');return;}
   if(!funcao){toast('Informe a função do funcionário!','err');return;}
-  DB.func=DB.func.map(f=>f.id===id?{...f,nome,tel,cpf,pix,funcao,valor}:f);
+  DB.func=DB.func.map(f=>f.id===id?{...f,nome,tel,cpf,pix,funcao,valor,tipo,situacao}:f);
   fecharModalFunc();renderFuncList();toast('Funcionário atualizado!');
   agendarBackupLocal();
 }
@@ -81,6 +87,7 @@ function fillDiaSel(){
   const sel=document.getElementById('dia-func');const cur=sel.value;
   let opts='<option value="">— Selecione —</option>';
   DB.func.forEach(function(f){
+    if(f.situacao&&f.situacao!=='ativo')return;
     try{opts+=`<option value="${f.id}">${esc(f.nome)}</option>`;}catch(e){console.warn('Erro ao listar funcionario na diaria:',f,e);}
   });
   sel.innerHTML=opts;
