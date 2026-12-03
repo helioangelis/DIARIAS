@@ -7,6 +7,10 @@
 - Disparo via API: `POST /repos/helioangelis/App-Auditado/actions/workflows/<arquivo>.yml/dispatches` com `{"ref":"main"}`. PAT tem Contents + Actions + Workflows + Secrets.
 - Secrets do repo: `RELEASES_REPO_TOKEN`, `FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO`, `ANGELIS_KEYSTORE_BASE64`, `ANGELIS_KEYSTORE_PASSWORD`, `ANGELIS_KEY_ALIAS`, `ANGELIS_KEY_PASSWORD`.
 
+## Versões e tags
+- `VERSION_NAME` é a versão do produto. Convenção adotada em 03/12/2026: **rev 1.7**, depois `rev-1.7.1`, `rev-1.7.2`... Tags antigas (`versao-final-01`, `versao-revisada`) são preservadas — não apagar nem mover.
+- A cada marco: atualizar `VERSION_NAME`, commitar, criar tag `rev-<versao>` e fazer push da tag.
+
 ## Hostings e identidade
 - `apontaiapp` → app (`www`), `https://apontaiapp.web.app`. `angelis-gerenciamento` → landing/painel (`docs/`), `https://angelis-gerenciamento.web.app`.
 - Site `apontai` está reservado por outro projeto — não usar.
