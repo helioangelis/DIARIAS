@@ -51,8 +51,8 @@ const esperado = manifest.map((nome) => read(path.join('src', nome))).join('\n')
   .split('__APP_VERSION__').join(appVersion)
   .split('__APP_BUILD__').join(appBuild);
 check('bundle matches modular source byte-for-byte', bundle.length > 0 && bundle === esperado, `${bundle.length} vs ${esperado.length} bytes`);
-const versionText = `v${appVersion} · build ${appBuild}`;
-check('installed version/build appears in desktop Help and mobile home', modulos.includes('id="app-version-desktop"') && modulos.includes('id="app-version-home"') && (modulos.match(/v__APP_VERSION__ · build __APP_BUILD__/g) || []).length === 2);
+const versionText = `rev ${appVersion} · build ${appBuild}`;
+check('installed version/build appears in desktop Help and mobile home', modulos.includes('id="app-version-desktop"') && modulos.includes('id="app-version-home"') && (modulos.match(/rev __APP_VERSION__ · build __APP_BUILD__/g) || []).length === 2);
 check('compiled bundle substitutes both displayed version/build labels', bundle.split(versionText).length - 1 === 2 && !bundle.includes('__APP_VERSION__') && !bundle.includes('__APP_BUILD__'), versionText);
 
 check('Capacitor app id', capacitor.appId === 'br.com.angelis.gerenciamento');
