@@ -8,9 +8,10 @@ if [ -z "$GL" ]; then
   GL="$(command -v gitleaks)"
 fi
 if [ -z "$GL" ] || [ ! -f "$GL" ]; then
-  echo "⚠️  gitleaks não encontrado — commit segue SEM scan de segredos." >&2
-  echo "    Instale: git config gitleaks.path <caminho-do-gitleaks.exe>" >&2
-  exit 0
+  echo "⛔ COMMIT BLOQUEADO: gitleaks não encontrado." >&2
+  echo "   Instale e configure: git config gitleaks.path <caminho-do-gitleaks.exe>" >&2
+  echo "   Se o scan não pode rodar, o commit não pode seguir." >&2
+  exit 1
 fi
 "$GL" protect --staged --redact -v
 if [ $? -ne 0 ]; then

@@ -14,6 +14,17 @@
 
 ---
 
+## 0. Item 10 — Logging de segurança (pendente por decisão)
+
+Auditoria dos 10 furos comuns (02/12/2026) corrigiu os itens 7 (CRÍTICO), 5 (ALTO) e 4 (MÉDIO). O **item 10 ficou pendente por decisão do usuário**:
+
+- Código pronto: `functions/index.js` (Cloud Function `registrarEventoSeguranca`), ponte em `src/21-vendor.html`, registro no `catch` de `src/315-authperfil-js.html` e coleções fechadas em `firestore.rules`.
+- **Bloqueio:** o projeto `angelis-gerenciamento` está no plano **Spark**; Cloud Functions exige **Blaze (pay-as-you-go)**. O deploy foi tentado e barrado pelo Firebase.
+- Decisão: **manter plano Spark e aceitar o item como pendente**. O app continua funcionando normalmente — o `fetch` falha silenciosamente e nada é registrado.
+- Para retomar: upgrade em `console.firebase.google.com/project/angelis-gerenciamento/usage/details` e rodar o comando em `C:\Users\Angelis\AppData\Local\Temp\opencode\COMANDO-DEPLOY-FUNCTION.md`.
+
+---
+
 ## 1. Achados da Auditoria de Segurança (skill security-audit, 27/11/2026)
 
 Auditoria executada com a skill `security-audit` (Cloudflare), perfil `quick`, source-only (sem sandbox OS-enforced, sem execução de código). **0 confirmados, 1 needs_validation, 19 rejected com evidência.**
@@ -29,7 +40,7 @@ Auditoria executada com a skill `security-audit` (Cloudflare), perfil `quick`, s
 - Hook gitleaks local **falha aberto** se o binário não estiver no PATH — compensado pelo gitleaks do CI em todo push/PR.
 - App Check não inicializado no código (chaves reCAPTCHA geradas, aguardando Console).
 - CSP só nos headers do Firebase Hosting; sem meta tag no shell (desktop `file://` e WebView não a recebem).
-- `valorJsonOk` e o sanitizador de backup limitam strings em um nível — strings aninhadas grandes são limitadas apenas pelo teto de 1 MiB do Firestore (auto-impacto).
+- `valorJsonOk` e o sanitizador de backup limitavam strings em um nível — **corrigido no cliente** (02/12/2026): `_higienizar()` em `src/31-script-core.html` valida recursivamente até 12 níveis/5000 nós. No servidor (`firestore.rules`) **não é aplicável**: a linguagem de regras não permite funções recursivas; o teto físico de 1 MiB do Firestore continua como limite final.
 
 ### 1.3 Pendências da auditoria consolidada (SEC-01..15)
 
