@@ -37,7 +37,9 @@ function fecharRelatorio(){
 async function imprimirRelatorioAtivo(){
   if(!window.__relatorioHtmlAtual){toast('Nenhum relatório aberto.','err');return;}
   try{
-    if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Printer){
+    if(window.angelisDesktop&&window.angelisDesktop.imprimirHtml){
+      await window.angelisDesktop.imprimirHtml(window.__relatorioHtmlAtual);
+    }else if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Printer){
       await window.Capacitor.Plugins.Printer.printHtml({name:'Relatório Apont.AI',html:window.__relatorioHtmlAtual});
     }else{
       // iframe com sandbox não expõe contentWindow.print() de forma confiável;

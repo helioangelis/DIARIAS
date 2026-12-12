@@ -159,6 +159,31 @@ ipcMain.handle('download-and-open-update', async (event, payload = {}) => {
   return { path: destino };
 });
 
+// Impressão de relatórios: abre uma janela oculta com o HTML e imprime.
+// O renderer não pode usar window.open (bloqueado) nem acessar webContents.
+ipcMain.handle('imprimir-relatorio', async (event, html) => {
+  // SEC-07: mesma validação do updater — só a janela local www/index.html.
+  if (!frameAutorizado(event)) throw new Error('Origem não autorizada para impressão');
+  if (typeof html !== 'string' || html.length > 8 * 1024 * 1024) throw new Error('HTML de relatório inválido');
+  const arquivo = path.join(app.getPath('temp'), 'angelis-relatorio-' + Date.now() + '.html');
+  fs.writeFileSync(arquivo, html, 'utf8');
+  const win = new BrowserWindow({ show: false, width: 1100, height: 850, webPreferences: { nodeIntegration: false, contextIsolation: true } });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  try {
+    // loadFile() já resolve quando did-finish-load dispara; esperar de novo travaria.
+    await win.loadFile(arquivo);
+    const ok = await new Promise((resolve) => {
+      let done = false;
+      const finish = (v) => { if (!done) { done = true; resolve(v); } };
+      setTimeout(() => finish(false), 30000); // não trava se o callback não disparar
+      win.webContents.print({ printBackground: true }, (sucesso) => finish(sucesso));
+    });
+    return { ok: !!ok };
+  } finally {
+    setTimeout(() => { if (!win.isDestroyed()) win.destroy(); try { fs.unlinkSync(arquivo); } catch (_) {} }, 1000);
+  }
+});
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440,
