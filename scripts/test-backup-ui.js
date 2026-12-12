@@ -14,14 +14,14 @@ ok('tela conta os registros', ['bkp-total', 'cnt-eqs', 'cnt-lans', 'cnt-func', '
 ok('destinos das cópias descritos (nuvem + aparelho)', bkp.includes('bkp-nuvem-estado') && bkp.includes('bkp-aparelho-info') && bkp.includes('área interna do aplicativo') && !bkp.includes('Angelis/backup_local.json'));
 ok('ações: baixar, restaurar e cópia no aparelho', ['exportData()', 'importData()', 'salvarBackupNativoManual()'].every(fn => bkp.includes(fn)));
 ok('cópia no aparelho começa oculta (só APK)', bkp.includes('id="btn-bkp-aparelho"') && bkp.includes('hidden'));
-ok('logout limpa o cache persistente do Firestore (SEC-08)', src('315-authperfil-js.html').includes('clearPersistence') && src('315-authperfil-js.html').includes('waitForPendingWrites'));
+ok('logout encerra sessão e abre a landing na web', src('315-authperfil-js.html').includes('firebase.auth().signOut()') && src('315-authperfil-js.html').includes('angelis-gerenciamento.web.app') && src('315-authperfil-js.html').includes('window.location.href'));
 
 // ── home limpa ──
 const home = src('03-home.html');
 ok('aviso "exporte diariamente" removido da home', !home.includes('Exporte diariamente') && !home.includes('o banco local pode ser limpo'));
 ok('card antigo de backup removido da home', !home.includes('backup-card') && !home.includes('db-count'));
 ok('home traz atalho para Backup & dados', home.includes("abrirModulo('backup')") && home.includes('bkp-strip') && home.includes('Tudo salvo automaticamente na nuvem'));
-ok('alerta de banco vazio orienta restaurar', home.includes('Restaurar'));
+ok('home sem alerta de banco vazio (silencioso)', !home.includes('alert-empty') && !home.includes('Banco vazio'));
 
 // ── núcleo ──
 const core = src('31-script-core.html');

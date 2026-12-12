@@ -17,13 +17,10 @@ concurrency:
   cancel-in-progress: true
 
 on:
-  push:
-    branches: [ main ]
-  pull_request:
-  workflow_dispatch:
-  schedule:
-    # segunda-feira 09:00 UTC (06:00 Brasília) — varredura semanal completa
-    - cron: '0 9 * * 1'
+  # Execução somente manual (Actions → Security Scan → Run workflow).
+  # Antes rodava em todo push/PR/semana; decisão do usuário em 12/12/2026:
+  # não disparar automaticamente.
+  workflow_dispatch: {}
 
 jobs:
   semgrep:
