@@ -24,7 +24,7 @@ Auditoria executada com a skill `security-audit` (Cloudflare), perfil `quick`, s
 
 | Fingerprint | Achado | Como foi corrigido |
 |---|---|---|
-| `ci-keystore-artifact-01` | `create-keystore.yml` publicava a keystore como artefato baixável por 7 dias. | Workflow alterado (02/12/2026): `gh secret set ANGELIS_KEYSTORE_BASE64` publica direto no cofre do GitHub; `permissions: secrets: write`; sem `upload-artifact`. |
+| `ci-keystore-artifact-01` | `create-keystore.yml` publicava a keystore como artefato baixável por 7 dias. | Resolvido (02/12/2026): keystore publicada como secret `ANGELIS_KEYSTORE_BASE64` (via `gh secret set`), sem artefato. Workflow gerador **removido em 12/12/2026**: o escopo `secrets: write` não é válido no GITHUB_TOKEN (workflow invalidado pelo GitHub, gerava run falha a cada push) e regenerar a keystore por engano quebraria a assinatura dos APKs já instalados. Arquivo preservado no histórico do git. |
 
 ### 1.2 Hardening notes (da mesma auditoria, não são achados)
 

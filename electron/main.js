@@ -172,15 +172,19 @@ ipcMain.handle('imprimir-relatorio', async (event, html) => {
   try {
     // loadFile() já resolve quando did-finish-load dispara; esperar de novo travaria.
     await win.loadFile(arquivo);
+    // O callback do print só dispara quando o diálogo nativo é fechado — pode
+    // levar o tempo que o usuário precisar; NÃO usar timeout (cancelaria a
+    // impressão no meio do diálogo).
     const ok = await new Promise((resolve) => {
-      let done = false;
-      const finish = (v) => { if (!done) { done = true; resolve(v); } };
-      setTimeout(() => finish(false), 30000); // não trava se o callback não disparar
-      win.webContents.print({ printBackground: true }, (sucesso) => finish(sucesso));
+      win.webContents.print({ printBackground: true }, (sucesso) => {
+        try { if (!win.isDestroyed()) win.destroy(); } catch (_) {}
+        resolve(!!sucesso);
+      });
     });
-    return { ok: !!ok };
+    return { ok };
   } finally {
-    setTimeout(() => { if (!win.isDestroyed()) win.destroy(); try { fs.unlinkSync(arquivo); } catch (_) {} }, 1000);
+    try { if (!win.isDestroyed()) win.destroy(); } catch (_) {}
+    try { fs.unlinkSync(arquivo); } catch (_) {}
   }
 });
 
