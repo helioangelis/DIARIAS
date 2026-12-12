@@ -234,7 +234,26 @@ function renderDiaList(){
 }
 function excluirDiaDireto(id){
   if(!confirm('Excluir esta diária?'))return;
-  DB.diarias=DB.diarias.filter(d=>d.id!==id);renderDiaList();renderDiaMaqList();renderRelFunc();toast('Excluído.');
+  const antes=DB.diarias.length;
+  DB.diarias=DB.diarias.filter(d=>d.id!==id);
+  if(DB.diarias.length===antes){toast('Diária não encontrada.','err');return;}
+  fsPush('ctm_diarias',DB.diarias);
+  renderDiaList();renderDiaMaqList();renderRelFunc();
+  agendarBackupLocal();
+  toast('Diária excluída e sincronizada.');
+}
+function excluirTodasDiarias(){
+  const funcionarioId=document.getElementById('dia-func')?.value||'';
+  const todas=filtrarDiariasPorFuncionario(DB.diarias,funcionarioId);
+  if(!todas.length){toast('Nenhuma diária para excluir.','err');return;}
+  const nome=funcionarioId?(DB.func.find(f=>f.id===funcionarioId)||{}).nome:'todos os funcionários';
+  if(!confirm('Excluir TODAS as '+todas.length+' diária(s) de '+nome+'?\n\nEsta ação não pode ser desfeita.'))return;
+  const ids=new Set(todas.map(d=>d.id));
+  DB.diarias=DB.diarias.filter(d=>!ids.has(d.id));
+  fsPush('ctm_diarias',DB.diarias);
+  renderDiaList();renderDiaMaqList();renderRelFunc();
+  agendarBackupLocal();
+  toast(todas.length+' diária(s) excluída(s) e sincronizada(s).');
 }
 function abrirEditDia(id){
   const d=DB.diarias.find(x=>x.id===id);if(!d)return;

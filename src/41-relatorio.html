@@ -40,8 +40,16 @@ async function imprimirRelatorioAtivo(){
     if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Printer){
       await window.Capacitor.Plugins.Printer.printHtml({name:'Relatório Apont.AI',html:window.__relatorioHtmlAtual});
     }else{
-      const fr=document.getElementById('relatorio-frame');
-      fr.contentWindow.focus();fr.contentWindow.print();
+      // iframe com sandbox não expõe contentWindow.print() de forma confiável;
+      // abre uma janela/com aba com o mesmo HTML e imprime lá.
+      const w=window.open('','_blank');
+      if(w){
+        w.document.open();w.document.write(window.__relatorioHtmlAtual);w.document.close();
+        w.focus();setTimeout(function(){w.print();},350);
+      }else{
+        const fr=document.getElementById('relatorio-frame');
+        fr.contentWindow.focus();fr.contentWindow.print();
+      }
     }
   }catch(e){
     toast('Não foi possível imprimir: '+(e&&e.message?e.message:'erro desconhecido'),'err');
