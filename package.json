@@ -1,6 +1,6 @@
 {
   "name": "angelis-gerenciamento",
-  "version": "1.6.0",
+  "version": "1.8.0",
   "private": true,
   "description": "Apont.AI — gestão de equipamentos, funcionários e obras",
   "main": "electron/main.js",
