@@ -633,7 +633,10 @@ document.addEventListener('DOMContentLoaded',async()=>{
     DB.eqs.forEach(e=>{if(e.obra)nomes.add(e.obra.trim());});
     DB.diarias.forEach(d=>{if(d.obra)nomes.add(d.obra.trim());});
     DB.rdoLans.forEach(l=>{if(l.obra)nomes.add(l.obra.trim());});
-    DB.obras=[...nomes].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(nome=>({id:uid(),nome}));
+    // AUD-QA: só grava se houver obra realmente migrada. Em aparelho novo (nada
+    // local), gravar [] com _ts novo fazia o pull atrasado apagar as obras da
+    // nuvem (fsApplyCloudValue empurrava o [] local por cima do remoto).
+    if(nomes.size>0)DB.obras=[...nomes].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(nome=>({id:uid(),nome}));
   }
 
   // Limpa lançamentos órfãos (de equipamentos já excluídos anteriormente)
@@ -645,8 +648,16 @@ document.addEventListener('DOMContentLoaded',async()=>{
   // Limpa diárias órfãs (de funcionários já excluídos anteriormente)
   const funcIds=new Set(DB.func.map(f=>f.id));
   const diasAtuais=DB.diarias;
-  const diasLimpas=diasAtuais.filter(d=>(d.tipo||'func')==='maq'||funcIds.has(d.funcId));
+  const diasLimpas=diasAtuais.filter(d=>(d.tipo||'func')==='maq'?eqIds.has(d.funcId):funcIds.has(d.funcId));
   if(diasLimpas.length!==diasAtuais.length)DB.diarias=diasLimpas;
+
+  // AUD-QA: mesmos órfãos para os demais módulos que referenciam o equipamento
+  const manutsLimpas=DB.manuts.filter(m=>eqIds.has(m.eqId));
+  if(manutsLimpas.length!==DB.manuts.length)DB.manuts=manutsLimpas;
+  const abastsLimpos=DB.abasts.filter(a=>eqIds.has(a.eqId));
+  if(abastsLimpos.length!==DB.abasts.length)DB.abasts=abastsLimpos;
+  const movLimpos=DB.movObra.filter(m=>eqIds.has(m.eqId));
+  if(movLimpos.length!==DB.movObra.length)DB.movObra=movLimpos;
 
   document.getElementById('lan-dt').value=todayISO();
   // Migrar o cadastro único antigo para a coleção de restaurantes

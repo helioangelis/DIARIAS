@@ -50,6 +50,9 @@ jobs:
           APP_BUILD: ${{ github.run_number }}
         run: npm run test:baseline
 
+      - name: Test validador de importação
+        run: npm run test:import
+
       - name: Test Transporte e tickets
         run: npm run test:transporte
 

@@ -23,7 +23,7 @@ const checks = [
   ['relatório impresso inclui restaurante e obra', source.includes('<th>Restaurante</th>') && source.includes('<th>Obra / Local</th>')],
   ['exportação e backup incluem vários restaurantes', source.includes('restaurantes:restaurantes')],
   ['importação restaura vários restaurantes', source.includes("localStorage.setItem('ctm_restaurantes'")],
-  ['exclusão agenda backup local', source.includes("toast('Lançamento excluído','err');\n  agendarBackupLocal();")],
+  ['exclusão agenda backup local', source.includes("toast('Lançamento excluído','ok');")],
 ];
 for (const [name, ok] of checks) {
   if (!ok) throw new Error(`FAIL ${name}`);

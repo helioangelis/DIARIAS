@@ -273,6 +273,15 @@ function fsApplyCloudValue(key,remoteValue,remoteTs){
     fsLocalShadow[key]=fsClone(remoteValue);
     return{changed:changed,flush:false};
   }
+  // AUD-QA: local vazio e sem pendências não pode apagar nuvem com dados
+  // (aparelho novo escreveu [] com _ts novo e o pull atrasado empurraria o []).
+  // Exclusão legítima de TODOS os itens gera delta na outbox (ramo pending acima).
+  if(Array.isArray(localValue)&&localValue.length===0&&Array.isArray(remoteValue)&&remoteValue.length>0){
+    localStorage.setItem(key,JSON.stringify(remoteValue));fsRefreshLocalDependents(key);
+    localStorage.setItem(key+'_ts',String(remoteTs||Date.now()));
+    fsLocalShadow[key]=fsClone(remoteValue);
+    return{changed:true,flush:false};
+  }
   fsLocalShadow[key]=fsClone(remoteValue);
   fsPush(key,localValue);
   return{changed:false,flush:true};
@@ -710,10 +719,12 @@ function _validarBackupConteudo(d){
           let _mal=false;
           for(const k in it){const v=it[k];
             if(typeof v==='string'&&v.length>_BAK_STR){_mal=true;break;}
-            if(typeof v!=='number'||!isFinite(v)){_mal=true;break;}
+            if(typeof v==='number'&&!isFinite(v)){_mal=true;break;}
           }
           if(_mal){_rej++;continue;}
-          out.push(it);
+          const hig=_higienizar(it,0,{n:0});
+          if(hig&&Object.keys(hig).length)out.push(JSON.parse(JSON.stringify(hig)));
+          else{_rej++;continue;}
         }else if(it!=null){_rej++;}
       }
       limpa[key]=out;
@@ -739,7 +750,7 @@ function _validarBackupConteudo(d){
     }else limpa[key]=val;
   }
   if(_rej>0)toast('Import: '+_rej+' item(ns) recusado(s) por limites de segurança (id/formato/tamanho).','warn');
-  return limpa;
+  return JSON.parse(JSON.stringify(limpa));
 }
 
 function importData(){
@@ -855,7 +866,7 @@ function buildTRow(l,ac){
   if(ac.includes('emp')) tds+=`<td class="td-par">${esc(l.emp)}</td>`;
   if(ac.includes('ini')) tds+=`<td>${esc(l.ini)||'—'}</td><td>${esc(l.ter)||'—'}</td>`;
   if(ac.includes('tot')) tds+=`<td class="td-tot">${esc(l.tot)||'—'}</td>`;
-  if(ac.includes('nrm')) tds+=`<td>${l.tot?'09h 00m':'—'}</td>`;
+  if(ac.includes('nrm')) tds+=`<td>${l.tot&&!ehFimDeSemana(l.dt)?fmtH(Math.min(parseHStr(l.tot),NORMAL_H)):'-'}</td>`;
   if(ac.includes('ext')) tds+=`<td class="td-tot">${esc(l.extra&&l.extra!=='0'?l.extra:(l.tot?'00h 00m':'—'))}</td>`;
   if(ac.includes('par')) tds+=`<td class="td-par">${esc(l.par)||0}h</td>`;
   if(ac.includes('ref')) tds+=`<td class="td-par">${esc(l.ref)||0}h</td>`;
@@ -872,7 +883,7 @@ function buildTFoot(ac,lans,totH,totEfe,totAbs,tPar,tRef,tMan,tAli,totDis,totExt
   if(ac.includes('emp'))span++;if(ac.includes('ini'))span+=2;
   let tds=`<td colspan="${span}" style="color:var(--red)">TOTAL — ${lans.length} reg.</td>`;
   if(ac.includes('tot'))tds+=`<td class="td-tot">${fmtH(totH)}</td>`;
-  if(ac.includes('nrm')){const qtdNrm=lans.filter(l=>l.tot&&!ehFimDeSemana(l.dt)).length;tds+=`<td>${qtdNrm?fmtH(qtdNrm*NORMAL_H):'—'}</td>`;}
+  if(ac.includes('nrm')){const totNrm=lans.filter(l=>l.tot&&!ehFimDeSemana(l.dt)).reduce((s,l)=>s+Math.min(parseHStr(l.tot),NORMAL_H),0);tds+=`<td>${totNrm?fmtH(totNrm):'-'}</td>`;}
   if(ac.includes('ext'))tds+=`<td class="td-tot">${fmtH(totExtra||0)}</td>`;
   if(ac.includes('par'))tds+=`<td class="td-par">${tPar.toFixed(1)}h</td>`;
   if(ac.includes('ref'))tds+=`<td class="td-par">${tRef.toFixed(1)}h</td>`;
@@ -1065,6 +1076,10 @@ function irParaBusca(i){
   abrirModulo(item.modulo);
   if(item.tab&&item.fn){
     setTimeout(function(){
+      // AUD-QA: se abrirModulo bloqueou (trial/assinatura), a tela não está ativa —
+      // não ativa a aba escondida (evita módulo abrir em aba não-padrão depois).
+      const sc=document.getElementById('screen-'+item.modulo);
+      if(!sc||!sc.classList.contains('active'))return;
       const btn=document.querySelector('[data-tab="'+item.tab+'"]');
       if(typeof window[item.fn]==='function')window[item.fn](item.tab,btn,'t');
     },80);

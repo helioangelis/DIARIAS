@@ -52,11 +52,13 @@ function addDescItem(){
   rdoTempDesc.push(txt);
   inp.value='';
   renderDescList();
+  salvarRdoRascunhoAgendado();
   inp.focus();
 }
 function removerDescItem(idx){
   rdoTempDesc.splice(idx,1);
   renderDescList();
+  salvarRdoRascunhoAgendado();
 }
 function renderDescList(){
   const el=document.getElementById('rdo-lan-desc-list');
@@ -259,7 +261,7 @@ function fillRdoRelSel(){
   // Coleta obras únicas dos lançamentos, ordenadas alfabeticamente
   const obras=[...new Set(DB.rdoLans.map(l=>l.obra).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
   sel.innerHTML='<option value="">— Selecione a obra —</option>'+
-    obras.map(o=>`<option value="${o}"${o===cur?' selected':''}>${esc(o)}</option>`).join('');
+    obras.map(o=>`<option value="${esc(o)}"${o===cur?' selected':''}>${esc(o)}</option>`).join('');
 }
 /* Popula o select de Atividade com TODAS as atividades cadastradas (lançadas ou não na obra) */
 function fillRdoRelAtvSel(lansObra){
@@ -393,10 +395,12 @@ function addAtividadeRdo(){
   document.getElementById('rdo-lan-qtd').value='';
   atualizarViagensAtividadeRdo();
   renderRdoAtividadesTemp();
+  salvarRdoRascunhoAgendado();
 }
 function removerAtividadeTemp(idx){
   rdoTempAtividades.splice(idx,1);
   renderRdoAtividadesTemp();
+  salvarRdoRascunhoAgendado();
 }
 function popularMateriaisRdoAtv(){
   const dl=document.getElementById('rdo-atv-material-opts');
@@ -432,10 +436,12 @@ function addEfetivoRdo(){
   document.getElementById('rdo-lan-funcao').value='';
   document.getElementById('rdo-lan-qtdfunc').value='';
   renderRdoEfetivoTemp();
+  salvarRdoRascunhoAgendado();
 }
 function removerEfetivoTemp(funcao){
   rdoTempEfetivo=rdoTempEfetivo.filter(e=>e.funcao!==funcao);
   renderRdoEfetivoTemp();
+  salvarRdoRascunhoAgendado();
 }
 function renderRdoEfetivoTemp(){
   const el=document.getElementById('rdo-lan-efetivo-list');
@@ -447,7 +453,7 @@ function renderRdoEfetivoTemp(){
   el.innerHTML=rdoTempEfetivo.map(e=>`
     <div class="eqitem" style="padding:8px 10px">
       <div style="flex:1;min-width:0;font-size:13px"><strong>${esc(e.funcao)}</strong> — <span style="color:#15803d;font-weight:700">${e.qtd}</span></div>
-      <button class="btn btn-er btn-sm" onclick="removerEfetivoTemp('${e.funcao.replace(/'/g,"\\'")}')">✕</button>
+      <button class="btn btn-er btn-sm" onclick="removerEfetivoTemp('\u0024{escId(e.funcao)}')">✕</button>
     </div>`).join('')+`<div style="text-align:right;font-size:12.5px;color:var(--mu);margin-top:6px">Total do dia: <strong style="color:var(--tx)">${total}</strong></div>`;
 }
 
@@ -822,7 +828,7 @@ function renderRdoRelatorio(){
         const tempoTxt=_tempoStr(l.tempo);
         const atvsDia=l.atividades;
         const descArr=l.desc;
-        const maqNomes=l.maquinas.map(id=>DB.eqs.find(e=>e.id===id)?.mod).filter(Boolean);
+        const maqNomes=l.maquinas.filter(id=>!maqFiltro||maqFiltro.has(id)).map(id=>DB.eqs.find(e=>e.id===id)?.mod).filter(Boolean);
         return`<div class="card" style="margin-bottom:10px">
           <div class="ct" style="display:flex;align-items:center;gap:8px">
             📅 ${fmtDate(l.dt)}
@@ -847,7 +853,7 @@ function limparRdoFiltro(){
   const a=document.getElementById('rdorel-atv');if(a)a.value='';
   const i=document.getElementById('rdorel-ini');if(i)i.value='';
   const f=document.getElementById('rdorel-fim');if(f)f.value='';
-  ['atv','efetivo','maquinas'].forEach(key=>{
+  ['atv','efetivo','maquinas','clima'].forEach(key=>{
     const cb=document.getElementById('rdorel-show-'+key),lbl=document.getElementById('lbl-rdorel-show-'+key);
     if(cb)cb.checked=true;
     if(lbl)lbl.className='col-chk on';
@@ -966,7 +972,7 @@ ${(()=>{
     const tempoTxt=showClimaPdf?tempoStrP(l.tempo):'';
     const atvsDia=l.atividades;
     const descArr=l.desc;
-    const maqNomesDia=l.maquinas.map(id=>DB.eqs.find(e=>e.id===id)?.mod).filter(Boolean);
+    const maqNomesDia=l.maquinas.filter(id=>!maqFiltroImp||maqFiltroImp.has(id)).map(id=>DB.eqs.find(e=>e.id===id)?.mod).filter(Boolean);
     const linhasInfo=[];
     if(showAtv&&atvsDia.length){
       linhasInfo.push(atvsDia.map(a=>{const def=DB.rdoAtv.find(x=>x.id===a.atvId);const m3=def?.m3?` · <span style="color:#0f766e">${(a.qtd*def.m3).toFixed(1)} m³</span>`:'';

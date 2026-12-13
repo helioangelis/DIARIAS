@@ -141,7 +141,7 @@ function deletarRefLan(id){
   if(!confirm('Excluir este lançamento?'))return;
   DB.refLans=DB.refLans.filter(r=>r.id!==id);
   renderRefLanList();
-  toast('Lançamento excluído','err');
+  toast('Lançamento excluído','ok');
   agendarBackupLocal();
 }
 function abrirEditRefLan(id){
@@ -153,8 +153,12 @@ function abrirEditRefLan(id){
   document.getElementById('edt-reflan-servico').value=l.servico||'refeicao';
   document.getElementById('edt-reflan-qtd').value=l.qtd||'';
   edtReflanAtualizarValor();
+  // AUD-QA: editar não re-precifica o lançamento antigo — usa o valor unitário
+  // GRAVADO no lançamento (o preço atual do restaurante vale só para novos).
+  const vunitSalvo=Number(l.vunit);
+  if(vunitSalvo>0)document.getElementById('edt-reflan-vunit').value=String(vunitSalvo);
+  edtReflanCalcTotal();
   setObraSelectValue('edt-reflan-obra',l.obra||'');
-  document.getElementById('edt-reflan-vtotal').value=`R$ ${fmt2(l.vtotal||0)}`;
   document.getElementById('edt-reflan-obs').value=l.obs||'';
   abrirModalA11y('modal-reflan');
 }

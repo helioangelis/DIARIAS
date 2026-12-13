@@ -63,15 +63,23 @@ function cadastrar(){
 }
 function deletarEq(id){
   const eq=DB.eqs.find(e=>e.id===id);
-  const qtdLans=DB.lans.filter(l=>l.eqId===id).length;
-  const msg=qtdLans>0
-    ?`Remover este equipamento?\n\nIsso também excluirá ${qtdLans} lançamento(s)/movimentação(ões) registrados para "${eq?.mod||''}".\n\nEsta ação não pode ser desfeita.`
+  const total=(DB.lans.filter(l=>l.eqId===id).length
+    +DB.diarias.filter(d=>d.tipo==='maq'&&d.funcId===id).length
+    +DB.manuts.filter(m=>m.eqId===id).length
+    +DB.abasts.filter(a=>a.eqId===id).length
+    +DB.movObra.filter(m=>m.eqId===id).length);
+  const msg=total>0
+    ?`Remover este equipamento?\n\nIsso também excluirá ${total} registro(s) dele — lançamentos, diárias de máquina, manutenções, abastecimentos e chegadas/saídas — de "${eq?.mod||''}".\n\nEsta ação não pode ser desfeita.`
     :'Remover este equipamento?';
   if(!confirm(msg))return;
   DB.eqs=DB.eqs.filter(e=>e.id!==id);
   DB.lans=DB.lans.filter(l=>l.eqId!==id);
+  DB.diarias=DB.diarias.filter(d=>!(d.tipo==='maq'&&d.funcId===id));
+  DB.manuts=DB.manuts.filter(m=>m.eqId!==id);
+  DB.abasts=DB.abasts.filter(a=>a.eqId!==id);
+  DB.movObra=DB.movObra.filter(m=>m.eqId!==id);
   renderEqList();
-  toast(qtdLans>0?`Equipamento e ${qtdLans} lançamento(s) removidos.`:'Equipamento removido.');
+  toast(total>0?`Equipamento e ${total} registro(s) removidos.`:'Equipamento removido.');
   agendarBackupLocal();
 }
 function abrirEditEq(id){
@@ -89,6 +97,10 @@ function salvarEdicaoEq(){
   const emp=document.getElementById('edt-eq-emp').value.trim()||EMP_NOME();
   const obra=document.getElementById('edt-eq-obra').value.trim();
   if(!mod){toast('Informe o modelo do equipamento!','err');return;}
+  const duplicado=DB.eqs.find(e=>e.id!==id&&e.mod.trim().toLowerCase()===mod.toLowerCase()&&
+    (e.emp||'').trim().toLowerCase()===emp.toLowerCase()&&
+    (e.obra||'').trim().toLowerCase()===obra.toLowerCase());
+  if(duplicado){toast('Já existe equipamento com este modelo para esta empresa e obra!','err');return;}
   DB.eqs=DB.eqs.map(e=>e.id===id?{...e,mod,emp,obra}:e);
   fecharModalEq();renderEqList();toast('Equipamento atualizado!');
   agendarBackupLocal();
@@ -135,7 +147,10 @@ function contarUsosObra(nome){
   const neq=DB.eqs.filter(e=>e.obra===nome).length;
   const ndi=DB.diarias.filter(d=>d.obra===nome).length;
   const nrd=DB.rdoLans.filter(l=>l.obra===nome).length;
-  return neq+ndi+nrd;
+  const ntr=DB.transpLans.filter(l=>l.destino===nome).length;
+  const nma=DB.matMov.filter(m=>m.obra===nome).length;
+  const nab=DB.abasts.filter(a=>a.obra===nome).length;
+  return neq+ndi+nrd+ntr+nma+nab;
 }
 function deletarObra(id){
   const o=DB.obras.find(x=>x.id===id);if(!o)return;
@@ -190,6 +205,9 @@ function salvarEdicaoObra(){
     DB.diarias=DB.diarias.map(d=>d.obra===nomeAntigo?{...d,obra:nome}:d);
     DB.rdoLans=DB.rdoLans.map(l=>l.obra===nomeAntigo?{...l,obra:nome}:l);
     DB.lans=DB.lans.map(l=>l.obra===nomeAntigo?{...l,obra:nome}:l);
+    DB.transpLans=DB.transpLans.map(l=>l.destino===nomeAntigo?{...l,destino:nome}:l);
+    DB.matMov=DB.matMov.map(m=>m.obra===nomeAntigo?{...m,obra:nome}:m);
+    DB.abasts=DB.abasts.map(a=>a.obra===nomeAntigo?{...a,obra:nome}:a);
   }
   fecharModalObra();renderObraList();popularSelectsObra();toast('Obra atualizada!');
   agendarBackupLocal();

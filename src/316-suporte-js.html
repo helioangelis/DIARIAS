@@ -30,14 +30,15 @@ function suporteSalvarLimites(){
 }
 function suporteDiasRestantes(criadoEmMs){
   const dias=Math.floor((Date.now()-(criadoEmMs||0))/86400000);
-  return Math.max(0,(LIMITES.dias||0)-dias);
+  const diasTeste=Math.max(15,Number(LIMITES.dias)||15); // mesmo piso do app (315)
+  return Math.max(0,diasTeste-dias);
 }
 function suporteEstadoLabel(item){
   if(item.uid===MASTER_UID)return '<span style="color:var(--bluB)">● conta MASTER (você)</span>';
   if(item.ass&&item.ass.status==='ativa')return '<span style="color:var(--ok)">● assinatura ativa</span>';
   if(item.ass&&item.ass.status==='suspensa')return '<span style="color:var(--warn)">● assinatura suspensa</span>';
   const rest=suporteDiasRestantes(item.criadoEmMs);
-  const teto=item.registros>=LIMITES.maxRegistros;
+  const teto=item.registros>=Math.max(50,Number(LIMITES.maxRegistros)||50); // mesmo piso do app
   if(rest<=0||teto)return '<span style="color:var(--red)">● teste encerrado</span>';
   return '<span style="color:var(--mu)">● teste: '+rest+' dia(s) · '+item.registros+'/'+LIMITES.maxRegistros+' registros</span>';
 }
@@ -76,7 +77,11 @@ function suporteListar(){
           pagamento:ass&&ass.pagamento||null};
       });
     });
-    return Promise.all(promessas);
+    return Promise.allSettled(promessas).then(function(rs){
+      const ok=rs.filter(function(r){return r.status==='fulfilled';}).map(function(r){return r.value;});
+      window.__suporteFalhas=rs.length-ok.length;
+      return ok;
+    });
   }).then(function(itens){
     itens.sort(function(a,b){
       if((a.ass&&a.ass.status==='ativa')!==!!(b.ass&&b.ass.status==='ativa'))return a.ass&&a.ass.status==='ativa'?1:-1;
@@ -100,6 +105,7 @@ function suporteListar(){
         +'<button class="bkp-btn bkp-import" onclick="suporteDefinirStatus('+i+',\'suspensa\')">⏸ Suspender</button>'
         +'</div></div>';
     }).join('');
+    if(window.__suporteFalhas>0)lista.innerHTML+='<div class="card" style="margin-bottom:12px;border-color:rgba(245,158,11,.4)">⚠ '+window.__suporteFalhas+' empresa(s) não puderam ser carregadas (falha pontual). Use "Recarregar lista".</div>';
   }).catch(function(e){
     lista.innerHTML='<div class="empty" style="padding:14px"><div class="ei">⚠</div><p>Falha ao listar: '+esc(e.code||e.message||String(e))+'</p></div>';
   });
@@ -117,12 +123,17 @@ function suporteDefinirStatus(i,status){
     if(data===null)return;
     const forma=prompt('Forma de pagamento (Pix, boleto, transferência...):','Pix');
     if(forma===null)return;
+    // AUD-QA: valida antes de gravar (nada de "Pago: em ()").
+    const vNum=parseFloat(String(valor).replace(/\./g,'').replace(',','.'));
+    if(!(vNum>0)){toast('Valor do pagamento inválido — liberação cancelada.','err');return;}
+    if(!/^\d{2}\/\d{2}\/\d{4}$/.test(data.trim())){toast('Data do pagamento deve ser DD/MM/AAAA — liberação cancelada.','err');return;}
+    if(!forma.trim()){toast('Informe a forma de pagamento — liberação cancelada.','err');return;}
     pagamento={valor:valor.trim(),data:data.trim(),forma:forma.trim()};
   }
   const ref=fsDb.collection('usuarios').doc(it.uid).collection('assinatura').doc('situacao');
   const dados={status:status,liberadoEm:Date.now()};
   if(pagamento)dados.pagamento=pagamento;
-  ref.set(dados).then(function(){
+  ref.set(dados,{merge:true}).then(function(){
     toast(status==='ativa'?'Empresa liberada: '+it.nome:'Empresa suspensa: '+it.nome,'ok');
     suporteListar();
   }).catch(function(e){toast('Falha ao atualizar assinatura: '+(e.code||e),'err');});

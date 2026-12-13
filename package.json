@@ -18,7 +18,8 @@
     "test:update": "node scripts/test-update.js && node scripts/test-deploy-firebase-manifest.js",
     "test:backup-local": "node scripts/test-backup-local.js && node scripts/test-firebase-sync.js && node scripts/test-backup-ui.js",
     "test:desktop-ui": "node scripts/test-desktop-ui.js",
-    "test:multiempresa": "node scripts/test-multiempresa.js"
+    "test:multiempresa": "node scripts/test-multiempresa.js",
+    "test:import": "node scripts/test-import-validador.js"
   },
   "dependencies": {
     "@capacitor/android": "8.6.0",

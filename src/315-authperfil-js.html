@@ -40,7 +40,7 @@ function authAlternarModo(modal){
   btn.dataset.modo=nova?'nova':'entrar';
   btn.textContent=nova?'Criar conta da empresa':'Entrar';
   document.getElementById('lg-link-esqueci').style.display=nova?'none':'';
-  const alt=document.querySelector('.login-alternar a');
+  const alt=document.querySelector('.login-alternar button');
   if(alt)alt.textContent=nova?'Já tenho conta — entrar':'Criar conta da empresa';
   const sn=document.getElementById('lg-senha');sn.placeholder=nova?'mínimo 6 caracteres':'sua senha';
   document.getElementById('lg-erro').textContent='';
