@@ -23,3 +23,7 @@ credentials.json
 .env.local
 .env.*.local
 *.pem
+
+# saidas de ferramentas locais (opencode/graphify)
+graphify-out/
+opencode.jsonc
