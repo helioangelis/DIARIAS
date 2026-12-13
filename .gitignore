@@ -27,3 +27,4 @@ credentials.json
 # saidas de ferramentas locais (opencode/graphify)
 graphify-out/
 opencode.jsonc
+scripts/conc-test.js
