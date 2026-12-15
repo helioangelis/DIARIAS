@@ -316,6 +316,7 @@ jobs:
       - name: Montar e publicar manifesto com as duas plataformas
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
         run: |
           V="${{ steps.app_version.outputs.version }}"
           N="${{ env.BUILD_NUM }}"

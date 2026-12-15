@@ -37,6 +37,7 @@ const checks = [
   ['build unico para APK, EXE e site', ['assembleRelease', 'electron:build', 'hosting:apontaiapp', 'hosting:angelis-gerenciamento'].every((s) => workflowUni.includes(s))],
   ['manifesto unico com as duas plataformas', workflowUni.includes('write-update-manifest.js apk') && workflowUni.includes('write-update-manifest.js desktop') && workflowUni.includes('needs: [apk, desktop, site, landing]')],
   ['manifesto publica uma unica vez via REST', (workflowUni.match(/deploy-firebase-manifest\.js/g) || []).length === 1 && !workflowUni.includes('FirebaseExtended/action-hosting-deploy')],
+  ['publicacao do manifesto carrega a credencial Firebase', (workflowUni.match(/FIREBASE_SERVICE_ACCOUNT: \$\{\{ secrets\./g) || []).length >= 4],
   ['manifesto preserva o live antes de mesclar', workflowUni.includes('curl -fsSL https://apontaiapp.web.app/updates/manifest.json')],
   ['uma unica release por build (tag angelis-N com os 2 instalaveis)', (workflowUni.match(/action-gh-release/g) || []).length === 1 && workflowUni.includes('tag_name: angelis-${{ env.BUILD_NUM }}') && !workflowUni.includes('site-build-')],
   ['fallback do updater aceita tag unica e antigas', source.includes('/^angelis(?:-desktop)?-(\\d+)$/i') && source.includes('/^angelis(?:-build)?-(\\d+)$/i')],
