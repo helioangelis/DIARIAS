@@ -479,6 +479,12 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
 #relatorio-bar .rb-print{background:#fff;color:#1a3a8a}
 #relatorio-bar .rb-close{background:#c41c1c;color:#fff}
 #relatorio-frame{flex:1 1 auto;width:100%;border:none;background:#fff}
+/* UX: alvos de toque amplos (Lei de Fitts) nas listas */
+.eqlist .btn-sm,.dia-actions .btn-sm{min-height:44px;min-width:44px}
+/* UX: progresso do período de teste (gradiente de objetivo) */
+.trial-banner{position:relative;overflow:hidden}
+#trial-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--ok);transition:width .4s}
+.trial-banner.warn #trial-bar{background:var(--er)}
 </style>
 </head>
 <body>

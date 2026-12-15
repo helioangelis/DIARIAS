@@ -219,8 +219,8 @@ function renderLanList(){
     </div>`;
   }).join('')+'</div>';
 }
-function excluirLanDireto(id){
-  if(!confirm('Excluir este lançamento?'))return;
+async function excluirLanDireto(id){
+  if(!(await confirmarAcao('Excluir este lançamento?')))return;
   DB.lans=DB.lans.filter(l=>l.id!==id);renderLanList();renderRel();toast('Excluído.');
 }
 

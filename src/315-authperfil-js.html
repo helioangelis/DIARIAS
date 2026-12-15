@@ -97,12 +97,12 @@ function authSair(){
     if(!window.Capacitor&&!window.angelisDesktop){
       try{window.location.href='https://angelis-gerenciamento.web.app';}catch(e){}
     }
-  }).catch(function(e){toast('Não foi possível sair: '+(e&&e.code||e),'err');});
+  }).catch(function(e){console.warn('Sair falhou:',e&&e.code||e);toast('Não foi possível sair agora. Verifique a internet e tente de novo.','err');});
 }
-function excluirConta(){
+async function excluirConta(){
   const u=fsUserUid();
   if(!u){toast('Entre na conta antes de excluir.','err');return;}
-  if(!confirm('EXCLUIR CONTA?\n\nTodos os dados da sua empresa na nuvem e neste aparelho serão apagados. Essa ação não pode ser desfeita.'))return;
+  if(!(await confirmarAcao('EXCLUIR CONTA?\n\nTodos os dados da sua empresa na nuvem e neste aparelho serão apagados. Essa ação não pode ser desfeita.')))return;
   const usuario=firebase.auth().currentUser;
   if(!usuario){toast('Sessão encerrada. Entre novamente para excluir.','err');return;}
   const apagarNuvem=function(){
@@ -130,9 +130,9 @@ function excluirConta(){
   };
   excluir().then(function(){toast('Conta excluída.','ok');}).catch(erro);
 }
-function authSairPerguntar(){
+async function authSairPerguntar(){
   if(!fsUserUid())return;
-  if(confirm('Sair da conta?\n\nOs dados ficam salvos na nuvem da sua empresa e voltam quando você entrar de novo. Neste aparelho eles serão apagados.'))authSair();
+  if(await confirmarAcao('Sair da conta?\n\nOs dados ficam salvos na nuvem da sua empresa e voltam quando você entrar de novo. Neste aparelho eles serão apagados.'),'Sair da conta')authSair();
 }
 
 /* ══ GANCHOS DE ESTADO DA CONTA (chamados pelo core) ═══════ */
@@ -327,6 +327,16 @@ function atualizarPerfilInfo(){
     else if(est.expirou){tt.textContent=fsAssinaturaSuspensa()?'Assinatura suspensa — fale com o criador do sistema':'Teste encerrado — fale com o criador do sistema para liberar a empresa';tb.classList.add('warn');}
     else{tt.textContent='Teste grátis: restam '+est.restantes+' dia(s) · '+est.usados+'/'+est.max+' registros';}
   }
+  const bar=document.getElementById('trial-bar');
+  if(bar){let pct=100;
+    if(!est.master&&!est.assinatura){
+      const diasTeste=Math.max(15,Number(LIMITES.dias)||15);
+      const pctDias=diasTeste?((diasTeste-est.restantes)/diasTeste)*100:0;
+      const pctReg=est.max?(est.usados/est.max)*100:0;
+      pct=Math.max(0,Math.min(100,100-Math.max(pctDias,pctReg)));
+    }
+    bar.style.width=pct.toFixed(1)+'%';
+  }
   const info=document.getElementById('pf-info');if(!info)return;
   let texto='Conta: '+fsUserEmail();
   texto+=est.master?' · perfil MASTER (criador do sistema)':est.assinatura?' · assinatura ativa':est.expirou?(fsAssinaturaSuspensa()?' · ASSINATURA SUSPENSA':' · TESTE ENCERRADO'):' · teste: '+est.restantes+' dia(s) · '+est.usados+'/'+est.max+' registros';
@@ -337,7 +347,7 @@ function atualizarPerfilInfo(){
   }else if(!est.master&&est.expirou){
     av.style.display='';av.textContent=fsAssinaturaSuspensa()?'⚠ Assinatura suspensa. Os módulos de lançamento ficam bloqueados, mas o backup continua liberado. Fale com o criador do sistema para reativar.':'⚠ Teste encerrado. Os módulos de lançamento ficam bloqueados, mas o backup continua liberado. Fale com o criador do sistema para liberar a empresa.';
   }else if(!est.master&&!est.assinatura&&est.restantes<=3){
-    av.style.display='';av.textContent='⏳ Teste em fim: restam '+est.restantes+' dia(s) e '+Math.max(0,est.max-est.usados)+' registro(s).';
+    av.style.display='';av.textContent='⏳ Fim do teste em breve: restam '+est.restantes+' dia(s) e '+Math.max(0,est.max-est.usados)+' registro(s).';
   }else av.style.display='none';
 }
 function salvarPerfilEmpresa(){

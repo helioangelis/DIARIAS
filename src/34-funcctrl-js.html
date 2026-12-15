@@ -39,13 +39,13 @@ function renderFuncList(){
       </div>
     </div>`).join('')+'</div>';
 }
-function deletarFunc(id){
+async function deletarFunc(id){
   const f=DB.func.find(x=>x.id===id);
   const qtd=DB.diarias.filter(d=>d.funcId===id).length;
   const msg=qtd>0
     ?`Remover este funcionário?\n\nIsso também excluirá ${qtd} diária(s) registrada(s) para "${f?.nome||''}".\n\nEsta ação não pode ser desfeita.`
     :'Remover este funcionário?';
-  if(!confirm(msg))return;
+  if(!(await confirmarAcao(msg)))return;
   DB.func=DB.func.filter(x=>x.id!==id);
   DB.diarias=DB.diarias.filter(d=>d.funcId!==id);
   renderFuncList();
@@ -232,8 +232,8 @@ function renderDiaList(){
     </div>`;
   }).join('');
 }
-function excluirDiaDireto(id){
-  if(!confirm('Excluir esta diária?'))return;
+async function excluirDiaDireto(id){
+  if(!(await confirmarAcao('Excluir esta diária?')))return;
   const antes=DB.diarias.length;
   DB.diarias=DB.diarias.filter(d=>d.id!==id);
   if(DB.diarias.length===antes){toast('Diária não encontrada.','err');return;}
@@ -242,12 +242,12 @@ function excluirDiaDireto(id){
   agendarBackupLocal();
   toast('Diária excluída e sincronizada.');
 }
-function excluirTodasDiarias(){
+async function excluirTodasDiarias(){
   const funcionarioId=document.getElementById('dia-func')?.value||'';
   const todas=filtrarDiariasPorFuncionario(DB.diarias,funcionarioId);
   if(!todas.length){toast('Nenhuma diária para excluir.','err');return;}
   const nome=funcionarioId?(DB.func.find(f=>f.id===funcionarioId)||{}).nome:'todos os funcionários';
-  if(!confirm('Excluir TODAS as '+todas.length+' diária(s) de '+nome+'?\n\nEsta ação não pode ser desfeita.'))return;
+  if(!(await confirmarAcao('Excluir TODAS as '+todas.length+' diária(s) de '+nome+'?\n\nEsta ação não pode ser desfeita.')))return;
   const ids=new Set(todas.map(d=>d.id));
   DB.diarias=DB.diarias.filter(d=>!ids.has(d.id));
   fsPush('ctm_diarias',DB.diarias);
@@ -606,8 +606,8 @@ function clearFil(){
   ['fil-eq','fil-ini','fil-fim'].forEach(id=>{document.getElementById(id).value='';});
   renderRel();
 }
-function deletarLan(id){
-  if(!confirm('Excluir este lançamento?'))return;
+async function deletarLan(id){
+  if(!(await confirmarAcao('Excluir este lançamento?')))return;
   DB.lans=DB.lans.filter(l=>l.id!==id);renderLanList();renderRel();toast('Excluído.');
 }
 

@@ -95,13 +95,13 @@ function cadastrarAtividade(){
   toast('Atividade cadastrada!');
   agendarBackupLocal();
 }
-function deletarAtividade(id){
+async function deletarAtividade(id){
   const atv=DB.rdoAtv.find(a=>a.id===id);
   const qtdLans=DB.rdoLans.filter(l=>(l.atividades||[]).some(a=>a.atvId===id)).length;
   const msg=qtdLans>0
     ?`Remover a atividade "${atv?.nome||''}"?\n\nEla será removida de ${qtdLans} RDO(s) já lançado(s).\n\nEsta ação não pode ser desfeita.`
     :`Remover a atividade "${atv?.nome||''}"?`;
-  if(!confirm(msg))return;
+  if(!(await confirmarAcao(msg)))return;
   DB.rdoAtv=DB.rdoAtv.filter(a=>a.id!==id);
   DB.rdoLans=DB.rdoLans.map(l=>({...l,atividades:(l.atividades||[]).filter(a=>a.atvId!==id)}));
   renderRdoAtvList();
@@ -577,8 +577,8 @@ function editarRdoLan(id){
   document.getElementById('rdo-scroll').scrollTop=0;
   toast('Editando RDO — altere os campos e salve.');
 }
-function deletarRdoLan(id){
-  if(!confirm('Remover este RDO do dia?'))return;
+async function deletarRdoLan(id){
+  if(!(await confirmarAcao('Remover este RDO do dia?')))return;
   DB.rdoLans=DB.rdoLans.filter(l=>l.id!==id);
   renderRdoLanList();
   toast('RDO removido.');

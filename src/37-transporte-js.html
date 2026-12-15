@@ -70,7 +70,7 @@ function localizarTicketDuplicado(ticket,dt,editId){
 }
 
 /* ══ TRANSPORTE – SALVAR TICKET ════════════════════════════ */
-function salvarTransp(){
+async function salvarTransp(){
   const dt=document.getElementById('transp-dt').value;
   const ticket=document.getElementById('transp-ticket').value.trim();
   const origemId=document.getElementById('transp-origem').value;
@@ -93,7 +93,7 @@ function salvarTransp(){
   if(pl<=0){toast('Informe o peso líquido!','err');return;}
   if(!validarPesosTransporte(pb,pl)){toast('O peso líquido não pode ser maior que o peso bruto!','err');return;}
   const duplicado=localizarTicketDuplicado(ticket,dt,editId);
-  if(duplicado&&!confirm(`Já existe o ticket #${duplicado.ticket} nesta data (${fmtDate(dt)}). Deseja registrar mesmo assim?`))return;
+  if(duplicado&&!(await confirmarAcao(`Já existe o ticket #${duplicado.ticket} nesta data (${fmtDate(dt)}). Deseja registrar mesmo assim?`)))return;
 
   const origem=DB.origens.find(o=>o.id===origemId);
   const eq=DB.eqs.find(e=>e.id===eqId);
@@ -318,9 +318,9 @@ function editarTransp(id){
   showTabTransp('transpLancamento');
 }
 
-function deletarTransp(id){
+async function deletarTransp(id){
   const t=DB.transpLans.find(x=>x.id===id);
-  if(!confirm(`Excluir o ticket #${t?.ticket||id}?`))return;
+  if(!(await confirmarAcao(`Excluir o ticket #${t?.ticket||id}?`)))return;
   DB.transpLans=DB.transpLans.filter(x=>x.id!==id);
   renderTranspList();
   renderTranspRel();
@@ -606,8 +606,8 @@ function editarTranspSimples(id){
   transpSetModoLan('simples');
 }
 
-function excluirTranspSimples(id){
-  if(!confirm('Excluir este lançamento?'))return;
+async function excluirTranspSimples(id){
+  if(!(await confirmarAcao('Excluir este lançamento?')))return;
   DB.transpSimples=DB.transpSimples.filter(t=>t.id!==id);
   renderTranspSimplesList();
   toast('Excluído.');
@@ -915,10 +915,10 @@ function cadastrarOrigem(){
   agendarBackupLocal();
 }
 
-function deletarOrigem(id){
+async function deletarOrigem(id){
   const o=DB.origens.find(x=>x.id===id);if(!o)return;
   const usos=DB.transpLans.filter(t=>t.origemId===id).length;
-  if(!confirm(`Remover a origem "${o.nome}"?${usos>0?`\n\n${usos} ticket(s) referencia esta origem (os tickets NÃO serão excluídos).`:''}`))return;
+  if(!(await confirmarAcao(`Remover a origem "${o.nome}"?${usos>0?`\n\n${usos} ticket(s) referencia esta origem (os tickets NÃO serão excluídos).`:''}`)))return;
   DB.origens=DB.origens.filter(x=>x.id!==id);
   renderOrigList();
   transpPopularSelects();

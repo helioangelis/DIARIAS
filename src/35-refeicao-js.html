@@ -47,7 +47,7 @@ function novoRestaurante(){
   const salvo=document.getElementById('rest-salvo');if(salvo)salvo.style.display='none';
   document.getElementById('rest-nome')?.focus();
 }
-function salvarRestaurante(){
+async function salvarRestaurante(){
   const id=document.getElementById('rest-id').value.trim();
   const nome=document.getElementById('rest-nome').value.trim();
   const vref=Math.max(0,Number(document.getElementById('rest-vref').value)||0),vmarm=Math.max(0,Number(document.getElementById('rest-vmarm').value)||0),vjanta=Math.max(0,Number(document.getElementById('rest-vjanta').value)||0),vmarmjanta=Math.max(0,Number(document.getElementById('rest-vmarmjanta').value)||0);
@@ -57,7 +57,7 @@ function salvarRestaurante(){
   const duplicado=lista.find(r=>r.nome.toLowerCase()===nome.toLowerCase()&&r.id!==id);
   if(duplicado){toast('Já existe um restaurante com este nome. Edite o cadastro existente ou use outro nome.','err');return;}
   const rest=normalizarRestaurante({id:id||uid(),nome,tel:document.getElementById('rest-tel').value.trim(),vref,vmarm,vjanta,vmarmjanta,updatedAt:new Date().toISOString()});
-  if(id){if(!confirm(`Atualizar o cadastro de "${rest.nome}"? Os lançamentos anteriores manterão seus valores.`))return;lista=lista.map(r=>r.id===id?rest:r);}
+  if(id){if(!(await confirmarAcao(`Atualizar o cadastro de "${rest.nome}"? Os lançamentos anteriores manterão seus valores.`)))return;lista=lista.map(r=>r.id===id?rest:r);}
   else{lista.push(rest);}
   DB.restaurantes=lista;DB.restaurante=rest;
   document.getElementById('rest-id').value=rest.id;
@@ -137,8 +137,8 @@ function lancarRefeicao(){
   agendarBackupLocal();
 }
 
-function deletarRefLan(id){
-  if(!confirm('Excluir este lançamento?'))return;
+async function deletarRefLan(id){
+  if(!(await confirmarAcao('Excluir este lançamento?')))return;
   DB.refLans=DB.refLans.filter(r=>r.id!==id);
   renderRefLanList();
   toast('Lançamento excluído','ok');

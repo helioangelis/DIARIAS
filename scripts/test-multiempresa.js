@@ -32,7 +32,7 @@ ok('cabeçalho/relatórios usam nome da empresa', source.includes('EMP_NOME()') 
 ok('nome fixo não restou nos relatórios', !['34-funcctrl-js.html', '36-rdo-js.html', '37-transporte-js.html', '38-finais-js.html'].some(f => src(f).includes('>Angelis Gerenciamento de Obras</div>')));
 ok('hero da home personalizada', src('03-home.html').includes('id="home-company-name"') && src('03-home.html').includes('Minha empresa'));
 ok('menu desktop tem perfil e sair', src('01-head.html').includes("abrirModulo('perfil')") && src('01-head.html').includes('authSairPerguntar()'));
-ok('sair limpa dados locais do aparelho', auth.includes('function limparDadosLocais()') && auth.includes("confirm('Sair da conta?"));
+ok('sair limpa dados locais do aparelho', auth.includes('function limparDadosLocais()') && auth.includes("confirmarAcao('Sair da conta?"));
 ok('contas trocadas não herdam dados locais', auth.includes('function preverContaDiferente(') && src('31-script-core.html').includes('preverContaDiferente(user.uid)'));
 ok('nav bloqueia módulos sem login', src('31-script-core.html').includes('!fsUserUid()') && src('31-script-core.html').includes('mostrarTelaLogin();return;'));
 ok('login fecha a tela e carrega perfil (ganchos de estado)', src('31-script-core.html').includes('onAuthEntrou(user)') && auth.includes('function onAuthEntrou(') && auth.includes('esconderTelaLogin();') && auth.includes('tentarReivindicarMaster()') && auth.includes('aplicarEmpresaNaUI();'));

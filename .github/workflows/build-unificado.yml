@@ -16,6 +16,10 @@ concurrency:
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - 'opencode.jsonc'
+      - '.vscode/**'
   workflow_dispatch: {}
 
 jobs:

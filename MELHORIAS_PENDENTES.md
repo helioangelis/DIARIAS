@@ -143,3 +143,10 @@ Site de referência: `https://marcenar-ia.com/#features` — visual dark premium
 - **Releases:** `helioangelis/Angelis-Gerenciamento-Releases` (público, máx. 5 versões por tipo)
 - **App web:** `https://apontaiapp.web.app` · **Landing/painel:** `https://angelis-gerenciamento.web.app`
 - **Projeto Firebase:** `angelis-gerenciamento`
+
+## Cenário atual (15/12/2026)
+
+- **Build unificada**: `build-unificado.yml` — 1 push gera APK+EXE+site+landing com o número de `BUILD_NUMBER` e UMA release (`angelis-N`) com os dois instaláveis; manifesto único com SHA-256 dos dois, publicado depois de site/landing (sem corrida).
+- **UX aplicada (build 81)**: diálogo de confirmação próprio em todos os fluxos destrutivos (fim do confirm() nativo), home agrupada em "No dia a dia da obra" e "Configuração", barra de progresso do período de teste, alvos de toque 44px nas listas, mensagens de erro acionáveis (armazenamento/rede).
+- **Aguardando decisão/dados do usuário**: número real do WhatsApp (placeholder 5531999999999), preço definitivo do plano (R$ 99/mês provisório), regra LGPD de autoexclusão do perfil no Firestore (exige deploy de rules), propagar renome de equipamento/funcionário ao histórico (hoje mantém snapshot da época).
+- **Backlog de UX (próxima leva)**: barra de ação fixa no rodapé dos formulários longos (polegar), substituir prompt() nativo (pagamento/senha/senha de backup) por diálogos próprios, contraste do texto esmaecido (WCAG AA) e hierarquia de títulos para leitores de tela.

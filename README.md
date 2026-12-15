@@ -48,11 +48,11 @@ Ao iniciar, o aplicativo consulta primeiro o Firebase e somente depois renderiza
 
 ## Pipeline
 
-O workflow automático de alterações continua sendo `.github/workflows/build-apk.yml`, que gera `assembleRelease` e publica `angelis-gerenciamento.apk`. O desktop possui um workflow separado, `.github/workflows/build-desktop.yml`, acionado manualmente em **Actions → Build Angelis Desktop → Run workflow**, para gerar o instalador Windows sem dispará-lo em cada atualização do APK.
+O pipeline é único: `.github/workflows/build-unificado.yml` roda a bateria de testes e, em paralelo, gera o APK (assinado), o instalador Windows, o site (apontaiapp.web.app) e a landing — todos com o mesmo número de build, lido do arquivo `BUILD_NUMBER`. No fim, publica UMA release (tag `angelis-N`) com os dois instaláveis e o manifesto de atualização com o SHA-256 de ambos.
 
 Durante o desenvolvimento, o release usa temporariamente o keystore debug já existente para que o APK seja instalável. Antes da distribuição definitiva, deve ser configurado um keystore de produção em secret do GitHub.
 
-O `versionCode` do APK é alimentado pelo número da execução do GitHub Actions. Assim, cada nova Release terá versionCode maior e poderá atualizar a anterior sem desinstalação, desde que o `applicationId` e a chave de assinatura permaneçam os mesmos.
+O `versionCode` do APK é alimentado pelo arquivo `BUILD_NUMBER` (incrementar a cada release); assim cada nova release tem versionCode maior e pode atualizar a anterior sem desinstalação, desde que o `applicationId` e a chave de assinatura permaneçam os mesmos.
 
 ## Atualização pelo botão
 
@@ -66,7 +66,7 @@ O botão **Atualizar** consulta o manifesto público em `https://angelis-gerenci
 
 ## Controle de versão
 
-A versão do produto fica no arquivo `VERSION_NAME` e segue o formato `1.0`, `1.1`, `1.2` etc. O número do build é o `github.run_number` do workflow correspondente; APK e desktop têm sequências independentes. O usuário encontra versão e build no menu **Ajuda** do desktop e em **Ajuda / Sobre** na tela inicial móvel. No APK, o número do build também alimenta o `versionCode`.
+A versão do produto fica no arquivo `VERSION_NAME` (formato `1.x` ou `1.x.y`); a do instalador Windows vem do `package.json`. O número do build vem de `BUILD_NUMBER` e é o mesmo no APK, no EXE, no site e no manifesto. O usuário encontra versão e build no menu **Ajuda** do desktop e em **Ajuda / Sobre** na tela inicial móvel.
 
 O workflow verifica a assinatura do APK com `apksigner` antes de publicar e requer a keystore de release nos secrets `ANGELIS_KEYSTORE_BASE64`, `ANGELIS_KEYSTORE_PASSWORD`, `ANGELIS_KEY_ALIAS` e `ANGELIS_KEY_PASSWORD`. Uma compilação local sem essas variáveis usa a chave debug; esse APK é apenas de teste e pode não atualizar uma instalação assinada pela chave de produção. Não versione nem compartilhe keystores ou senhas. Se o Android mostrar “aplicativo não verificado”, habilite a instalação de fontes desconhecidas para o aplicativo usado para abrir o APK e confirme que não está tentando instalar uma build antiga sobre uma mais nova.
 

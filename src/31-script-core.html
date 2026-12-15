@@ -453,50 +453,50 @@ if(typeof window!=='undefined')window.addEventListener('offline',function(){if(t
 /* ══ DB ═══════════════════════════════════════════════════ */
 const DB={
   get eqs(){try{return JSON.parse(localStorage.getItem('ctm_eqs')||'[]')}catch{return[]}},
-  set eqs(v){try{localStorage.setItem('ctm_eqs',JSON.stringify(v));fsPush('ctm_eqs',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set eqs(v){try{localStorage.setItem('ctm_eqs',JSON.stringify(v));fsPush('ctm_eqs',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   get lans(){try{return JSON.parse(localStorage.getItem('ctm_lans')||'[]')}catch{return[]}},
-  set lans(v){try{localStorage.setItem('ctm_lans',JSON.stringify(v));fsPush('ctm_lans',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set lans(v){try{localStorage.setItem('ctm_lans',JSON.stringify(v));fsPush('ctm_lans',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   get func(){try{return JSON.parse(localStorage.getItem('ctm_func')||'[]')}catch{return[]}},
-  set func(v){try{localStorage.setItem('ctm_func',JSON.stringify(v));fsPush('ctm_func',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set func(v){try{localStorage.setItem('ctm_func',JSON.stringify(v));fsPush('ctm_func',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   get diarias(){try{return JSON.parse(localStorage.getItem('ctm_diarias')||'[]')}catch{return[]}},
-  set diarias(v){try{localStorage.setItem('ctm_diarias',JSON.stringify(v));fsPush('ctm_diarias',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set diarias(v){try{localStorage.setItem('ctm_diarias',JSON.stringify(v));fsPush('ctm_diarias',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   // RESTAURANTES — coleção nova; o campo singular permanece para compatibilidade com backups antigos
   get restaurantes(){try{return JSON.parse(localStorage.getItem('ctm_restaurantes')||'[]')}catch{return[]}},
-  set restaurantes(v){try{localStorage.setItem('ctm_restaurantes',JSON.stringify(v));fsPush('ctm_restaurantes',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set restaurantes(v){try{localStorage.setItem('ctm_restaurantes',JSON.stringify(v));fsPush('ctm_restaurantes',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   get restaurante(){try{return JSON.parse(localStorage.getItem('ctm_restaurante')||'null')}catch{return null}},
-  set restaurante(v){try{localStorage.setItem('ctm_restaurante',JSON.stringify(v));fsPush('ctm_restaurante',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set restaurante(v){try{localStorage.setItem('ctm_restaurante',JSON.stringify(v));fsPush('ctm_restaurante',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   // LANÇAMENTOS DE REFEIÇÃO
   get refLans(){try{return JSON.parse(localStorage.getItem('ctm_reflans')||'[]')}catch{return[]}},
-  set refLans(v){try{localStorage.setItem('ctm_reflans',JSON.stringify(v));fsPush('ctm_reflans',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set refLans(v){try{localStorage.setItem('ctm_reflans',JSON.stringify(v));fsPush('ctm_reflans',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   // RDO – ATIVIDADES
   get rdoAtv(){try{return JSON.parse(localStorage.getItem('ctm_rdoatv')||'[]')}catch{return[]}},
-  set rdoAtv(v){try{localStorage.setItem('ctm_rdoatv',JSON.stringify(v));fsPush('ctm_rdoatv',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set rdoAtv(v){try{localStorage.setItem('ctm_rdoatv',JSON.stringify(v));fsPush('ctm_rdoatv',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   // RDO – LANÇAMENTOS DE VIAGENS
   get rdoLans(){try{return JSON.parse(localStorage.getItem('ctm_rdolans')||'[]')}catch{return[]}},
-  set rdoLans(v){try{localStorage.setItem('ctm_rdolans',JSON.stringify(v));fsPush('ctm_rdolans',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set rdoLans(v){try{localStorage.setItem('ctm_rdolans',JSON.stringify(v));fsPush('ctm_rdolans',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   // CADASTRO CENTRAL DE OBRAS
   get obras(){try{return JSON.parse(localStorage.getItem('ctm_obras')||'[]')}catch{return[]}},
-  set obras(v){try{localStorage.setItem('ctm_obras',JSON.stringify(v));fsPush('ctm_obras',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set obras(v){try{localStorage.setItem('ctm_obras',JSON.stringify(v));fsPush('ctm_obras',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   // ORIGENS DE TRANSPORTE
   get origens(){try{return JSON.parse(localStorage.getItem('ctm_origens')||'[]')}catch{return[]}},
-  set origens(v){try{localStorage.setItem('ctm_origens',JSON.stringify(v));fsPush('ctm_origens',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set origens(v){try{localStorage.setItem('ctm_origens',JSON.stringify(v));fsPush('ctm_origens',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   // LANÇAMENTOS DE TRANSPORTE
   get transpLans(){try{return JSON.parse(localStorage.getItem('ctm_transplane')||'[]')}catch{return[]}},
-  set transpLans(v){try{localStorage.setItem('ctm_transplane',JSON.stringify(v));fsPush('ctm_transplane',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set transpLans(v){try{localStorage.setItem('ctm_transplane',JSON.stringify(v));fsPush('ctm_transplane',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   // LANÇAMENTOS DE TRANSPORTE — MODO SIMPLES (data/caminhão/material/atividade/viagens)
   get transpSimples(){try{return JSON.parse(localStorage.getItem('ctm_transpsimples')||'[]')}catch{return[]}},
-  set transpSimples(v){try{localStorage.setItem('ctm_transpsimples',JSON.stringify(v));fsPush('ctm_transpsimples',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set transpSimples(v){try{localStorage.setItem('ctm_transpsimples',JSON.stringify(v));fsPush('ctm_transpsimples',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   // MANUTENÇÕES DE EQUIPAMENTO (início/fim)
   get manuts(){try{return JSON.parse(localStorage.getItem('ctm_manuts')||'[]')}catch{return[]}},
-  set manuts(v){try{localStorage.setItem('ctm_manuts',JSON.stringify(v));fsPush('ctm_manuts',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set manuts(v){try{localStorage.setItem('ctm_manuts',JSON.stringify(v));fsPush('ctm_manuts',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   // MOVIMENTAÇÃO DE OBRA (chegada/saída - horímetro/combustível)
   get movObra(){try{return JSON.parse(localStorage.getItem('ctm_movobra')||'[]')}catch{return[]}},
-  set movObra(v){try{localStorage.setItem('ctm_movobra',JSON.stringify(v));fsPush('ctm_movobra',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set movObra(v){try{localStorage.setItem('ctm_movobra',JSON.stringify(v));fsPush('ctm_movobra',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
 
   get abasts(){try{return JSON.parse(localStorage.getItem('ctm_abasts')||'[]')}catch{return[]}},
-  set abasts(v){try{localStorage.setItem('ctm_abasts',JSON.stringify(v));fsPush('ctm_abasts',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set abasts(v){try{localStorage.setItem('ctm_abasts',JSON.stringify(v));fsPush('ctm_abasts',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
   get matMov(){try{return JSON.parse(localStorage.getItem('ctm_matmov')||'[]')}catch{return[]}},
-  set matMov(v){try{localStorage.setItem('ctm_matmov',JSON.stringify(v));fsPush('ctm_matmov',v);updateDBStatus();}catch{toast('Erro ao salvar!','err')}},
+  set matMov(v){try{localStorage.setItem('ctm_matmov',JSON.stringify(v));fsPush('ctm_matmov',v);updateDBStatus();}catch{toast('Não foi possível salvar neste aparelho. Libere espaço e tente de novo.','err')}},
 };
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 
@@ -753,7 +753,7 @@ function _validarBackupConteudo(d){
   return JSON.parse(JSON.stringify(limpa));
 }
 
-function importData(){
+async function importData(){
   const input=document.createElement('input');input.type='file';input.accept='.json,.json.enc,application/json';
   input.onchange=(e)=>{
     const file=e.target.files[0];if(!file)return;
@@ -781,7 +781,7 @@ function importData(){
         const L=_validarBackupConteudo(d);
         if(!L)return;
         const func=L.funcionarios||[],diarias=L.diarias||[],restaurantes=L.restaurantes||[],refLans=L.refLans||[],rdoAtv=L.rdoAtv||[],rdoLans=L.rdoLans||[],obras=L.obras||[],origens=L.origens||[],transpLans=L.transpLans||[],manuts=L.manuts||[],movObra=L.movObra||[],transpSimples=L.transpSimples||[],abasts=L.abasts||[],matMov=L.matMov||[];
-        if(!confirm(`Importar backup?\n• ${L.equipamentos.length} equipamento(s)\n• ${L.lancamentos.length} lançamento(s)\n• ${func.length} funcionário(s)\n• ${diarias.length} diária(s)\n• ${refLans.length} refeição(ões)\n• ${rdoLans.length} viagem(ns)\n• ${obras.length} obra(s)\n• ${transpLans.length} ticket(s) de transporte\n• ${manuts.length} manutenção(ões)\n• ${movObra.length} movimentação(ões) de obra\n• ${transpSimples.length} transporte(s) simples\n• ${abasts.length} abastecimento(s)\n• ${matMov.length} mov. de material na obra\n\nOs dados atuais serão substituídos.`))return;
+        if(!(await confirmarAcao(`Importar backup?\n• ${L.equipamentos.length} equipamento(s)\n• ${L.lancamentos.length} lançamento(s)\n• ${func.length} funcionário(s)\n• ${diarias.length} diária(s)\n• ${refLans.length} refeição(ões)\n• ${rdoLans.length} viagem(ns)\n• ${obras.length} obra(s)\n• ${transpLans.length} ticket(s) de transporte\n• ${manuts.length} manutenção(ões)\n• ${movObra.length} movimentação(ões) de obra\n• ${transpSimples.length} transporte(s) simples\n• ${abasts.length} abastecimento(s)\n• ${matMov.length} mov. de material na obra\n\nOs dados atuais serão substituídos.`)))return;
         const firebaseConfirmado=await fsImportBatch([
           ['ctm_eqs',L.equipamentos],['ctm_lans',L.lancamentos],['ctm_func',func],['ctm_diarias',diarias],
           ['ctm_restaurante',L.restaurante||null],['ctm_restaurantes',restaurantes],['ctm_reflans',refLans],
@@ -952,6 +952,42 @@ function fecharModalA11y(id){
   if(_modalFocoAnterior&&typeof _modalFocoAnterior.focus==='function'){
     _modalFocoAnterior.focus();_modalFocoAnterior=null;
   }
+}
+/* ══ CONFIRMAÇÃO PRÓPRIA (Lei de Jakob/Fitts: substitui o confirm() nativo,
+   mesmo visual do app, botão focado, Enter/Esc funcionam) ══ */
+let _confirmarResolve=null;
+function __confirmarFechar(ok){
+  const m=document.getElementById('modal-confirmar-dinamico');
+  if(m){m.classList.remove('show');m.setAttribute('aria-hidden','true');setTimeout(function(){m.remove();},160);}
+  if(_confirmarResolve){const r=_confirmarResolve;_confirmarResolve=null;r(!!ok);}
+}
+function __confirmarTitulo(rotina){
+  const r=(rotina||'').toLowerCase();
+  if(r.startsWith('excluir')||r.startsWith('remover'))return 'Confirmar exclusão';
+  if(r.startsWith('sair'))return 'Sair da conta';
+  if(r.startsWith('importar'))return 'Importar backup';
+  return 'Confirmação';
+}
+function confirmarAcao(texto,rotinaConfirmar){
+  const rotina=rotinaConfirmar||(/^(excluir|remover)/i.test(texto.trim())?texto.trim().split(/\s+/)[0]:"Confirmar");
+  return new Promise(function(resolve){
+    const antigo=document.getElementById('modal-confirmar-dinamico');if(antigo)antigo.remove();
+    _confirmarResolve=resolve;
+    const perigo=!/^sair da conta$/i.test(rotina)&&!/^(confirmar|importar)/i.test(rotina);
+    const div=document.createElement('div');
+    div.className='modal-bg';div.id='modal-confirmar-dinamico';
+    div.setAttribute('role','dialog');div.setAttribute('aria-modal','true');
+    div.setAttribute('aria-labelledby','confirmar-titulo');div.setAttribute('aria-hidden','true');
+    div.dataset.close='__confirmarCancelar';
+    div.innerHTML='<div class="modal-box"><div class="modal-title" id="confirmar-titulo">'+esc(__confirmarTitulo(rotina))+'<button type="button" class="modal-close" onclick="__confirmarCancelar()" aria-label="Fechar sem confirmar">✕</button></div>'
+      +'<div style="font-size:13.5px;color:var(--tx);white-space:pre-line">'+esc(texto)+'</div>'
+      +'<div class="btn-row" style="margin-top:14px"><button type="button" class="btn '+(perigo?'btn-er':'btn-ok')+'" id="confirmar-sim-btn">'+esc(rotina)+'</button>'
+      +'<button type="button" class="btn btn-ghost" onclick="__confirmarCancelar()" style="flex:0;padding:14px 16px;width:auto" aria-label="Cancelar">✕</button></div></div>';
+    document.body.appendChild(div);
+    window.__confirmarCancelar=function(){__confirmarFechar(false);};
+    document.getElementById('confirmar-sim-btn').onclick=function(){__confirmarFechar(true);};
+    abrirModalA11y('modal-confirmar-dinamico');
+  });
 }
 function _modalAberto(){
   return document.querySelector('.modal-bg.show, .gh-modal-bg.show');

@@ -90,13 +90,13 @@ function salvarFimManut(){
   toast(`Manutenção concluída — tempo parado: ${fmtDuracaoManut(testeDur.totalMin)}`);
   agendarBackupLocal();
 }
-function reabrirManut(id){
-  if(!confirm('Reabrir esta manutenção? A data/hora de fim registrada será removida.'))return;
+async function reabrirManut(id){
+  if(!(await confirmarAcao('Reabrir esta manutenção? A data/hora de fim registrada será removida.')))return;
   DB.manuts=DB.manuts.map(x=>x.id===id?{...x,dtFim:null,hFim:null,status:'aberta'}:x);
   renderManutList();toast('Manutenção reaberta.');
 }
-function excluirManut(id){
-  if(!confirm('Excluir este registro de manutenção?'))return;
+async function excluirManut(id){
+  if(!(await confirmarAcao('Excluir este registro de manutenção?')))return;
   DB.manuts=DB.manuts.filter(x=>x.id!==id);
   fillManutSel();renderManutList();toast('Excluído.');
 }
@@ -207,8 +207,8 @@ function salvarAbast(){
   agendarBackupLocal();
 }
 
-function excluirAbast(id){
-  if(!confirm('Excluir este registro de abastecimento?'))return;
+async function excluirAbast(id){
+  if(!(await confirmarAcao('Excluir este registro de abastecimento?')))return;
   DB.abasts=DB.abasts.filter(x=>x.id!==id);
   fillAbastSel();renderAbastList();toast('Excluído.');
 }
@@ -307,8 +307,8 @@ function salvarMovObra(){
   agendarBackupLocal();
 }
 
-function excluirMov(id){
-  if(!confirm('Excluir este registro de movimentação?'))return;
+async function excluirMov(id){
+  if(!(await confirmarAcao('Excluir este registro de movimentação?')))return;
   DB.movObra=DB.movObra.filter(x=>x.id!==id);
   fillMovSel();renderMovList();toast('Excluído.');
 }
@@ -437,8 +437,8 @@ function editarMatMov(id){
 
 function cancelarEdicaoMatMov(){limparFormMatMov();}
 
-function excluirMatMov(id){
-  if(!confirm('Excluir este registro de movimentação de material?'))return;
+async function excluirMatMov(id){
+  if(!(await confirmarAcao('Excluir este registro de movimentação de material?')))return;
   DB.matMov=DB.matMov.filter(x=>x.id!==id);
   renderMatMovList();toast('Excluído.');
 }

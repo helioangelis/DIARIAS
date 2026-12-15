@@ -15,14 +15,14 @@ function suporteCarregarLimites(){
     }
   }).catch(function(e){console.warn('Limites falhou:',e.code||e);});
 }
-function suporteSalvarLimites(){
+async function suporteSalvarLimites(){
   if(!eMaster()){toast('Exclusivo do criador do sistema.','err');return;}
   const di=document.getElementById('sup-lim-dias'),ri=document.getElementById('sup-lim-reg');
   if(!di||!ri)return;
   const dias=parseInt(di.value,10),reg=parseInt(ri.value,10);
   if(isNaN(dias)||isNaN(reg)){toast('Preencha os dois campos com números.','err');return;}
   if(dias<0||dias>3650||reg<0||reg>100000){toast('Valores fora do permitido (dias 0–3650, registros 0–100000).','err');return;}
-  if(!confirm('Alterar as regras do teste para TODAS as empresas em teste?\n\nTeste: '+dias+' dias / '+reg+' registros.\n\nEmpresas com assinatura ativa não são afetadas.'))return;
+  if(!(await confirmarAcao('Alterar as regras do teste para TODAS as empresas em teste?\n\nTeste: '+dias+' dias / '+reg+' registros.\n\nEmpresas com assinatura ativa não são afetadas.')))return;
   fsDb.doc('config/limites').set({dias:dias,maxRegistros:reg}).then(function(){
     LIMITES={dias:dias,maxRegistros:reg};
     toast('Regras do teste atualizadas: '+dias+' dias / '+reg+' registros.','ok');
@@ -110,11 +110,11 @@ function suporteListar(){
     lista.innerHTML='<div class="empty" style="padding:14px"><div class="ei">⚠</div><p>Falha ao listar: '+esc(e.code||e.message||String(e))+'</p></div>';
   });
 }
-function suporteDefinirStatus(i,status){
+async function suporteDefinirStatus(i,status){
   const it=window.__suporteItens&&window.__suporteItens[i];
   if(!it||!eMaster())return;
   const msg=status==='ativa'?'Liberar a assinatura de "'+it.nome+'"?\n\nA empresa volta a usar todos os módulos, sem limite de teste.':'Suspender a assinatura de "'+it.nome+'"?\n\nOs módulos de lançamento serão bloqueados; o backup continua liberado.';
-  if(!confirm(msg))return;
+  if(!(await confirmarAcao(msg)))return;
   let pagamento=null;
   if(status==='ativa'){
     const valor=prompt('Valor recebido (R$):','99');
