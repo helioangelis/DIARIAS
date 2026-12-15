@@ -1,0 +1,361 @@
+name: Build Unificado Apont.AI (APK + EXE + Site + Landing)
+
+# UMA build para tudo: um push (ou dispatch) gera APK, EXE desktop, site
+# e landing com o MESMO número de build, lido do arquivo BUILD_NUMBER.
+# O manifesto de atualização é publicado uma única vez, já com as duas
+# plataformas (apk + desktop), sem corrida entre workflows separados.
+
+permissions:
+  contents: write
+
+concurrency:
+  group: angelis-update-channel
+  cancel-in-progress: false
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch: {}
+
+jobs:
+  testes:
+    name: Testes (gate)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Ler numero de build (arquivo BUILD_NUMBER)
+        run: echo "BUILD_NUM=$(tr -d '[:space:]' < BUILD_NUMBER)" >> "$GITHUB_ENV"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Build HTML from src/ (build ${{ env.BUILD_NUM }})
+        env:
+          APP_BUILD: ${{ env.BUILD_NUM }}
+        run: npm run build:html
+
+      - name: Bateria completa de testes
+        env:
+          APP_BUILD: ${{ env.BUILD_NUM }}
+        run: |
+          npm run test:baseline
+          npm run test:import
+          npm run test:transporte
+          npm run test:cadastros
+          npm run test:diarias-horas
+          npm run test:rdo
+          npm run test:refeicoes
+          npm run test:backup-local
+          npm run test:update
+          npm run test:desktop-ui
+          npm run test:multiempresa
+
+  apk:
+    name: APK (Android)
+    needs: testes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Ler numero de build (arquivo BUILD_NUMBER)
+        run: echo "BUILD_NUM=$(tr -d '[:space:]' < BUILD_NUMBER)" >> "$GITHUB_ENV"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Build HTML from src/ (build ${{ env.BUILD_NUM }})
+        env:
+          APP_BUILD: ${{ env.BUILD_NUM }}
+        run: npm run build:html
+
+      - name: Sync Capacitor (copia www/ para o projeto Android)
+        run: npx cap sync android
+
+      - name: Preparar keystore de release
+        env:
+          ANGELIS_KEYSTORE_BASE64: ${{ secrets.ANGELIS_KEYSTORE_BASE64 }}
+          ANGELIS_KEYSTORE_PASSWORD: ${{ secrets.ANGELIS_KEYSTORE_PASSWORD }}
+          ANGELIS_KEY_ALIAS: ${{ secrets.ANGELIS_KEY_ALIAS }}
+          ANGELIS_KEY_PASSWORD: ${{ secrets.ANGELIS_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANGELIS_KEYSTORE_BASE64" ]; then
+            echo "::error::Secret ANGELIS_KEYSTORE_BASE64 ausente - configure a keystore de release."
+            exit 1
+          fi
+          echo "$ANGELIS_KEYSTORE_BASE64" | base64 -d > android/app/angelis-release.keystore
+          {
+            echo "ANGELIS_KEYSTORE_FILE=$GITHUB_WORKSPACE/android/app/angelis-release.keystore"
+            echo "ANGELIS_KEYSTORE_PASSWORD=$ANGELIS_KEYSTORE_PASSWORD"
+            echo "ANGELIS_KEY_ALIAS=$ANGELIS_KEY_ALIAS"
+            echo "ANGELIS_KEY_PASSWORD=$ANGELIS_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Ler versao do aplicativo
+        id: app_version
+        run: echo "version=$(tr -d '[:space:]' < VERSION_NAME)" >> "$GITHUB_OUTPUT"
+
+      - name: Build release APK (versionCode ${{ env.BUILD_NUM }})
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew -PversionCodeOverride=${{ env.BUILD_NUM }} -PversionNameOverride=${{ steps.app_version.outputs.version }} assembleRelease --stacktrace
+
+      - name: Verificar assinatura e versao da APK
+        working-directory: android
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep "CN=Angelis Gerenciamento de Obras"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "package: name='br.com.angelis.gerenciamento' versionCode='${{ env.BUILD_NUM }}' versionName='${{ steps.app_version.outputs.version }}'"
+
+      - name: Preparar artefato e SHA-256
+        run: |
+          mkdir -p release-assets
+          cp android/app/build/outputs/apk/release/app-release.apk release-assets/angelis-gerenciamento.apk
+          sha256sum release-assets/angelis-gerenciamento.apk | awk '{print $1}' > sha-apk.txt
+
+      - name: Publicar APK no repositorio publico de instaladores
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: helioangelis/Angelis-Gerenciamento-Releases
+          token: ${{ secrets.RELEASES_REPO_TOKEN }}
+          tag_name: angelis-build-${{ env.BUILD_NUM }}
+          name: "Apont.AI v${{ steps.app_version.outputs.version }} - build ${{ env.BUILD_NUM }}"
+          files: release-assets/angelis-gerenciamento.apk
+
+      - name: Manter somente as 5 versoes mais recentes do APK
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100" \
+            --paginate --jq '[.[] | select(.tag_name | startswith("angelis-build-"))] | sort_by(.created_at) | reverse | .[5:] | .[].tag_name' \
+            | while read -r tag; do
+                [ -n "$tag" ] && gh api -X DELETE "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/$tag" > /dev/null 2>&1 || true
+              done
+
+      - name: Guardar SHA-256 para o manifesto
+        uses: actions/upload-artifact@v4
+        with:
+          name: sha-apk
+          path: sha-apk.txt
+          if-no-files-found: error
+
+  desktop:
+    name: EXE (Desktop Windows)
+    needs: testes
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Ler numero de build (arquivo BUILD_NUMBER)
+        shell: bash
+        run: echo "BUILD_NUM=$(tr -d '[:space:]' < BUILD_NUMBER)" >> "$GITHUB_ENV"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Build HTML from src/ (build ${{ env.BUILD_NUM }})
+        env:
+          APP_BUILD: ${{ env.BUILD_NUM }}
+        run: npm run build:html
+
+      - name: Build Windows installer
+        run: npm run electron:build
+
+      - name: Preparar artefato e SHA-256
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          installer=$(find dist-electron -maxdepth 1 -type f -name '*.exe' | head -n 1)
+          test -n "$installer"
+          cp "$installer" release-assets/angelis-gerenciamento-desktop.exe
+          sha256sum release-assets/angelis-gerenciamento-desktop.exe | awk '{print $1}' > sha-desktop.txt
+
+      - name: Ler versao do aplicativo
+        id: app_version
+        shell: bash
+        run: echo "version=$(tr -d '[:space:]' < VERSION_NAME)" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar Desktop no repositorio publico de instaladores
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: helioangelis/Angelis-Gerenciamento-Releases
+          token: ${{ secrets.RELEASES_REPO_TOKEN }}
+          tag_name: angelis-desktop-${{ env.BUILD_NUM }}
+          name: "Apont.AI v${{ steps.app_version.outputs.version }} - Desktop build ${{ env.BUILD_NUM }}"
+          generate_release_notes: true
+          files: |
+            release-assets/angelis-gerenciamento-desktop.exe
+
+      - name: Manter somente as 5 versoes mais recentes do DESKTOP
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100" \
+            --paginate --jq '[.[] | select(.tag_name | startswith("angelis-desktop-"))] | sort_by(.created_at) | reverse | .[5:] | .[].tag_name' \
+            | while read -r tag; do
+                [ -n "$tag" ] && gh api -X DELETE "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/$tag" > /dev/null 2>&1 || true
+              done
+
+      - name: Guardar SHA-256 para o manifesto
+        uses: actions/upload-artifact@v4
+        with:
+          name: sha-desktop
+          path: sha-desktop.txt
+          if-no-files-found: error
+
+  site:
+    name: Site (apontaiapp.web.app)
+    needs: testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ler numero de build (arquivo BUILD_NUMBER)
+        run: echo "BUILD_NUM=$(tr -d '[:space:]' < BUILD_NUMBER)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci --legacy-peer-deps
+
+      - name: Gerar www/index.html (build ${{ env.BUILD_NUM }})
+        env:
+          APP_BUILD: ${{ env.BUILD_NUM }}
+        run: npm run build:html
+
+      - name: Autenticar com a conta de servico
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "::error::Secret FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO ausente."; exit 1; fi
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+
+      - name: Criar site apontai (se ainda nao existir)
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: |
+          npx firebase-tools@latest hosting:sites:create apontaiapp --project angelis-gerenciamento --non-interactive \
+            || echo "Site 'apontaiapp' ja existe (ou criacao negada) - seguindo."
+
+      - name: Deploy do site do APP (apontaiapp)
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx firebase-tools@latest deploy --only hosting:apontaiapp --project angelis-gerenciamento --non-interactive
+
+      - name: Ler versao do aplicativo
+        id: app_version
+        run: echo "version=$(tr -d '[:space:]' < VERSION_NAME)" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar versao do site no repositorio de releases
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: helioangelis/Angelis-Gerenciamento-Releases
+          token: ${{ secrets.RELEASES_REPO_TOKEN }}
+          tag_name: site-build-${{ env.BUILD_NUM }}
+          name: "Apont.AI v${{ steps.app_version.outputs.version }} Site - build ${{ env.BUILD_NUM }}"
+          body: |
+            Versão do site (web app) - build ${{ env.BUILD_NUM }} (build unificada)
+
+            Acesso: https://apontaiapp.web.app
+
+      - name: Manter somente as 5 versoes mais recentes do SITE
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100" \
+            --paginate --jq '[.[] | select(.tag_name | startswith("site-build-"))] | sort_by(.created_at) | reverse | .[5:] | .[].tag_name' \
+            | while read -r tag; do
+                [ -n "$tag" ] && gh api -X DELETE "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/$tag" > /dev/null 2>&1 || true
+              done
+
+  landing:
+    name: Landing (angelis-gerenciamento.web.app)
+    needs: testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Autenticar com a conta de servico
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "::error::Secret FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO ausente."; exit 1; fi
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+
+      - name: Deploy da landing (site angelis-gerenciamento)
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx firebase-tools@latest deploy --only hosting:angelis-gerenciamento --project angelis-gerenciamento --non-interactive
+
+  manifest:
+    name: Manifesto de atualizacao (apk + desktop)
+    needs: [apk, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ler numero de build (arquivo BUILD_NUMBER)
+        run: echo "BUILD_NUM=$(tr -d '[:space:]' < BUILD_NUMBER)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Baixar SHA-256 dos artefatos
+        uses: actions/download-artifact@v4
+        with:
+          pattern: sha-*
+          merge-multiple: true
+
+      - name: Autenticar com a conta de servico
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "::error::Secret FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO ausente."; exit 1; fi
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+
+      - name: Montar e publicar manifesto com as duas plataformas
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: |
+          V="$(tr -d '[:space:]' < VERSION_NAME)"
+          N="${{ env.BUILD_NUM }}"
+          mkdir -p www/updates
+          curl -fsSL https://apontaiapp.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
+          node scripts/write-update-manifest.js apk "$V" "$N" angelis-gerenciamento.apk "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-build-$N/angelis-gerenciamento.apk" sha-apk.txt
+          node scripts/write-update-manifest.js desktop "$V" "$N" angelis-gerenciamento-desktop.exe "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-desktop-$N/angelis-gerenciamento-desktop.exe" sha-desktop.txt
+          node scripts/deploy-firebase-manifest.js www/updates/manifest.json angelis-gerenciamento

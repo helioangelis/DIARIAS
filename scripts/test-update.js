@@ -11,8 +11,8 @@ const bundle = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8').rep
 const main = fs.readFileSync(path.join(root, 'electron', 'main.js'), 'utf8').replace(/\r\n/g, '\n');
 const preload = fs.readFileSync(path.join(root, 'electron', 'preload.js'), 'utf8').replace(/\r\n/g, '\n');
 const writeManifest = fs.readFileSync(path.join(root, 'scripts', 'write-update-manifest.js'), 'utf8');
-const workflowApk = fs.readFileSync(path.join(root, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-const workflowDesktop = fs.readFileSync(path.join(root, '.github', 'workflows', 'build-desktop.yml'), 'utf8');
+const workflowUni = fs.readFileSync(path.join(root, '.github', 'workflows', 'build-unificado.yml'), 'utf8');
+const buildNumberFile = fs.readFileSync(path.join(root, 'BUILD_NUMBER'), 'utf8').trim();
 const firebaseConfig = fs.readFileSync(path.join(root, 'firebase.json'), 'utf8');
 const deployScript = fs.readFileSync(path.join(root, 'scripts', 'deploy-firebase-manifest.js'), 'utf8');
 const checks = [
@@ -32,18 +32,15 @@ const checks = [
   ['desktop exige e verifica SHA-256 antes de abrir', main.includes('Hash SHA-256 da atualização não informado') && main.includes('sha256Arquivo(destino)') && main.includes('shell.openPath(destino)') && main.indexOf('sha256Arquivo(destino)') < main.indexOf('shell.openPath(destino)')],
   ['IPC do updater valida a origem (senderFrame — SEC-07)', main.includes('frameAutorizado(event)') && main.includes("event.senderFrame.url") && main.includes("path.join(__dirname, '..', 'www', 'index.html')")],
   ['manifesto inclui campo sha256', writeManifest.includes('sha256') && writeManifest.includes('<sha256|caminho-local>')],
-  ['workflow APK injeta build', workflowApk.includes('APP_BUILD: ${{ github.run_number }}')],
-  ['workflow desktop injeta build', workflowDesktop.includes('APP_BUILD: ${{ github.run_number }}')],
-  ['workflow APK publica SHA-256 no manifesto', workflowApk.includes('write-update-manifest.js apk') && workflowApk.includes('release-assets/angelis-gerenciamento.apk')],
-  ['workflow Desktop publica SHA-256 no manifesto', workflowDesktop.includes('write-update-manifest.js desktop') && workflowDesktop.includes('release-assets/angelis-gerenciamento-desktop.exe')],
-  ['workflow APK publica Release externa', workflowApk.includes('Angelis-Gerenciamento-Releases') && workflowApk.includes('RELEASES_REPO_TOKEN') && !workflowApk.includes('cp android/app/build/outputs/apk/release/app-release.apk www/updates')],
-  ['workflow Desktop publica Release externa', workflowDesktop.includes('Angelis-Gerenciamento-Releases') && workflowDesktop.includes('RELEASES_REPO_TOKEN') && !workflowDesktop.includes('cp dist-electron/*.exe www/updates')],
-  ['APK e Desktop publicam somente o manifesto pela API REST', workflowApk.includes('deploy-firebase-manifest.js') && workflowDesktop.includes('deploy-firebase-manifest.js') && !workflowApk.includes('FirebaseExtended/action-hosting-deploy') && !workflowDesktop.includes('FirebaseExtended/action-hosting-deploy')],
-  ['APK preserva o manifesto existente', workflowApk.includes('curl -fsSL https://apontaiapp.web.app/updates/manifest.json')],
-  ['Release ocorre antes do manifesto APK', workflowApk.indexOf('Publicar APK no repositório') < workflowApk.indexOf('Publicar manifesto Firebase via REST')],
-  ['Release ocorre antes do manifesto Desktop', workflowDesktop.indexOf('Publicar Desktop no repositório') < workflowDesktop.indexOf('Publicar manifesto Firebase via REST')],
-  ['asset APK tem nome estável', workflowApk.includes('release-assets/angelis-gerenciamento.apk') && workflowApk.includes('angelis-gerenciamento.apk')],
-  ['asset Desktop tem nome estável', workflowDesktop.includes('release-assets/angelis-gerenciamento-desktop.exe') && workflowDesktop.includes('angelis-gerenciamento-desktop.exe')],
+  ['workflow unificado existe e dispara no push', workflowUni.includes('Build Unificado Apont.AI') && workflowUni.includes('branches: [ main ]') && workflowUni.includes('workflow_dispatch')],
+  ['numero de build vem do arquivo BUILD_NUMBER', /^\d+$/.test(buildNumberFile) && parseInt(buildNumberFile, 10) >= 80 && workflowUni.includes("< BUILD_NUMBER") && !workflowUni.includes('github.run_number')],
+  ['build unico para APK, EXE e site', ['assembleRelease', 'electron:build', 'hosting:apontaiapp', 'hosting:angelis-gerenciamento'].every((s) => workflowUni.includes(s))],
+  ['manifesto unico com as duas plataformas', workflowUni.includes('write-update-manifest.js apk') && workflowUni.includes('write-update-manifest.js desktop') && workflowUni.includes('needs: [apk, desktop]')],
+  ['manifesto publica uma unica vez via REST', (workflowUni.match(/deploy-firebase-manifest\.js/g) || []).length === 1 && !workflowUni.includes('FirebaseExtended/action-hosting-deploy')],
+  ['manifesto preserva o live antes de mesclar', workflowUni.includes('curl -fsSL https://apontaiapp.web.app/updates/manifest.json')],
+  ['releases externas com token dedicado e assets estaveis', workflowUni.includes('Angelis-Gerenciamento-Releases') && workflowUni.includes('RELEASES_REPO_TOKEN') && workflowUni.includes('release-assets/angelis-gerenciamento.apk') && workflowUni.includes('release-assets/angelis-gerenciamento-desktop.exe')],
+  ['instalaveis nao sao publicados no site', !workflowUni.includes('angelis-gerenciamento.apk www/updates') && !workflowUni.includes('angelis-gerenciamento-desktop.exe www/updates') && !workflowUni.includes('app-release.apk www/updates') && !workflowUni.includes('.exe www/updates')],
+  ['sha256 dos instalaveis via artefatos do run', workflowUni.includes('upload-artifact') && workflowUni.includes('download-artifact') && workflowUni.includes('sha256sum')],
   ['bundle recebeu versão real', !bundle.includes('__APP_VERSION__') && !bundle.includes('__APP_BUILD__')],
   ['Hosting libera CORS do manifesto', firebaseConfig.includes('Access-Control-Allow-Origin') && firebaseConfig.includes('application/json; charset=utf-8')],
 ];
