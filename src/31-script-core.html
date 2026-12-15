@@ -11,7 +11,7 @@ function _normalizarSha256(v){const raw=String(v||'').trim().replace(/^sha256:/i
 function _urlAtualizacaoAutorizada(url){return/^https:\/\/github\.com\/helioangelis\/Angelis-Gerenciamento-Releases\/releases\/download\//i.test(String(url||''));}
 function _releaseAssetFromGithub(releases,platform){
   if(!Array.isArray(releases))return null;
-  const desktop=platform==='desktop',tagPattern=desktop?/^angelis-desktop-(\d+)$/i:/^angelis-build-(\d+)$/i;
+  const desktop=platform==='desktop',tagPattern=desktop?/^angelis(?:-desktop)?-(\d+)$/i:/^angelis(?:-build)?-(\d+)$/i;
   const fileName=desktop?'angelis-gerenciamento-desktop.exe':'angelis-gerenciamento.apk';
   return releases.filter(function(release){return release&&!release.draft&&!release.prerelease;}).map(function(release){
     const match=String(release.tag_name||'').match(tagPattern);if(!match)return null;
