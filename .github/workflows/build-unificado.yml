@@ -277,6 +277,12 @@ jobs:
           pattern: '*'
           merge-multiple: true
 
+      - name: Conferir instalaveis baixados
+        run: |
+          ls -la release-assets/
+          test -f release-assets/angelis-gerenciamento.apk
+          test -f release-assets/angelis-gerenciamento-desktop.exe
+
       - name: Publicar release unica (APK + EXE)
         uses: softprops/action-gh-release@v2
         with:
@@ -293,8 +299,16 @@ jobs:
 
             Atualizacao automatica para quem usa o app; SHA-256 no manifesto.
           files: |
-            angelis-gerenciamento.apk
-            angelis-gerenciamento-desktop.exe
+            release-assets/angelis-gerenciamento.apk
+            release-assets/angelis-gerenciamento-desktop.exe
+
+      - name: Verificar que a release tem os 2 instalaveis
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          n=$(gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/angelis-${{ env.BUILD_NUM }}" --jq '[.assets[] | select(.name=="angelis-gerenciamento.apk" or .name=="angelis-gerenciamento-desktop.exe")] | length')
+          echo "instalaveis na release: $n"
+          [ "$n" = "2" ] || { echo "::error::Release sem os 2 instalaveis!"; exit 1; }
 
       - name: Manter somente as 5 releases mais recentes
         env:
