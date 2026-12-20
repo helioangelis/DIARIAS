@@ -59,7 +59,7 @@ check('Capacitor app id', capacitor.appId === 'br.com.angelis.gerenciamento');
 check('Capacitor app name', capacitor.appName === 'Apont.AI');
 check('Android package', androidGradle.includes('br.com.angelis.gerenciamento'));
 check('Android label', strings.includes('<string name="app_name">Apont.AI</string>'));
-check('build unificado habilitado e workflows separados removidos', workflows.includes('build-unificado.yml') && !workflows.includes('build-apk.yml') && !workflows.includes('build-desktop.yml') && !workflows.includes('deploy-site.yml') && !workflows.includes('deploy-landing.yml'), workflows.join(', '));
+check('build unificado habilitado e workflows separados removidos', workflows.includes('build-unificado.yml') && !workflows.includes('build-apk.yml') && !workflows.includes('build-desktop.yml') && !workflows.includes('deploy-site.yml') && !workflows.includes('deploy-landing.yml') && !workflows.includes('security-scan.yml'), workflows.join(', '));
 check('workflow unificado tem dispatch manual', read('.github/workflows/build-unificado.yml').includes('workflow_dispatch'));
 check('APK pipeline builds release', apkWorkflow.includes('assembleRelease') && apkWorkflow.includes('app-release.apk'));
 check('APK release increments versionCode', apkWorkflow.includes('versionCodeOverride=${{ env.BUILD_NUM }}') && apkWorkflow.includes('< BUILD_NUMBER') && !apkWorkflow.includes('github.run_number') && androidGradle.includes('versionCodeOverride'));

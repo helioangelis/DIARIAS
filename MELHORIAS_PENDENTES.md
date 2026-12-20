@@ -28,7 +28,7 @@ Auditoria executada com a skill `security-audit` (Cloudflare), perfil `quick`, s
 
 ### 1.2 Hardening notes (da mesma auditoria, não são achados)
 
-- Hook gitleaks local **falha aberto** se o binário não estiver no PATH — compensado pelo gitleaks do CI em todo push/PR.
+- Hook gitleaks local **falha aberto** se o binário não estiver no PATH — mitigado mantendo o gitleaks instalado/configurado (`git config gitleaks.path`); o workflow `security-scan.yml` do CI foi removido em 20/12/2026.
 - App Check não inicializado no código (chaves reCAPTCHA geradas, aguardando Console).
 - CSP em **duas camadas**: headers do Firebase Hosting (`firebase.json`) e meta tag idêntica no shell (`src/01-head.html`) — cobre também desktop `file://` e WebView.
 - `valorJsonOk` e o sanitizador de backup limitavam strings em um nível — **corrigido no cliente** (02/12/2026): `_higienizar()` em `src/31-script-core.html` valida recursivamente até 12 níveis/5000 nós. No servidor (`firestore.rules`) **não é aplicável**: a linguagem de regras não permite funções recursivas; o teto físico de 1 MiB do Firestore continua como limite final.
@@ -84,7 +84,7 @@ Auditoria executada com a skill `security-audit` (Cloudflare), perfil `quick`, s
 ### 3.4 CI/CD e operação
 - Renovar certificado Code Signing anualmente.
 - Rotacionar PATs e secrets periodicamente.
-- Manter Security Scan (osv + npm audit + gitleaks + Semgrep) ativo.
+- Manter o hook local do gitleaks ativo; rodar `npm audit`/`osv-scanner`/Semgrep localmente quando necessário (o workflow Security Scan do CI foi removido em 20/12/2026).
 
 ---
 
@@ -146,7 +146,7 @@ Site de referência: `https://marcenar-ia.com/#features` — visual dark premium
 
 ## Cenário atual (15/12/2026)
 
-- **Build unificada**: `build-unificado.yml` — 1 push gera APK+EXE+site+landing com o número de `BUILD_NUMBER` e UMA release (`angelis-N`) com os dois instaláveis; manifesto único com SHA-256 dos dois, publicado depois de site/landing (sem corrida).
+- **Build unificada**: `build-unificado.yml` — 1 push gera APK+AAB+EXE+site+landing com o número de `BUILD_NUMBER` e UMA release (`angelis-N`) com os três instaláveis; manifesto único com SHA-256 de APK e desktop, publicado depois de site/landing (sem corrida). Binários trafegam por rascunho da release (sem artifacts do Actions).
 - **UX aplicada (build 81)**: diálogo de confirmação próprio em todos os fluxos destrutivos (fim do confirm() nativo), home agrupada em "No dia a dia da obra" e "Configuração", barra de progresso do período de teste, alvos de toque 44px nas listas, mensagens de erro acionáveis (armazenamento/rede).
 - **Aguardando decisão/dados do usuário**: número real do WhatsApp (placeholder 5531999999999), preço definitivo do plano (R$ 99/mês provisório), regra LGPD de autoexclusão do perfil no Firestore (exige deploy de rules), propagar renome de equipamento/funcionário ao histórico (hoje mantém snapshot da época).
 - **Backlog de UX (próxima leva)**: barra de ação fixa no rodapé dos formulários longos (polegar), substituir prompt() nativo (pagamento/senha/senha de backup) por diálogos próprios, contraste do texto esmaecido (WCAG AA) e hierarquia de títulos para leitores de tela.
