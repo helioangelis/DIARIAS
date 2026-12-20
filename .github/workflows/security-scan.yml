@@ -34,13 +34,14 @@ jobs:
         run: semgrep scan --config p/javascript --config p/security-audit --config p/secrets --error --metrics=off --exclude-rule generic.html-embedded-javascript-hint
       - name: Relatório JSON (para debug do falho)
         if: failure()
-        run: semgrep scan --config p/javascript --config p/security-audit --config p/secrets --metrics=off --json || true
+        run: semgrep scan --config p/javascript --config p/security-audit --config p/secrets --metrics=off --json > semgrep.json 2>/dev/null || true
       - name: Upload do relatório
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: semgrep-report
           path: semgrep.json
+          retention-days: 1
           if-no-files-found: ignore
 
   gitleaks:

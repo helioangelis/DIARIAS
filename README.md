@@ -48,7 +48,7 @@ Ao iniciar, o aplicativo consulta primeiro o Firebase e somente depois renderiza
 
 ## Pipeline
 
-O pipeline é único: `.github/workflows/build-unificado.yml` roda a bateria de testes e, em paralelo, gera o APK (assinado), o instalador Windows, o site (apontaiapp.web.app) e a landing — todos com o mesmo número de build, lido do arquivo `BUILD_NUMBER`. No fim, publica UMA release (tag `angelis-N`) com os dois instaláveis e o manifesto de atualização com o SHA-256 de ambos. O job Android gera também o **Android App Bundle** (`angelis-gerenciamento.aab`), anexado à mesma release, para envio à Google Play.
+O pipeline é único: `.github/workflows/build-unificado.yml` roda a bateria de testes e, em paralelo, gera o APK (assinado), o instalador Windows, o site (apontaiapp.web.app) e a landing — todos com o mesmo número de build, lido do arquivo `BUILD_NUMBER`. Os binários são enviados para um rascunho da release `angelis-N` no repositório de releases (sem depender da cota de artifacts do GitHub Actions) e o job final publica UMA release com os três instaláveis (APK, AAB e EXE) e o manifesto de atualização com o SHA-256. O job Android gera também o **Android App Bundle** (`angelis-gerenciamento.aab`), anexado à mesma release, para envio à Google Play.
 
 Durante o desenvolvimento, o release usa temporariamente o keystore debug já existente para que o APK seja instalável. Antes da distribuição definitiva, deve ser configurado um keystore de produção em secret do GitHub.
 

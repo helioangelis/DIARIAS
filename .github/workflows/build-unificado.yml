@@ -144,16 +144,25 @@ jobs:
           cp android/app/build/outputs/bundle/release/app-release.aab release-assets/angelis-gerenciamento.aab
           sha256sum release-assets/angelis-gerenciamento.apk | awk '{print $1}' > sha-apk.txt
 
-      - name: Enviar artefatos do APK e do AAB para a release unica
-        uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: |
-            release-assets/angelis-gerenciamento.apk
-            release-assets/angelis-gerenciamento.aab
+      - name: Enviar APK e AAB para o rascunho da release unica
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          APP_VERSION: ${{ steps.app_version.outputs.version }}
+        run: |
+          REPO=helioangelis/Angelis-Gerenciamento-Releases
+          TAG="angelis-${BUILD_NUM}"
+          for i in 1 2 3 4 5; do
+            gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 && break
+            gh release create "$TAG" -R "$REPO" --draft \
+              --title "Apont.AI v${APP_VERSION} - build ${BUILD_NUM}" \
+              --notes "Build em andamento." && break
+            sleep 3
+          done
+          gh release view "$TAG" -R "$REPO" >/dev/null
+          gh release upload "$TAG" -R "$REPO" --clobber \
+            release-assets/angelis-gerenciamento.apk \
+            release-assets/angelis-gerenciamento.aab \
             sha-apk.txt
-          retention-days: 1
-          if-no-files-found: error
 
   desktop:
     name: EXE (Desktop Windows)
@@ -193,15 +202,24 @@ jobs:
           cp "$installer" release-assets/angelis-gerenciamento-desktop.exe
           sha256sum release-assets/angelis-gerenciamento-desktop.exe | awk '{print $1}' > sha-desktop.txt
 
-      - name: Enviar artefatos do Desktop para a release unica
-        uses: actions/upload-artifact@v4
-        with:
-          name: desktop
-          path: |
-            release-assets/angelis-gerenciamento-desktop.exe
+      - name: Enviar EXE para o rascunho da release unica
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          REPO=helioangelis/Angelis-Gerenciamento-Releases
+          TAG="angelis-${BUILD_NUM}"
+          for i in 1 2 3 4 5; do
+            gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 && break
+            gh release create "$TAG" -R "$REPO" --draft \
+              --title "Apont.AI - build ${BUILD_NUM}" \
+              --notes "Build em andamento." && break
+            sleep 3
+          done
+          gh release view "$TAG" -R "$REPO" >/dev/null
+          gh release upload "$TAG" -R "$REPO" --clobber \
+            release-assets/angelis-gerenciamento-desktop.exe \
             sha-desktop.txt
-          retention-days: 1
-          if-no-files-found: error
 
   site:
     name: Site (apontaiapp.web.app)
@@ -209,6 +227,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Ler numero de build (arquivo BUILD_NUMBER)
+        run: echo "BUILD_NUM=$(tr -d '[:space:]' < BUILD_NUMBER)" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
@@ -281,11 +302,15 @@ jobs:
         id: app_version
         run: echo "version=$(tr -d '[:space:]' < VERSION_NAME)" >> "$GITHUB_OUTPUT"
 
-      - name: Baixar instalaveis e SHA-256 dos jobs
-        uses: actions/download-artifact@v4
-        with:
-          pattern: '*'
-          merge-multiple: true
+      - name: Baixar instalaveis do rascunho da release unica
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          REPO=helioangelis/Angelis-Gerenciamento-Releases
+          TAG="angelis-${BUILD_NUM}"
+          mkdir -p release-assets
+          gh release download "$TAG" -R "$REPO" -D release-assets --clobber
+          cp release-assets/sha-apk.txt release-assets/sha-desktop.txt .
 
       - name: Conferir instalaveis baixados
         run: |
@@ -293,27 +318,29 @@ jobs:
           test -f release-assets/angelis-gerenciamento.apk
           test -f release-assets/angelis-gerenciamento.aab
           test -f release-assets/angelis-gerenciamento-desktop.exe
+          test -f sha-apk.txt
+          test -f sha-desktop.txt
 
-      - name: Publicar release unica (APK + EXE)
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: helioangelis/Angelis-Gerenciamento-Releases
-          token: ${{ secrets.RELEASES_REPO_TOKEN }}
-          tag_name: angelis-${{ env.BUILD_NUM }}
-          name: "Apont.AI v${{ steps.app_version.outputs.version }} - build ${{ env.BUILD_NUM }}"
-          body: |
-            Build unificada ${{ env.BUILD_NUM }} (v${{ steps.app_version.outputs.version }}).
+      - name: Publicar release unica (APK + AAB + EXE)
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          APP_VERSION: ${{ steps.app_version.outputs.version }}
+        run: |
+          REPO=helioangelis/Angelis-Gerenciamento-Releases
+          TAG="angelis-${BUILD_NUM}"
+          cat > release-notes.md <<EOF
+          Build unificada ${BUILD_NUM} (v${APP_VERSION}).
 
-            - APK: angelis-gerenciamento.apk (Android)
-            - AAB (Google Play): angelis-gerenciamento.aab (Android App Bundle)
-            - EXE: angelis-gerenciamento-desktop.exe (Windows)
-            - Site: https://apontaiapp.web.app (rev ${{ steps.app_version.outputs.version }} · build ${{ env.BUILD_NUM }})
+          - APK: angelis-gerenciamento.apk (Android)
+          - AAB (Google Play): angelis-gerenciamento.aab (Android App Bundle)
+          - EXE: angelis-gerenciamento-desktop.exe (Windows)
+          - Site: https://apontaiapp.web.app (rev ${APP_VERSION} · build ${BUILD_NUM})
 
-            Atualizacao automatica para quem usa o app; SHA-256 no manifesto.
-          files: |
-            release-assets/angelis-gerenciamento.apk
-            release-assets/angelis-gerenciamento.aab
-            release-assets/angelis-gerenciamento-desktop.exe
+          Atualizacao automatica para quem usa o app; SHA-256 no manifesto.
+          EOF
+          gh release edit "$TAG" -R "$REPO" --draft=false --latest \
+            --title "Apont.AI v${APP_VERSION} - build ${BUILD_NUM}" \
+            --notes-file release-notes.md
 
       - name: Verificar que a release tem os 3 arquivos (APK, EXE e AAB)
         env:
