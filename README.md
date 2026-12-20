@@ -48,7 +48,7 @@ Ao iniciar, o aplicativo consulta primeiro o Firebase e somente depois renderiza
 
 ## Pipeline
 
-O pipeline é único: `.github/workflows/build-unificado.yml` roda a bateria de testes e, em paralelo, gera o APK (assinado), o instalador Windows, o site (apontaiapp.web.app) e a landing — todos com o mesmo número de build, lido do arquivo `BUILD_NUMBER`. No fim, publica UMA release (tag `angelis-N`) com os dois instaláveis e o manifesto de atualização com o SHA-256 de ambos.
+O pipeline é único: `.github/workflows/build-unificado.yml` roda a bateria de testes e, em paralelo, gera o APK (assinado), o instalador Windows, o site (apontaiapp.web.app) e a landing — todos com o mesmo número de build, lido do arquivo `BUILD_NUMBER`. No fim, publica UMA release (tag `angelis-N`) com os dois instaláveis e o manifesto de atualização com o SHA-256 de ambos. O job Android gera também o **Android App Bundle** (`angelis-gerenciamento.aab`), anexado à mesma release, para envio à Google Play.
 
 Durante o desenvolvimento, o release usa temporariamente o keystore debug já existente para que o APK seja instalável. Antes da distribuição definitiva, deve ser configurado um keystore de produção em secret do GitHub.
 
@@ -60,6 +60,7 @@ O botão **Atualizar** consulta o manifesto público em `https://angelis-gerenci
 
 - No APK, uma nova APK é baixada e encaminhada ao instalador do Android; a confirmação final de instalação continua sendo exigida pelo sistema.
 - No desktop, o instalador Windows é baixado automaticamente e aberto pelo Electron somente após validar o SHA-256 do binário contra o manifesto.
+- Em instalações feitas pela **Google Play**, o botão **Atualizar** não baixa APK: ele abre a listagem do app na Play Store (as atualizações são instaladas pela loja, conforme a política do Google Play). A detecção usa o plugin nativo `InstallerInfo` (pacote instalador `com.android.vending`). Instalações laterais (APK da release) continuam com o download direto validado por SHA-256.
 - Downloads de atualização aceitam apenas URLs do repositório público `helioangelis/Angelis-Gerenciamento-Releases` (CDN do GitHub só após redirect).
 - O manifesto (`version`, `build`, `fileName`, `url`, `sha256`) é publicado no Firebase Hosting pelos workflows; os instaladores ficam nas Releases (tags `angelis-build-N` e `angelis-desktop-N`).
 - Os workflows precisam do secret `FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO`, com uma conta de serviço autorizada a publicar no projeto Firebase `angelis-gerenciamento`.

@@ -124,29 +124,33 @@ jobs:
         id: app_version
         run: echo "version=$(tr -d '[:space:]' < VERSION_NAME)" >> "$GITHUB_OUTPUT"
 
-      - name: Build release APK (versionCode ${{ env.BUILD_NUM }})
+      - name: Build release APK + AAB para Google Play (versionCode ${{ env.BUILD_NUM }})
         working-directory: android
-        run: chmod +x gradlew && ./gradlew -PversionCodeOverride=${{ env.BUILD_NUM }} -PversionNameOverride=${{ steps.app_version.outputs.version }} assembleRelease --stacktrace
+        run: chmod +x gradlew && ./gradlew -PversionCodeOverride=${{ env.BUILD_NUM }} -PversionNameOverride=${{ steps.app_version.outputs.version }} assembleRelease bundleRelease --stacktrace
 
-      - name: Verificar assinatura e versao da APK
+      - name: Verificar assinatura e versao da APK e do AAB
         working-directory: android
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep "CN=Angelis Gerenciamento de Obras"
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "package: name='br.com.angelis.gerenciamento' versionCode='${{ env.BUILD_NUM }}' versionName='${{ steps.app_version.outputs.version }}'"
+          test -f app/build/outputs/bundle/release/app-release.aab
+          "$JAVA_HOME/bin/keytool" -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep "CN=Angelis Gerenciamento de Obras"
 
       - name: Preparar artefato e SHA-256
         run: |
           mkdir -p release-assets
           cp android/app/build/outputs/apk/release/app-release.apk release-assets/angelis-gerenciamento.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab release-assets/angelis-gerenciamento.aab
           sha256sum release-assets/angelis-gerenciamento.apk | awk '{print $1}' > sha-apk.txt
 
-      - name: Enviar artefatos do APK para a release unica
+      - name: Enviar artefatos do APK e do AAB para a release unica
         uses: actions/upload-artifact@v4
         with:
           name: apk
           path: |
             release-assets/angelis-gerenciamento.apk
+            release-assets/angelis-gerenciamento.aab
             sha-apk.txt
           if-no-files-found: error
 
@@ -285,6 +289,7 @@ jobs:
         run: |
           ls -la release-assets/
           test -f release-assets/angelis-gerenciamento.apk
+          test -f release-assets/angelis-gerenciamento.aab
           test -f release-assets/angelis-gerenciamento-desktop.exe
 
       - name: Publicar release unica (APK + EXE)
@@ -298,21 +303,23 @@ jobs:
             Build unificada ${{ env.BUILD_NUM }} (v${{ steps.app_version.outputs.version }}).
 
             - APK: angelis-gerenciamento.apk (Android)
+            - AAB (Google Play): angelis-gerenciamento.aab (Android App Bundle)
             - EXE: angelis-gerenciamento-desktop.exe (Windows)
             - Site: https://apontaiapp.web.app (rev ${{ steps.app_version.outputs.version }} · build ${{ env.BUILD_NUM }})
 
             Atualizacao automatica para quem usa o app; SHA-256 no manifesto.
           files: |
             release-assets/angelis-gerenciamento.apk
+            release-assets/angelis-gerenciamento.aab
             release-assets/angelis-gerenciamento-desktop.exe
 
-      - name: Verificar que a release tem os 2 instalaveis
+      - name: Verificar que a release tem os 3 arquivos (APK, EXE e AAB)
         env:
           GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
         run: |
-          n=$(gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/angelis-${{ env.BUILD_NUM }}" --jq '[.assets[] | select(.name=="angelis-gerenciamento.apk" or .name=="angelis-gerenciamento-desktop.exe")] | length')
-          echo "instalaveis na release: $n"
-          [ "$n" = "2" ] || { echo "::error::Release sem os 2 instalaveis!"; exit 1; }
+          n=$(gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/angelis-${{ env.BUILD_NUM }}" --jq '[.assets[] | select(.name=="angelis-gerenciamento.apk" or .name=="angelis-gerenciamento-desktop.exe" or .name=="angelis-gerenciamento.aab")] | length')
+          echo "arquivos na release: $n"
+          [ "$n" = "3" ] || { echo "::error::Release sem os 3 arquivos (APK, EXE e AAB)!"; exit 1; }
 
       - name: Manter somente as 5 releases mais recentes
         env:

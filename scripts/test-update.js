@@ -46,6 +46,8 @@ const checks = [
   ['sha256 dos instalaveis via artefatos do run', workflowUni.includes('upload-artifact') && workflowUni.includes('download-artifact') && workflowUni.includes('sha256sum')],
   ['bundle recebeu versão real', !bundle.includes('__APP_VERSION__') && !bundle.includes('__APP_BUILD__')],
   ['Hosting libera CORS do manifesto', firebaseConfig.includes('Access-Control-Allow-Origin') && firebaseConfig.includes('application/json; charset=utf-8')],
+  ['build da Play abre a Play Store em vez de baixar APK', source.includes('_instaladoPelaPlayStore') && source.includes('play.google.com/store/apps/details?id=br.com.angelis.gerenciamento') && source.includes('InstallerInfo')],
+  ['workflow gera Android App Bundle (AAB) para a Play Store', workflowUni.includes('bundleRelease') && workflowUni.includes('app-release.aab') && workflowUni.includes('angelis-gerenciamento.aab')],
 ];
 
 const helperStart = source.indexOf('function _normalizarSha256(');
@@ -110,8 +112,28 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-for (const [name, ok] of checks) {
-  if (!ok) throw new Error(`FAIL ${name}`);
-  console.log(`PASS ${name}`);
-}
-console.log(`Atualização: ${checks.length} checks passed.`);
+const playStart = source.indexOf('async function _instaladoPelaPlayStore(');
+const playEnd = source.indexOf('\nasync function verificarAtualizacao()', playStart);
+if (playStart < 0 || playEnd < 0) throw new Error('FAIL helper Play Store testável');
+
+(async () => {
+  const playCases = [
+    [null, false],
+    [{ isNativePlatform: () => false, Plugins: {} }, false],
+    [{ isNativePlatform: () => true, Plugins: {} }, false],
+    [{ isNativePlatform: () => true, Plugins: { InstallerInfo: { getInfo: async () => ({ playStore: false, installer: 'com.android.packageinstaller' }) } } }, false],
+    [{ isNativePlatform: () => true, Plugins: { InstallerInfo: { getInfo: async () => ({ playStore: true, installer: 'com.android.vending' }) } } }, true],
+  ];
+  for (const [cap, expected] of playCases) {
+    const ctx = { window: { Capacitor: cap } };
+    vm.runInNewContext(`${source.slice(playStart, playEnd)}\nthis.checkPlay = _instaladoPelaPlayStore;`, ctx);
+    const got = await ctx.checkPlay();
+    if (got !== expected) throw new Error(`FAIL detecção Play Store (esperava ${expected}, veio ${got})`);
+  }
+  console.log('PASS detecção de instalação via Play Store');
+  for (const [name, ok] of checks) {
+    if (!ok) throw new Error(`FAIL ${name}`);
+    console.log(`PASS ${name}`);
+  }
+  console.log(`Atualização: ${checks.length + 1} checks passed.`);
+})().catch((e) => { console.error(e.message || e); process.exit(1); });

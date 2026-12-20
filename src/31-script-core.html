@@ -32,8 +32,26 @@ async function _buscarJSON(url,headers){
     return await resp.json();
   }finally{if(timer)clearTimeout(timer);}
 }
+async function _instaladoPelaPlayStore(){
+  try{
+    const cap=window.Capacitor;
+    if(!cap||typeof cap.isNativePlatform!=='function'||!cap.isNativePlatform())return false;
+    const plugin=cap.Plugins&&cap.Plugins.InstallerInfo;
+    if(!plugin||typeof plugin.getInfo!=='function')return false;
+    const info=await plugin.getInfo();
+    return !!(info&&info.playStore);
+  }catch(e){return false;}
+}
 async function verificarAtualizacao(){
-  if(_updateBusy)return;_updateBusy=true;const btn=document.querySelector('.btn-update-app');
+  if(_updateBusy)return;
+  // Política Google Play: instalações feitas pela loja não podem baixar/instalar APK por fora.
+  // Nesse caso, o botão abre a listagem do app na Play Store (atualização pela loja).
+  if(await _instaladoPelaPlayStore()){
+    toast('Atualizações pela Google Play. Abrindo a Play Store…','ok');
+    try{window.open('https://play.google.com/store/apps/details?id=br.com.angelis.gerenciamento','_system');}catch(e){}
+    return;
+  }
+  _updateBusy=true;const btn=document.querySelector('.btn-update-app');
   if(btn){btn.classList.add('busy');btn.querySelector('span').textContent='…';}
   try{
     const desktop=!!window.angelisDesktop;

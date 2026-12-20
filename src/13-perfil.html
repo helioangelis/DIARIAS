@@ -1,5 +1,10 @@
 <div id="screen-perfil" class="screen">
   <div class="cad-scroll" id="perfil-scroll">
+    <div id="trial-banner" class="trial-banner" role="status" aria-live="polite">
+      <span class="trial-banner-ic" aria-hidden="true">⏱</span>
+      <span id="trial-banner-txt">Teste: —</span>
+      <div id="trial-bar"></div>
+    </div>
     <div class="pf-aviso" id="pf-aviso" style="display:none"></div>
     <div class="card" style="margin-bottom:14px">
       <h3 style="margin-bottom:12px;border-bottom:1px solid var(--br);padding-bottom:10px">🏢 Dados da sua empresa</h3>
@@ -37,6 +42,13 @@
       <div class="backup-btns" style="grid-template-columns:1fr">
         <button class="bkp-btn bkp-import" onclick="authSairPerguntar()">🚪 Sair da conta</button>
         <button class="bkp-btn bkp-import" onclick="excluirConta()" style="border-color:rgba(196,28,28,.4);color:var(--er)">🗑️ Excluir minha conta e dados</button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:18px" id="perfil-valores">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;margin-bottom:6px">💎 Planos e valores</div>
+      <div style="font-size:13px;color:var(--mu)"><strong style="color:var(--tx)">15 dias grátis</strong> para testar. Depois, <strong style="color:var(--tx)">R$ 99/mês</strong> com todos os módulos liberados.</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <a class="btn btn-new" href="https://wa.me/5531999999999?text=Ol%C3%A1!%20Quero%20informa%C3%A7%C3%B5es%20sobre%20o%20plano%20do%20Apont.AI" target="_blank" rel="noopener" style="flex:1">💬 Falar sobre o plano</a>
       </div>
     </div>
   </div>
