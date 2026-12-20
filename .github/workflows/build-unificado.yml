@@ -152,6 +152,7 @@ jobs:
             release-assets/angelis-gerenciamento.apk
             release-assets/angelis-gerenciamento.aab
             sha-apk.txt
+          retention-days: 1
           if-no-files-found: error
 
   desktop:
@@ -199,6 +200,7 @@ jobs:
           path: |
             release-assets/angelis-gerenciamento-desktop.exe
             sha-desktop.txt
+          retention-days: 1
           if-no-files-found: error
 
   site:
