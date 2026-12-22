@@ -25,13 +25,10 @@ useDefault = true
     # allow read: if logado()) e comparado pelo app para liberar o painel.
     # Presente em firestore.rules, src/315 e nas suítes de teste.
     '''zvIXSQxdBxfrDFTtoVp6hULzsj02''',
-    # Chaves do reCAPTCHA v3 do App Check — geradas no Google Cloud Console
-    # para o projeto angelis-gerenciamento. A site key é pública por design
-    # (exposta no código cliente); a secret key é usada internamente no
-    # Firebase Console para validar tokens do App Check. Não são credenciais
-    # de acesso a sistemas externos. Presentes em MELHORIAS_PENDENTES.md.
+    # Site key do reCAPTCHA v3 do App Check — pública por design (exposta no
+    # código cliente) para o projeto angelis-gerenciamento. A secret key não
+    # é versionada nem allowlistada; deve ficar apenas no Console/secret manager.
     '''6LfYEikuAAAAAEcgLmmLWEbmeNto6YacLknz2vjB''',
-    '''6LfYEikuAAAAAFUwGxyayupzJE1se-1Slat3T60m''',
   ]
   paths = [
     '''src/js/core/db\.js''',

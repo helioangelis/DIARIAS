@@ -25,7 +25,10 @@ const checks = [
   ['seleciona APK para download', source.includes('manifest.apk') && source.includes('asset.url')],
   ['consulta manifesto com CORS e cache busting', source.includes("mode:'cors'") && source.includes("?t=${Date.now()}")],
   ['valida origem do link antes do download', source.includes('Link de atualização não autorizado') && source.includes('_urlAtualizacaoAutorizada')],
-  ['allowlist de download limitada ao repositório de release', source.includes('_urlAtualizacaoAutorizada') && source.includes('helioangelis\\/Angelis-Gerenciamento-Releases\\/releases\\/download\\/') && !source.includes('apontaiapp\\.web\\.app') && !source.includes('angelis-gerenciamento\\.web\\.app')],
+  ['allowlist de download limitada ao repositório de release', (() => {
+    const fn = (source.match(/function _urlAtualizacaoAutorizada\([^)]*\)\{.*?\}/) || [''])[0];
+    return source.includes('_urlAtualizacaoAutorizada') && fn.includes('helioangelis\\/Angelis-Gerenciamento-Releases\\/releases\\/download\\/') && !/web\.app|hosting|googleapis|firebase/i.test(fn);
+  })()],
   ['todas as plataformas exigem SHA-256 do manifesto', source.includes('Atualização sem hash SHA-256 no manifesto.') && source.includes('_normalizarSha256') && !source.includes('Atualização desktop sem hash')],
   ['ponte desktop exposta com contextBridge', preload.includes('contextBridge.exposeInMainWorld') && preload.includes('angelisDesktop')],
   ['download desktop restrito ao repositório de release', main.includes("'/helioangelis/Angelis-Gerenciamento-Releases/releases/download/'") && main.includes("'release-assets.githubusercontent.com'") && main.includes("'objects.githubusercontent.com'") && main.includes('allowCdn') && !main.includes('apontaiapp.web.app')],

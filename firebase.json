@@ -23,7 +23,7 @@
           "headers": [
             {
               "key": "Content-Security-Policy",
-              "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://apontaiapp.web.app https://angelis-gerenciamento.web.app https://*.googleapis.com https://api.github.com https://us-central1-angelis-gerenciamento.cloudfunctions.net; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+              "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://apontaiapp.web.app https://angelis-gerenciamento.web.app https://*.googleapis.com https://api.github.com https://us-central1-angelis-gerenciamento.cloudfunctions.net https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; frame-src 'self' blob:; worker-src 'self' blob: https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
             },
             {
               "key": "X-Frame-Options",

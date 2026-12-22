@@ -13,7 +13,7 @@ if [ -z "$GL" ] || [ ! -f "$GL" ]; then
   echo "   Se o scan não pode rodar, o commit não pode seguir." >&2
   exit 1
 fi
-"$GL" protect --staged --redact -v
+"$GL" git --staged --redact -v
 if [ $? -ne 0 ]; then
   echo "" >&2
   echo "⛔ COMMIT BLOQUEADO: segredo(s) detectado(s) no staged." >&2

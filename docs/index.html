@@ -458,10 +458,10 @@ footer.site{border-top:1px solid var(--linha);padding:44px 0 28px;background:rgb
     <div class="cabecalho-secao reveal"><span class="etiqueta">Download</span><h2>Escolha sua plataforma</h2><p>Versão e build exibidos abaixo são preenchidos automaticamente a partir da configuração no topo do JavaScript.</p></div>
     <div class="dl-cards">
       <div class="dl-card reveal"><div class="ico" aria-hidden="true">📱</div><h3>Android</h3>
-        <p class="versao" id="versaoApk">v1.6 · build 0</p><a class="btn btn-prim" href="#" id="btnApk">Baixar APK</a>
+        <p class="versao" id="versaoApk">v1.8.1 · build 82</p><a class="btn btn-prim" href="#" id="btnApk">Baixar APK</a>
         <details class="instalacao"><summary>Como instalar no Android</summary><ol><li>Baixe o arquivo APK no seu aparelho.</li><li>Abra o arquivo pelo gerenciador de arquivos.</li><li>Se solicitado, permita “instalar fontes desconhecidas” apenas para este app.</li><li>Confirme a instalação e abra o Apont.AI.</li><li>Depois da instalação, desative a permissão de fontes desconhecidas novamente.</li></ol></details></div>
       <div class="dl-card reveal"><div class="ico" aria-hidden="true">💻</div><h3>Windows</h3>
-        <p class="versao" id="versaoWin">v1.6 · build 0</p><a class="btn btn-prim" href="#" id="btnWin">Baixar instalador</a>
+        <p class="versao" id="versaoWin">v1.8.1 · build 82</p><a class="btn btn-prim" href="#" id="btnWin">Baixar instalador</a>
         <details class="instalacao"><summary>Como instalar no Windows</summary><ol><li>Baixe o arquivo executável.</li><li>Execute o instalador e siga as instruções.</li><li>Confirme a instalação quando o Windows solicitar.</li><li>Abra o Apont.AI pelo menu iniciar.</li><li>Use o botão “Atualizar” no app para receber versões novas.</li></ol></details></div>
     </div>
     <p class="mu" style="text-align:center;margin-top:22px;font-size:13px">Os instaladores são publicados com hash SHA-256 conferido antes da instalação. EDITE AQUI: substitua os links se publicar em outro canal.</p>
@@ -487,7 +487,7 @@ footer.site{border-top:1px solid var(--linha);padding:44px 0 28px;background:rgb
     <div class="cabecalho-secao reveal"><span class="etiqueta">Contato e suporte</span><h2>Precisa de ajuda?</h2><p>Fale direto com quem mantém o sistema. EDITE AQUI: substitua os placeholders abaixo.</p></div>
     <div class="contato">
       <a href="mailto:contato@exemplo.com.br" class="reveal"><b>E-mail</b><span>contato@exemplo.com.br</span></a>
-      <a href="https://wa.me/5531999999999" target="_blank" rel="noopener" class="reveal"><b>WhatsApp</b><span>+55 (31) 99999-9999</span></a>
+      <a href="https://wa.me/5531999999999" id="linkWhatsApp" target="_blank" rel="noopener" class="reveal"><b>WhatsApp</b><span>+55 (31) 99999-9999</span></a>
     </div>
   </div>
 </section>
@@ -507,7 +507,7 @@ footer.site{border-top:1px solid var(--linha);padding:44px 0 28px;background:rgb
       </div></div>
       <div><h4 style="font-size:14px;margin-bottom:10px">Links rápidos</h4><div class="rodape-links"><a href="#download">Download</a><a href="#faq">FAQ</a><a href="#contato">Contato</a></div></div>
     </div>
-    <div class="rodape-bottom"><span>CNPJ: 00.000.000/0001-00 — EDITE AQUI</span><span>© <span id="ano">2026</span> Apont.AI · v<span class="versao-topo">1.6</span></span></div>
+    <div class="rodape-bottom"><span>CNPJ: 00.000.000/0001-00 — EDITE AQUI</span><span>© <span id="ano">2026</span> Apont.AI · v<span class="versao-topo">1.8.1</span></span></div>
   </div>
 </footer>
 
@@ -585,8 +585,10 @@ footer.site{border-top:1px solid var(--linha);padding:44px 0 28px;background:rgb
    EDITE AQUI — BLOCO DE CONFIGURAÇÃO
    Altere os valores abaixo conforme sua publicação.
    ============================================================ */
-const VERSAO = "1.6";
-const BUILD = 0;
+/* Valores de fallback (sem conexão com a API): atualizados automaticamente
+   pelas releases publicadas no GitHub (tag angelis-N). */
+const VERSAO = "1.8.1";
+const BUILD = 82;
 const URL_APK = "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/latest/download/angelis-gerenciamento.apk";
 const URL_WINDOWS = "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/latest/download/angelis-gerenciamento-desktop.exe";
 const URL_RELEASES_API = "https://api.github.com/repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100";
@@ -759,6 +761,8 @@ document.getElementById("ano").textContent = String(new Date().getFullYear() || 
 document.querySelectorAll(".versao-topo").forEach(function (el) { el.textContent = VERSAO; });
 document.getElementById("versaoApk").textContent = "v" + VERSAO + " · build " + BUILD;
 document.getElementById("versaoWin").textContent = "v" + VERSAO + " · build " + BUILD;
+const linkWhats = document.getElementById("linkWhatsApp");
+if (linkWhats) linkWhats.href = URL_SUPORTE_WHATSAPP;
 
 let apkUrl = URL_APK;
 let winUrl = URL_WINDOWS;
@@ -779,7 +783,9 @@ async function consultarReleases() {
     if (!Array.isArray(dados)) return;
     const validas = dados.filter(function (r) { return r && !r.draft && !r.prerelease; });
     function melhor(tipo) {
-      const padrao = tipo === "apk" ? /^angelis-build-(\d+)$/i : /^angelis-desktop-(\d+)$/i;
+      /* Tag única desde a build unificada: angelis-N (APK + AAB + EXE juntos).
+         Mantém compatibilidade com as tags antigas angelis-build-N / angelis-desktop-N. */
+      const padrao = tipo === "apk" ? /^angelis(?:-build)?-(\d+)$/i : /^angelis(?:-desktop)?-(\d+)$/i;
       const nome = tipo === "apk" ? "angelis-gerenciamento.apk" : "angelis-gerenciamento-desktop.exe";
       let melhorItem = null;
       validas.forEach(function (r) {
@@ -788,14 +794,20 @@ async function consultarReleases() {
         const asset = (r.assets || []).find(function (a) { return a.name === nome && a.browser_download_url; });
         if (!asset || !/^https:\/\/github\.com\/helioangelis\/Angelis-Gerenciamento-Releases\/releases\/download\//i.test(asset.browser_download_url)) return;
         const build = Number(m[1]);
-        if (!melhorItem || build > melhorItem.build) melhorItem = { build: build, url: asset.browser_download_url, tag: r.tag_name };
+        if (!melhorItem || build > melhorItem.build) {
+          const vm = String(r.name || "").match(/\bv?(\d+(?:\.\d+){1,2})\b/i);
+          melhorItem = { build: build, url: asset.browser_download_url, tag: r.tag_name, version: vm ? vm[1] : "" };
+        }
       });
       return melhorItem;
     }
+    function rotuloVersao(item) {
+      return (item.version ? "v" + item.version : item.tag) + " · build " + item.build;
+    }
     const apk = melhor("apk");
     const win = melhor("desktop");
-    if (apk) { apkUrl = apk.url; ligarDownload("btnApk", apkUrl); document.getElementById("versaoApk").textContent = apk.tag + " · build " + apk.build; }
-    if (win) { winUrl = win.url; ligarDownload("btnWin", winUrl); document.getElementById("versaoWin").textContent = win.tag + " · build " + win.build; }
+    if (apk) { apkUrl = apk.url; ligarDownload("btnApk", apkUrl); document.getElementById("versaoApk").textContent = rotuloVersao(apk); }
+    if (win) { winUrl = win.url; ligarDownload("btnWin", winUrl); document.getElementById("versaoWin").textContent = rotuloVersao(win); }
   } catch (e) {
     console.info("Consulta de releases indisponível; usando links configurados.");
   }

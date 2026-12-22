@@ -41,7 +41,7 @@ Auditoria executada com a skill `security-audit` (Cloudflare), perfil `quick`, s
 | SEC-06 | **Sandbox do Electron** (mover Firebase ao processo main + IPC) e **CSP completa** (remover handlers inline, scripts externos, nonce). Refatoração grande. | Média/Baixa |
 | SEC-10 | Fragmentação de documentos > 1 MiB no Firestore. | Baixa (Fase 3) |
 | SEC-11 | Tombstones na sincronização offline 3-way. | Baixa (Fase 3) |
-| SEC-15 | **App Check**: ativar no Firebase Console (reCAPTCHA v3 web / Play Integrity Android) + integrar SDK. Chaves já geradas: site `6LfYEikuAAAAAEcgLmmLWEbmeNto6YacLknz2vjB`, secret `6LfYEikuAAAAAFUwGxyayupzJE1se-1Slat3T60m`. **Termos/LGPD**: conteúdo legal + tela de aceitação no primeiro login. | Alta |
+| SEC-15 | **App Check**: ativar no Firebase Console (reCAPTCHA v3 web / Play Integrity Android) + integrar SDK. Site key já gerada: `6LfYEikuAAAAAEcgLmmLWEbmeNto6YacLknz2vjB`; a secret key foi removida deste documento e deve ser mantida apenas no Console/secret manager (recomendado rotacioná-la, pois já esteve no histórico do Git). **Termos/LGPD**: conteúdo legal + tela de aceitação no primeiro login. | Alta |
 
 ### 1.4 Hardening técnico restante (dos 20 itens)
 

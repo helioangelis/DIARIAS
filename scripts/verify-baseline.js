@@ -38,7 +38,8 @@ const closes = (bundle.match(/<\/script>/g) || []).length;
 check('bundle tem pares de script balanceados', opens === closes && opens === 6, `opens=${opens} closes=${closes}`);
 check('Firebase configuration points to own project', modulos.includes('projectId: "angelis-gerenciamento"') && modulos.includes('authDomain: "angelis-gerenciamento.firebaseapp.com"'));
 check('update channel uses own Firebase Hosting', modulos.includes('https://apontaiapp.web.app/updates/manifest.json') && modulos.includes('https://angelis-gerenciamento.web.app/updates/manifest.json'));
-check('updater allowlist limited to release repository', modulos.includes('_urlAtualizacaoAutorizada') && /helioangelis\\\/Angelis-Gerenciamento-Releases\\\/releases\\\/download\\\//.test(modulos) && !/apontaiapp\\.web\\.app/.test(modulos) && !/angelis-gerenciamento\\.web\\.app/.test(modulos));
+const allowlistFn = (modulos.match(/function _urlAtualizacaoAutorizada\([^)]*\)\{.*?\}/) || [''])[0];
+check('updater allowlist limited to release repository', modulos.includes('_urlAtualizacaoAutorizada') && /helioangelis\\\/Angelis-Gerenciamento-Releases\\\/releases\\\/download\\\//.test(allowlistFn) && !/web\.app|hosting|googleapis|firebase/i.test(allowlistFn), allowlistFn || 'função não encontrada');
 check('all core modules remain in source', ['RDO', 'TRANSPORTE', 'REFEIÇÕES', 'CHEGADA/SAÍDA DE MATERIAIS'].every((marker) => modulos.includes(marker)));
 check('GitHub token is not embedded', !/ghp_[A-Za-z0-9]{20,}/.test(modulos));
 check('real operational backup is absent', !fs.existsSync(path.join(root, 'CTM-backup.json')) && !fs.existsSync(path.join(root, 'Angelis-backup.json')));
@@ -64,7 +65,13 @@ check('workflow unificado tem dispatch manual', read('.github/workflows/build-un
 check('APK pipeline builds release', apkWorkflow.includes('assembleRelease') && apkWorkflow.includes('app-release.apk'));
 check('APK release increments versionCode', apkWorkflow.includes('versionCodeOverride=${{ env.BUILD_NUM }}') && apkWorkflow.includes('< BUILD_NUMBER') && !apkWorkflow.includes('github.run_number') && androidGradle.includes('versionCodeOverride'));
 check('versionName is controlled separately', /^1\.\d+(\.\d+)?$/.test(versionName) && androidGradle.includes('versionNameOverride') && apkWorkflow.includes('VERSION_NAME'));
-check('release has temporary installable signing', androidGradle.includes('release') && androidGradle.includes('signingConfig signingConfigs.debug'));
+const releaseBuild = androidGradle.slice(androidGradle.indexOf('release {', androidGradle.indexOf('buildTypes {')));
+const releaseBlock = releaseBuild.slice(0, releaseBuild.indexOf('\n        }') > 0 ? releaseBuild.indexOf('\n        }') : releaseBuild.length);
+check('release exige keystore de produção (SEC-13)', releaseBlock.includes('ANGELIS_KEYSTORE_FILE') && releaseBlock.includes('GradleException') && releaseBlock.includes('signingConfig signingConfigs.release') && !releaseBlock.includes('signingConfig signingConfigs.debug'));
+const cspMeta = (modulos.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/) || ['', ''])[1];
+const firebaseJson = JSON.parse(read('firebase.json'));
+const cspHosting = firebaseJson.hosting?.find((h) => h.site === 'apontaiapp')?.headers?.find((h) => h.headers?.some((x) => x.key === 'Content-Security-Policy'))?.headers?.find((x) => x.key === 'Content-Security-Policy')?.value || '';
+check('CSP libera OCR (jsDelivr + wasm + worker)', ['script-src', 'connect-src', 'worker-src'].every((d) => new RegExp(`(?:^|; )${d} [^;]*cdn\\.jsdelivr\\.net`).test(cspMeta)) && cspMeta.includes("'wasm-unsafe-eval'") && cspMeta.includes('tessdata.projectnaptha.com') && cspMeta.includes('worker-src') && cspHosting.includes("'wasm-unsafe-eval'") && cspHosting.includes('https://cdn.jsdelivr.net') && cspHosting.includes('https://tessdata.projectnaptha.com') && cspHosting.includes('worker-src'));
 check('package identity is Angelis', pkg.name === 'angelis-gerenciamento' && pkg.build?.appId === 'br.com.angelis.gerenciamento.desktop');
 check('no ctm-gestao credential remains', !modulos.includes('AIzaSy' + 'CqvAExQYfvpI9sYc7lUDY8XskT9U9Fvag') && !modulos.includes('projectId: "ctm-gestao"'));
 // multiempresa

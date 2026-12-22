@@ -50,7 +50,7 @@ Ao iniciar, o aplicativo consulta primeiro o Firebase e somente depois renderiza
 
 O pipeline é único: `.github/workflows/build-unificado.yml` roda a bateria de testes e, em paralelo, gera o APK (assinado), o instalador Windows, o site (apontaiapp.web.app) e a landing — todos com o mesmo número de build, lido do arquivo `BUILD_NUMBER`. Os binários são enviados para um rascunho da release `angelis-N` no repositório de releases (sem depender da cota de artifacts do GitHub Actions) e o job final publica UMA release com os três instaláveis (APK, AAB e EXE) e o manifesto de atualização com o SHA-256. O job Android gera também o **Android App Bundle** (`angelis-gerenciamento.aab`), anexado à mesma release, para envio à Google Play.
 
-Durante o desenvolvimento, o release usa temporariamente o keystore debug já existente para que o APK seja instalável. Antes da distribuição definitiva, deve ser configurado um keystore de produção em secret do GitHub.
+O build de release exige o keystore de produção (variável `ANGELIS_KEYSTORE_FILE` + secrets do GitHub): sem ele, o Gradle falha de propósito (SEC-13) para nunca assinar silenciosamente com a chave debug. Compilações locais da variante debug continuam usando `debug.keystore`.
 
 O `versionCode` do APK é alimentado pelo arquivo `BUILD_NUMBER` (incrementar a cada release); assim cada nova release tem versionCode maior e pode atualizar a anterior sem desinstalação, desde que o `applicationId` e a chave de assinatura permaneçam os mesmos.
 
@@ -62,18 +62,18 @@ O botão **Atualizar** consulta o manifesto público em `https://angelis-gerenci
 - No desktop, o instalador Windows é baixado automaticamente e aberto pelo Electron somente após validar o SHA-256 do binário contra o manifesto.
 - Em instalações feitas pela **Google Play**, o botão **Atualizar** não baixa APK: ele abre a listagem do app na Play Store (as atualizações são instaladas pela loja, conforme a política do Google Play). A detecção usa o plugin nativo `InstallerInfo` (pacote instalador `com.android.vending`). Instalações laterais (APK da release) continuam com o download direto validado por SHA-256.
 - Downloads de atualização aceitam apenas URLs do repositório público `helioangelis/Angelis-Gerenciamento-Releases` (CDN do GitHub só após redirect).
-- O manifesto (`version`, `build`, `fileName`, `url`, `sha256`) é publicado no Firebase Hosting pelos workflows; os instaladores ficam nas Releases (tags `angelis-build-N` e `angelis-desktop-N`).
+- O manifesto (`version`, `build`, `fileName`, `url`, `sha256`) é publicado no Firebase Hosting pelos workflows; os instaladores ficam na release única de tag `angelis-N` (APK + AAB + EXE juntos; tags antigas `angelis-build-N` e `angelis-desktop-N` continuam aceitas pelo atualizador).
 - Os workflows precisam do secret `FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO`, com uma conta de serviço autorizada a publicar no projeto Firebase `angelis-gerenciamento`.
 
 ## Controle de versão
 
 A versão do produto fica no arquivo `VERSION_NAME` (formato `1.x` ou `1.x.y`); a do instalador Windows vem do `package.json`. O número do build vem de `BUILD_NUMBER` e é o mesmo no APK, no EXE, no site e no manifesto. O usuário encontra versão e build no menu **Ajuda** do desktop e em **Ajuda / Sobre** na tela inicial móvel.
 
-O workflow verifica a assinatura do APK com `apksigner` antes de publicar e requer a keystore de release nos secrets `ANGELIS_KEYSTORE_BASE64`, `ANGELIS_KEYSTORE_PASSWORD`, `ANGELIS_KEY_ALIAS` e `ANGELIS_KEY_PASSWORD`. Uma compilação local sem essas variáveis usa a chave debug; esse APK é apenas de teste e pode não atualizar uma instalação assinada pela chave de produção. Não versione nem compartilhe keystores ou senhas. Se o Android mostrar “aplicativo não verificado”, habilite a instalação de fontes desconhecidas para o aplicativo usado para abrir o APK e confirme que não está tentando instalar uma build antiga sobre uma mais nova.
+O workflow verifica a assinatura do APK com `apksigner` antes de publicar e requer a keystore de release nos secrets `ANGELIS_KEYSTORE_BASE64`, `ANGELIS_KEYSTORE_PASSWORD`, `ANGELIS_KEY_ALIAS` e `ANGELIS_KEY_PASSWORD`. Uma compilação local de release sem essas variáveis falha no Gradle (SEC-13); apenas a variante debug usa a chave debug, e esse APK é somente de teste. Não versione nem compartilhe keystores ou senhas. Se o Android mostrar “aplicativo não verificado”, habilite a instalação de fontes desconhecidas para o aplicativo usado para abrir o APK e confirme que não está tentando instalar uma build antiga sobre uma mais nova.
 
 ## Transporte e tickets
 
-A primeira melhoria isolada valida que o peso líquido não seja maior que o peso bruto. A etapa seguinte alerta sobre tickets com o mesmo número na mesma data, permitindo confirmação antes de registrar. Agora a lista avançada também exibe resumo dos filtros aplicados — tickets, peso bruto, peso líquido, tara e caminhões — rejeita intervalos de datas invertidos e permite exportar os resultados filtrados em CSV UTF-8. As regras são cobertas por `npm run test:transporte` e não alteram o formato dos registros existentes. O OCR permanece intocado para uma etapa posterior.
+A primeira melhoria isolada valida que o peso líquido não seja maior que o peso bruto. A etapa seguinte alerta sobre tickets com o mesmo número na mesma data, permitindo confirmação antes de registrar. Agora a lista avançada também exibe resumo dos filtros aplicados — tickets, peso bruto, peso líquido, tara e caminhões — rejeita intervalos de datas invertidos e permite exportar os resultados filtrados em CSV UTF-8. As regras são cobertas por `npm run test:transporte` e não alteram o formato dos registros existentes. O OCR carrega o Tesseract.js 5.1.1 via jsDelivr com SRI; a CSP do app (`src/01-head.html` e `firebase.json`) libera `cdn.jsdelivr.net`, `'wasm-unsafe-eval'`, workers `blob:` e `tessdata.projectnaptha.com` para o reconhecimento funcionar no site hospedado.
 
 ## Cadastros Gerais — status atual
 
@@ -110,10 +110,12 @@ A ordem de união está em `src/manifest.json`; ao criar um módulo novo, adicio
 ## Desenvolvimento
 
 ```bash
-npm ci
+npm ci --legacy-peer-deps
 npm run build:html
 npm run test:baseline
 ```
+
+O `firebase-tools` é devDependency do projeto: para o emulador do Firestore/Auth use `npx firebase emulators:start --only auth,firestore` (requer JDK 21 no PATH/JAVA_HOME). O Electron é baixado pelo pós-instalação do pacote `electron`; se o binário `node_modules/electron/dist/electron.exe` estiver ausente, rode `node node_modules/electron/install.js`.
 
 ## Próxima etapa — proteção da base estável
 
