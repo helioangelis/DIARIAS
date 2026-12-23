@@ -20,7 +20,16 @@ on:
       - '**.md'
       - 'opencode.jsonc'
       - '.vscode/**'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      somente_apk:
+        description: 'Gerar somente APK (sem EXE, site e landing)'
+        type: boolean
+        default: false
+      nome_build:
+        description: 'Nome do build/release (ex.: DIARIAS)'
+        type: string
+        default: ''
 
 jobs:
   testes:
@@ -124,49 +133,79 @@ jobs:
         id: app_version
         run: echo "version=$(tr -d '[:space:]' < VERSION_NAME)" >> "$GITHUB_OUTPUT"
 
-      - name: Build release APK + AAB para Google Play (versionCode ${{ env.BUILD_NUM }})
+      - name: Build release APK (e AAB no build unificado) (versionCode ${{ env.BUILD_NUM }})
         working-directory: android
-        run: chmod +x gradlew && ./gradlew -PversionCodeOverride=${{ env.BUILD_NUM }} -PversionNameOverride=${{ steps.app_version.outputs.version }} assembleRelease bundleRelease --stacktrace
+        env:
+          SOMENTE_APK: ${{ github.event.inputs.somente_apk }}
+        run: |
+          chmod +x gradlew
+          if [ "$SOMENTE_APK" = "true" ]; then
+            ./gradlew -PversionCodeOverride=${{ env.BUILD_NUM }} -PversionNameOverride=${{ steps.app_version.outputs.version }} assembleRelease --stacktrace
+          else
+            ./gradlew -PversionCodeOverride=${{ env.BUILD_NUM }} -PversionNameOverride=${{ steps.app_version.outputs.version }} assembleRelease bundleRelease --stacktrace
+          fi
 
-      - name: Verificar assinatura e versao da APK e do AAB
+      - name: Verificar assinatura e versao da APK (e do AAB no build unificado)
         working-directory: android
+        env:
+          SOMENTE_APK: ${{ github.event.inputs.somente_apk }}
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep "CN=Angelis Gerenciamento de Obras"
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "package: name='br.com.angelis.gerenciamento' versionCode='${{ env.BUILD_NUM }}' versionName='${{ steps.app_version.outputs.version }}'"
-          test -f app/build/outputs/bundle/release/app-release.aab
-          "$JAVA_HOME/bin/keytool" -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep "CN=Angelis Gerenciamento de Obras"
+          if [ "$SOMENTE_APK" != "true" ]; then
+            test -f app/build/outputs/bundle/release/app-release.aab
+            "$JAVA_HOME/bin/keytool" -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep "CN=Angelis Gerenciamento de Obras"
+          fi
 
       - name: Preparar artefato e SHA-256
+        env:
+          SOMENTE_APK: ${{ github.event.inputs.somente_apk }}
         run: |
           mkdir -p release-assets
           cp android/app/build/outputs/apk/release/app-release.apk release-assets/angelis-gerenciamento.apk
-          cp android/app/build/outputs/bundle/release/app-release.aab release-assets/angelis-gerenciamento.aab
+          if [ "$SOMENTE_APK" != "true" ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab release-assets/angelis-gerenciamento.aab
+          fi
           sha256sum release-assets/angelis-gerenciamento.apk | awk '{print $1}' > sha-apk.txt
 
-      - name: Enviar APK e AAB para o rascunho da release unica
+      - name: Enviar APK (e AAB no build unificado) para o rascunho da release unica
         env:
           GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
           APP_VERSION: ${{ steps.app_version.outputs.version }}
+          SOMENTE_APK: ${{ github.event.inputs.somente_apk }}
+          NOME_BUILD: ${{ github.event.inputs.nome_build }}
         run: |
           REPO=helioangelis/Angelis-Gerenciamento-Releases
           TAG="angelis-${BUILD_NUM}"
+          if [ -n "$NOME_BUILD" ]; then
+            TITLE="Apont.AI ${NOME_BUILD} - build ${BUILD_NUM}"
+          else
+            TITLE="Apont.AI v${APP_VERSION} - build ${BUILD_NUM}"
+          fi
           for i in 1 2 3 4 5; do
             gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 && break
             gh release create "$TAG" -R "$REPO" --draft \
-              --title "Apont.AI v${APP_VERSION} - build ${BUILD_NUM}" \
+              --title "$TITLE" \
               --notes "Build em andamento." && break
             sleep 3
           done
           gh release view "$TAG" -R "$REPO" >/dev/null
-          gh release upload "$TAG" -R "$REPO" --clobber \
-            release-assets/angelis-gerenciamento.apk \
-            release-assets/angelis-gerenciamento.aab \
-            sha-apk.txt
+          if [ "$SOMENTE_APK" = "true" ]; then
+            gh release upload "$TAG" -R "$REPO" --clobber \
+              release-assets/angelis-gerenciamento.apk \
+              sha-apk.txt
+          else
+            gh release upload "$TAG" -R "$REPO" --clobber \
+              release-assets/angelis-gerenciamento.apk \
+              release-assets/angelis-gerenciamento.aab \
+              sha-apk.txt
+          fi
 
   desktop:
     name: EXE (Desktop Windows)
     needs: testes
+    if: ${{ github.event.inputs.somente_apk != 'true' }}
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -224,6 +263,7 @@ jobs:
   site:
     name: Site (apontaiapp.web.app)
     needs: testes
+    if: ${{ github.event.inputs.somente_apk != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -271,6 +311,7 @@ jobs:
   landing:
     name: Landing (angelis-gerenciamento.web.app)
     needs: testes
+    if: ${{ github.event.inputs.somente_apk != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -290,6 +331,7 @@ jobs:
   publicar:
     name: Release unica + manifesto (apk + desktop)
     needs: [apk, desktop, site, landing]
+    if: ${{ always() && needs.apk.result == 'success' && (github.event.inputs.somente_apk == 'true' || (needs.desktop.result == 'success' && needs.site.result == 'success' && needs.landing.result == 'success')) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -305,30 +347,58 @@ jobs:
       - name: Baixar instalaveis do rascunho da release unica
         env:
           GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          SOMENTE_APK: ${{ github.event.inputs.somente_apk }}
         run: |
           REPO=helioangelis/Angelis-Gerenciamento-Releases
           TAG="angelis-${BUILD_NUM}"
           mkdir -p release-assets
           gh release download "$TAG" -R "$REPO" -D release-assets --clobber
-          cp release-assets/sha-apk.txt release-assets/sha-desktop.txt .
+          cp release-assets/sha-apk.txt .
+          if [ "$SOMENTE_APK" != "true" ]; then
+            cp release-assets/sha-desktop.txt .
+          fi
 
       - name: Conferir instalaveis baixados
+        env:
+          SOMENTE_APK: ${{ github.event.inputs.somente_apk }}
         run: |
           ls -la release-assets/
           test -f release-assets/angelis-gerenciamento.apk
-          test -f release-assets/angelis-gerenciamento.aab
-          test -f release-assets/angelis-gerenciamento-desktop.exe
           test -f sha-apk.txt
-          test -f sha-desktop.txt
+          if [ "$SOMENTE_APK" = "true" ]; then
+            test ! -f release-assets/angelis-gerenciamento-desktop.exe
+            test ! -f release-assets/angelis-gerenciamento.aab
+          else
+            test -f release-assets/angelis-gerenciamento.aab
+            test -f release-assets/angelis-gerenciamento-desktop.exe
+            test -f sha-desktop.txt
+          fi
 
-      - name: Publicar release unica (APK + AAB + EXE)
+      - name: Publicar release unica (APK no build DIARIAS; APK + AAB + EXE no build unificado)
         env:
           GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
           APP_VERSION: ${{ steps.app_version.outputs.version }}
+          SOMENTE_APK: ${{ github.event.inputs.somente_apk }}
+          NOME_BUILD: ${{ github.event.inputs.nome_build }}
         run: |
           REPO=helioangelis/Angelis-Gerenciamento-Releases
           TAG="angelis-${BUILD_NUM}"
-          cat > release-notes.md <<EOF
+          if [ -n "$NOME_BUILD" ]; then
+            TITLE="Apont.AI ${NOME_BUILD} - build ${BUILD_NUM}"
+          else
+            TITLE="Apont.AI v${APP_VERSION} - build ${BUILD_NUM}"
+          fi
+          if [ "$SOMENTE_APK" = "true" ]; then
+            cat > release-notes.md <<EOF
+          Build ${NOME_BUILD:-DIARIAS} ${BUILD_NUM} (v${APP_VERSION}) - APK somente.
+
+          - APK: angelis-gerenciamento.apk (Android)
+          - Alteracoes: diarias e relatorio de diarias (funcionario e obra com digitacao livre)
+
+          Atualizacao automatica para quem usa o app; SHA-256 no manifesto.
+          EOF
+          else
+            cat > release-notes.md <<EOF
           Build unificada ${BUILD_NUM} (v${APP_VERSION}).
 
           - APK: angelis-gerenciamento.apk (Android)
@@ -338,17 +408,28 @@ jobs:
 
           Atualizacao automatica para quem usa o app; SHA-256 no manifesto.
           EOF
+          fi
           gh release edit "$TAG" -R "$REPO" --draft=false --latest \
-            --title "Apont.AI v${APP_VERSION} - build ${BUILD_NUM}" \
+            --title "$TITLE" \
             --notes-file release-notes.md
 
-      - name: Verificar que a release tem os 3 arquivos (APK, EXE e AAB)
+      - name: Verificar arquivos da release (somente APK no build DIARIAS; 3 arquivos no build unificado)
         env:
           GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          SOMENTE_APK: ${{ github.event.inputs.somente_apk }}
         run: |
-          n=$(gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/angelis-${{ env.BUILD_NUM }}" --jq '[.assets[] | select(.name=="angelis-gerenciamento.apk" or .name=="angelis-gerenciamento-desktop.exe" or .name=="angelis-gerenciamento.aab")] | length')
-          echo "arquivos na release: $n"
-          [ "$n" = "3" ] || { echo "::error::Release sem os 3 arquivos (APK, EXE e AAB)!"; exit 1; }
+          if [ "$SOMENTE_APK" = "true" ]; then
+            n=$(gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/angelis-${{ env.BUILD_NUM }}" --jq '[.assets[] | select(.name=="angelis-gerenciamento.apk")] | length')
+            echo "arquivos APK na release: $n"
+            [ "$n" = "1" ] || { echo "::error::Release DIARIAS sem o APK!"; exit 1; }
+            extra=$(gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/angelis-${{ env.BUILD_NUM }}" --jq '[.assets[] | select(.name!="angelis-gerenciamento.apk" and .name!="sha-apk.txt")] | length')
+            echo "arquivos extras na release: $extra"
+            [ "$extra" = "0" ] || { echo "::error::Release somente APK contem arquivos extras!"; exit 1; }
+          else
+            n=$(gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/angelis-${{ env.BUILD_NUM }}" --jq '[.assets[] | select(.name=="angelis-gerenciamento.apk" or .name=="angelis-gerenciamento-desktop.exe" or .name=="angelis-gerenciamento.aab")] | length')
+            echo "arquivos na release: $n"
+            [ "$n" = "3" ] || { echo "::error::Release sem os 3 arquivos (APK, EXE e AAB)!"; exit 1; }
+          fi
 
       - name: Manter somente as 5 releases mais recentes
         env:
@@ -371,11 +452,14 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
+          SOMENTE_APK: ${{ github.event.inputs.somente_apk }}
         run: |
           V="${{ steps.app_version.outputs.version }}"
           N="${{ env.BUILD_NUM }}"
           mkdir -p www/updates
           curl -fsSL https://apontaiapp.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
           node scripts/write-update-manifest.js apk "$V" "$N" angelis-gerenciamento.apk "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-$N/angelis-gerenciamento.apk" sha-apk.txt
-          node scripts/write-update-manifest.js desktop "$V" "$N" angelis-gerenciamento-desktop.exe "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-$N/angelis-gerenciamento-desktop.exe" sha-desktop.txt
+          if [ "$SOMENTE_APK" != "true" ]; then
+            node scripts/write-update-manifest.js desktop "$V" "$N" angelis-gerenciamento-desktop.exe "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-$N/angelis-gerenciamento-desktop.exe" sha-desktop.txt
+          fi
           node scripts/deploy-firebase-manifest.js www/updates/manifest.json angelis-gerenciamento
