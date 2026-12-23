@@ -17,7 +17,7 @@ const checks = [
   ['persistência de obras', source.includes("get obras()") && source.includes("set obras(v)") && source.includes("'ctm_obras'")],
   ['persistência de atividades', source.includes("get rdoAtv()") && source.includes("set rdoAtv(v)") && source.includes("'ctm_rdoatv'")],
   ['salvamento de diária de funcionário não depende de refeição', salvarDiariaBlock.includes('function salvarDiaria(){') && !salvarDiariaBlock.includes('restauranteId') && !salvarDiariaBlock.includes('restaurante')],
-  ['salvamento de diária valida funcionário existente', source.includes('Funcionário não encontrado. Atualize a lista e tente novamente!')],
+  ['salvamento de diária aceita funcionário digitado livremente', salvarDiariaBlock.includes('function salvarDiaria(){') && salvarDiariaBlock.includes('encontrarFuncPorNome(nomeDigitado)') && salvarDiariaBlock.includes('chaveFuncLivre(nomeDigitado)')],
   ['inicialização preserva diárias de máquinas', source.includes("(d.tipo||'func')==='maq'?eqIds.has(d.funcId):funcIds.has(d.funcId)")],
   ['diárias usam persistência Firebase/local', source.includes("get diarias()") && source.includes("set diarias(v)") && source.includes("'ctm_diarias'")],
   ['cadastros indexados na busca', source.includes('Cadastro de Equipamentos') && source.includes('Cadastro de Obras') && source.includes('Cadastro de Atividades')],

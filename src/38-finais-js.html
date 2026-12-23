@@ -645,10 +645,11 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const lansLimpos=lansAtuais.filter(l=>eqIds.has(l.eqId));
   if(lansLimpos.length!==lansAtuais.length)DB.lans=lansLimpos;
 
-  // Limpa diárias órfãs (de funcionários já excluídos anteriormente)
+  // Limpa diárias órfãs (de funcionários já excluídos anteriormente).
+  // Diárias de funcionário digitado livremente (chave "livre-...") são preservadas.
   const funcIds=new Set(DB.func.map(f=>f.id));
   const diasAtuais=DB.diarias;
-  const diasLimpas=diasAtuais.filter(d=>(d.tipo||'func')==='maq'?eqIds.has(d.funcId):funcIds.has(d.funcId));
+  const diasLimpas=diasAtuais.filter(d=>String(d.funcId||'').startsWith('livre-')||((d.tipo||'func')==='maq'?eqIds.has(d.funcId):funcIds.has(d.funcId)));
   if(diasLimpas.length!==diasAtuais.length)DB.diarias=diasLimpas;
 
   // AUD-QA: mesmos órfãos para os demais módulos que referenciam o equipamento

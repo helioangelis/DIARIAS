@@ -43,7 +43,7 @@
       <div class="sh"><div class="st">Lançamento de <em>Diária</em></div><div class="ss">Registre a diária trabalhada por funcionário</div></div>
       <div class="card">
         <div class="ct">👤 Funcionário</div>
-        <div class="fg"><label for="dia-func">Funcionário *</label><select id="dia-func" onchange="autoValor();renderDiaList()"><option value="">— Selecione —</option></select><small class="field-hint">A lista abaixo será filtrada por este funcionário; limpe a seleção para ver todos.</small></div>
+        <div class="fg"><label for="dia-func">Funcionário *</label><input type="text" id="dia-func" onchange="autoValor();renderDiaList()" oninput="autoValor()" onkeydown="if(event.key==='Enter'){autoValor();renderDiaList();}" list="dia-func-list" placeholder="Digite o nome do funcionário" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"><small class="field-hint">Digite o nome do funcionário (cadastrado ou livre). A lista abaixo será filtrada por este funcionário; limpe o campo para ver todos.</small></div>
         <div class="g2" style="margin-bottom:0">
           <div class="fg" style="margin-bottom:0"><label for="dia-funcao">Função</label><input type="text" id="dia-funcao" readonly class="obra-f" placeholder="— automático —"></div>
           <div class="fg" style="margin-bottom:0"><label for="dia-dt">Data *</label><input type="date" id="dia-dt" onchange="atualizarTipoDiaPorData();atualizarResumoHorasDiaria()"></div>
@@ -71,7 +71,7 @@
       </div>
       <div class="card">
         <div class="ct">📝 Detalhes</div>
-        <div class="fg"><label for="dia-obra">Obra / Local</label><select id="dia-obra"><option value="">— Selecione a obra —</option></select></div>
+        <div class="fg"><label for="dia-obra">Obra / Local</label><input type="text" id="dia-obra" list="lista-obras" placeholder="Digite ou escolha a obra" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
         <div class="fg" style="margin-bottom:0"><label for="dia-obs">Observações</label><input type="text" id="dia-obs" placeholder="Opcional" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
       </div>
       <div class="btn-row">
@@ -80,6 +80,7 @@
       </div>
       <div class="card" style="margin-top:14px">
         <div class="ct" style="justify-content:space-between">📋 Diárias Lançadas<span id="dia-list-cnt" class="tag">0</span></div>
+        <button class="btn btn-blu btn-sm" onclick="showTabFC('relatorio')" style="width:100%;margin-bottom:10px">📊 Relatório de diárias</button>
         <button class="btn btn-er btn-sm" onclick="excluirTodasDiarias()" style="width:100%;margin-bottom:10px">🗑️ Excluir todas as diárias exibidas</button>
         <div id="dia-list"></div>
       </div>
@@ -95,7 +96,7 @@
       </div>
       <div class="card">
         <div class="ct">📝 Detalhes</div>
-        <div class="fg"><label for="dia-maq-obra">Obra / Local</label><select id="dia-maq-obra"><option value="">— Selecione a obra —</option></select></div>
+        <div class="fg"><label for="dia-maq-obra">Obra / Local</label><input type="text" id="dia-maq-obra" list="lista-obras" placeholder="Digite ou escolha a obra" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
         <div class="fg" style="margin-bottom:0"><label for="dia-maq-obs">Observações</label><input type="text" id="dia-maq-obs" placeholder="Opcional" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
       </div>
       <div class="btn-row">
@@ -146,6 +147,8 @@
     <button class="nbt" data-tab="diaria-maq" onclick="showTabFC('diaria-maq',this,'b')"><svg viewBox="0 0 24 24"><rect x="1" y="7" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Máq.</button>
     <button class="nbt" data-tab="relatorio" onclick="showTabFC('relatorio',this,'b')"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Relatório</button>
   </nav>
+  <datalist id="dia-func-list"></datalist>
+  <datalist id="lista-obras"></datalist>
 </div>
 
 <!-- ══ REFEIÇÕES ══════════════════════════════════════════ -->

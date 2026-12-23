@@ -1,5 +1,31 @@
 const fmtBRL=v=>'R$ '+(parseFloat(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 
+/* ── FUNCIONÁRIO LIVRE NAS DIÁRIAS ───────────────────────────
+   O campo Funcionário aceita nome digitado livremente. Se o nome
+   corresponder a um funcionário cadastrado (ignorando maiúsculas e
+   acentos), o lançamento é vinculado ao cadastro; caso contrário,
+   recebe uma chave estável "livre-..." para agrupar/filtrar no
+   relatório sem apagar o registro na limpeza de órfãos. */
+function normalizarNomeFunc(nome){
+  return String(nome==null?'':nome).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+}
+function chaveFuncLivre(nome){
+  const txt=normalizarNomeFunc(nome);
+  const base=txt.replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'func';
+  let hash=0;
+  for(let i=0;i<txt.length;i++){hash=((hash<<5)-hash+txt.charCodeAt(i))|0;}
+  return ('livre-'+base+'-'+(hash>>>0).toString(36)).slice(0,64);
+}
+function encontrarFuncPorNome(nome){
+  const alvo=normalizarNomeFunc(nome);
+  if(!alvo)return null;
+  return DB.func.find(function(f){return normalizarNomeFunc(f.nome)===alvo;})||null;
+}
+function chaveDiariaFunc(d){
+  if(d&&d.funcId)return String(d.funcId);
+  return chaveFuncLivre(d&&d.nome||'');
+}
+
 /* ── CADASTRO DE FUNCIONÁRIOS ─────────────────────────────── */
 function cadastrarFunc(){
   const nome=document.getElementById('func-nome').value.trim();
@@ -84,14 +110,15 @@ function salvarEdicaoFunc(){
 
 /* ── LANÇAMENTO DE DIÁRIA ──────────────────────────────────── */
 function fillDiaSel(){
-  const sel=document.getElementById('dia-func');const cur=sel.value;
-  let opts='<option value="">— Selecione —</option>';
-  DB.func.forEach(function(f){
-    if(f.situacao&&f.situacao!=='ativo')return;
-    try{opts+=`<option value="${f.id}">${esc(f.nome)}</option>`;}catch(e){console.warn('Erro ao listar funcionario na diaria:',f,e);}
-  });
-  sel.innerHTML=opts;
-  if(cur)sel.value=cur;
+  const dl=document.getElementById('dia-func-list');
+  if(dl){
+    const nomes=[];
+    DB.func.forEach(function(f){
+      if(f.situacao&&f.situacao!=='ativo')return;
+      if(f.nome)nomes.push(f.nome);
+    });
+    dl.innerHTML=nomes.map(function(n){return `<option value="${esc(n)}"></option>`;}).join('');
+  }
   autoValor();
   if(!document.getElementById('dia-dt').value)document.getElementById('dia-dt').value=todayISO();
   atualizarTipoDiaPorData();
@@ -99,9 +126,10 @@ function fillDiaSel(){
   atualizarResumoHorasDiaria();
 }
 function autoValor(){
-  const id=document.getElementById('dia-func').value;
-  const f=DB.func.find(x=>x.id===id);
-  document.getElementById('dia-funcao').value=f?f.funcao:'';
+  const texto=document.getElementById('dia-func')?.value||'';
+  const f=encontrarFuncPorNome(texto);
+  const campo=document.getElementById('dia-funcao');
+  if(campo)campo.value=f?(f.funcao||''):'';
 }
 function atualizarTipoDiaPorData(prefix=''){
   const data=document.getElementById(prefix+'dia-dt')?.value;
@@ -173,12 +201,11 @@ function atualizarResumoHorasDiaria(prefix=''){
   return dados;
 }
 function salvarDiaria(){
-  const funcId=document.getElementById('dia-func').value;
+  const nomeDigitado=document.getElementById('dia-func').value.trim();
   const dt=document.getElementById('dia-dt').value;
-  if(!funcId){toast('Selecione o funcionário!','err');return;}
+  if(!nomeDigitado){toast('Informe o funcionário!','err');return;}
   if(!dt){toast('Informe a data!','err');return;}
-  const f=DB.func.find(x=>x.id===funcId);
-  if(!f){toast('Funcionário não encontrado. Atualize a lista e tente novamente!','err');return;}
+  const f=encontrarFuncPorNome(nomeDigitado);
   const horas=atualizarResumoHorasDiaria();
   if(horas.modoCalculo==='horas'){
     if(!horas.saida){toast('Informe o horário de saída!','err');return;}
@@ -188,7 +215,11 @@ function salvarDiaria(){
   }
   const obra=document.getElementById('dia-obra').value.trim();
   const obs=document.getElementById('dia-obs').value.trim();
-  DB.diarias=[...DB.diarias,{id:uid(),tipo:'func',funcId,nome:f.nome,funcao:f.funcao,valor:f.valor||0,dt,obra,status:'pendente',obs,ts:new Date().toISOString(),...horas}];
+  const funcId=f?f.id:chaveFuncLivre(nomeDigitado);
+  const nome=f?f.nome:nomeDigitado;
+  const funcao=f?(f.funcao||''):'';
+  const valor=f?(Number(f.valor)||0):0;
+  DB.diarias=[...DB.diarias,{id:uid(),tipo:'func',funcId,nome,funcao,valor,dt,obra,status:'pendente',obs,ts:new Date().toISOString(),...horas}];
   limparDiaria(true);toast('Diária salva!');
   agendarBackupLocal();
 }
@@ -204,7 +235,9 @@ function filtrarDiariasPorFuncionario(diarias,funcionarioId=''){
 }
 function renderDiaList(){
   const el=document.getElementById('dia-list');if(!el)return;
-  const funcionarioId=document.getElementById('dia-func')?.value||'';
+  const textoFunc=document.getElementById('dia-func')?.value||'';
+  const alvoFunc=encontrarFuncPorNome(textoFunc);
+  const funcionarioId=String(textoFunc).trim()?(alvoFunc?alvoFunc.id:chaveFuncLivre(textoFunc)):'';
   const dias=filtrarDiariasPorFuncionario(DB.diarias,funcionarioId).sort((a,b)=>b.dt.localeCompare(a.dt)||b.ts.localeCompare(a.ts));
   const cntEl=document.getElementById('dia-list-cnt');if(cntEl)cntEl.textContent=dias.length;
   if(!dias.length){el.innerHTML=`<div class="empty"><div class="ei">📄</div><p>${funcionarioId?'Nenhuma diária registrada para este funcionário':'Nenhuma diária registrada'}</p></div>`;return;}
@@ -243,10 +276,12 @@ async function excluirDiaDireto(id){
   toast('Diária excluída e sincronizada.');
 }
 async function excluirTodasDiarias(){
-  const funcionarioId=document.getElementById('dia-func')?.value||'';
+  const textoFunc=document.getElementById('dia-func')?.value||'';
+  const alvoFunc=encontrarFuncPorNome(textoFunc);
+  const funcionarioId=String(textoFunc).trim()?(alvoFunc?alvoFunc.id:chaveFuncLivre(textoFunc)):'';
   const todas=filtrarDiariasPorFuncionario(DB.diarias,funcionarioId);
   if(!todas.length){toast('Nenhuma diária para excluir.','err');return;}
-  const nome=funcionarioId?(DB.func.find(f=>f.id===funcionarioId)||{}).nome:'todos os funcionários';
+  const nome=funcionarioId?(alvoFunc?alvoFunc.nome:((DB.func.find(f=>f.id===funcionarioId)||{}).nome||String(textoFunc).trim())):'todos os funcionários';
   if(!(await confirmarAcao('Excluir TODAS as '+todas.length+' diária(s) de '+nome+'?\n\nEsta ação não pode ser desfeita.')))return;
   const ids=new Set(todas.map(d=>d.id));
   DB.diarias=DB.diarias.filter(d=>!ids.has(d.id));
@@ -257,14 +292,8 @@ async function excluirTodasDiarias(){
 }
 function abrirEditDia(id){
   const d=DB.diarias.find(x=>x.id===id);if(!d)return;
-  const sel=document.getElementById('edt-dia-func');
-  let optsEdt='';
-  DB.func.forEach(function(f){
-    try{optsEdt+=`<option value="${f.id}">${esc(f.nome)}</option>`;}catch(e){console.warn('Erro ao listar funcionario na edicao de diaria:',f,e);}
-  });
-  sel.innerHTML=optsEdt;
   document.getElementById('edt-dia-id').value=d.id;
-  sel.value=d.funcId;
+  document.getElementById('edt-dia-func').value=d.nome||'';
   document.getElementById('edt-dia-dt').value=d.dt;
   document.getElementById('edt-dia-jornada').value=String(d.jornada||8);
   document.getElementById('edt-dia-tipo').value=d.tipoDia||'normal';
@@ -276,17 +305,23 @@ function abrirEditDia(id){
   document.getElementById('edt-dia-almoco-fim').value=d.almocoFim||'';
   document.getElementById('edt-dia-trabalhou-almoco').value=d.trabalhouAlmoco?'sim':'nao';
   atualizarResumoHorasDiaria('edt-');
-  setObraSelectValue('edt-dia-obra',d.obra||'');
+  document.getElementById('edt-dia-obra').value=d.obra||'';
   document.getElementById('edt-dia-obs').value=d.obs||'';
   abrirModalA11y('modal-dia');
 }
 function fecharModalDia(){fecharModalA11y('modal-dia');}
 function salvarEdicaoDia(){
   const id=document.getElementById('edt-dia-id').value;
-  const funcId=document.getElementById('edt-dia-func').value;
+  const nomeDigitado=document.getElementById('edt-dia-func').value.trim();
   const dt=document.getElementById('edt-dia-dt').value;
-  if(!funcId||!dt){toast('Selecione funcionário e data!','err');return;}
-  const f=DB.func.find(x=>x.id===funcId)||{nome:'—',funcao:'—'};
+  if(!nomeDigitado||!dt){toast('Informe funcionário e data!','err');return;}
+  const existente=DB.diarias.find(x=>x.id===id);
+  const f=encontrarFuncPorNome(nomeDigitado);
+  const mesmoLivre=!f&&existente&&normalizarNomeFunc(existente.nome)===normalizarNomeFunc(nomeDigitado);
+  const funcId=f?f.id:(mesmoLivre&&existente.funcId?existente.funcId:chaveFuncLivre(nomeDigitado));
+  const nome=f?f.nome:nomeDigitado;
+  const funcao=f?(f.funcao||''):(mesmoLivre?(existente.funcao||''):'');
+  const valor=f?(Number(f.valor)||0):(mesmoLivre?(Number(existente.valor)||0):0);
   const horas=atualizarResumoHorasDiaria('edt-');
   if(horas.modoCalculo==='horas'){
     if(!horas.saida){toast('Informe o horário de saída!','err');return;}
@@ -295,7 +330,7 @@ function salvarEdicaoDia(){
     if((horas.almocoInicio&&!horas.almocoFim)||(!horas.almocoInicio&&horas.almocoFim)){toast('Informe início e fim do horário de almoço!','err');return;}
   }
   DB.diarias=DB.diarias.map(d=>d.id===id?{
-    ...d,funcId,nome:f.nome,funcao:f.funcao,dt,
+    ...d,funcId,nome,funcao,valor,dt,
     ...horas,
     obra:document.getElementById('edt-dia-obra').value.trim(),
     obs:document.getElementById('edt-dia-obs').value.trim()
@@ -357,7 +392,7 @@ function abrirEditDiaMaq(id){
   document.getElementById('edt-diamaq-id').value=d.id;
   sel.value=d.funcId;
   document.getElementById('edt-diamaq-dt').value=d.dt;
-  setObraSelectValue('edt-diamaq-obra',d.obra||'');
+  document.getElementById('edt-diamaq-obra').value=d.obra||'';
   document.getElementById('edt-diamaq-obs').value=d.obs||'';
   abrirModalA11y('modal-dia-maq');
 }
@@ -398,14 +433,22 @@ function limparFilfFuncSelecao(){
 }
 function fillFilFunc(){
   const tipo=document.getElementById('filf-tipo')?.value||'func';
-  const sel=document.getElementById('filf-func');const cur=getFilfFuncsSelecionados();
-  if(tipo==='maq'){
-    const eqsComDia=DB.eqs.filter(function(e){return DB.diarias.some(function(d){return d.tipo==='maq'&&d.funcId===e.id;});});
-    sel.innerHTML=eqsComDia.map(function(e){return`<option value="${e.id}">${esc(e.mod)} — ${esc(e.emp)}</option>`;}).join('');
-  }else{
-    const funcsComDia=DB.func.filter(function(f){return DB.diarias.some(function(d){return(d.tipo||'func')==='func'&&d.funcId===f.id;});});
-    sel.innerHTML=funcsComDia.map(function(f){return`<option value="${f.id}">${esc(f.nome)} — ${esc(f.funcao)}</option>`;}).join('');
-  }
+  const sel=document.getElementById('filf-func');if(!sel)return;
+  const cur=getFilfFuncsSelecionados();
+  // Lista a partir das próprias diárias: inclui funcionários/equipamentos
+  // cadastrados e também nomes digitados livremente no lançamento.
+  const mapa={};
+  DB.diarias.forEach(function(d){
+    if((d.tipo||'func')!==tipo)return;
+    const k=chaveDiariaFunc(d);
+    if(!mapa[k])mapa[k]={nome:d.nome||'—',funcao:d.funcao||''};
+    if(!mapa[k].funcao&&d.funcao)mapa[k].funcao=d.funcao;
+  });
+  const keys=Object.keys(mapa).sort(function(a,b){return String(mapa[a].nome).localeCompare(String(mapa[b].nome),'pt-BR');});
+  sel.innerHTML=keys.map(function(k){
+    const g=mapa[k];
+    return `<option value="${esc(k)}">${esc(g.nome)}${g.funcao?' — '+esc(g.funcao):''}</option>`;
+  }).join('');
   // re-marca a seleção anterior que ainda existir na lista
   Array.from(sel.options||[]).forEach(function(o){o.selected=cur.indexOf(o.value)!==-1;});
 }
@@ -433,7 +476,7 @@ function renderRelFunc(){
   const fFuncs=getFilfFuncsSelecionados();
   const fIni=document.getElementById('filf-ini')?.value||'';
   const fFim=document.getElementById('filf-fim')?.value||'';
-  if(fFuncs.length)dias=dias.filter(function(d){return fFuncs.indexOf(d.funcId)!==-1;});
+  if(fFuncs.length)dias=dias.filter(function(d){return fFuncs.indexOf(chaveDiariaFunc(d))!==-1;});
   if(fIni)dias=dias.filter(function(d){return d.dt>=fIni;});
   if(fFim)dias=dias.filter(function(d){return d.dt<=fFim;});
   const totalHoras=dias.reduce(function(s,d){return s+Number(d.horasExtras??((Number(d.extraTotalMin)||0)/60))||s;},0);
@@ -449,10 +492,11 @@ function renderRelFunc(){
   if(summaryEl){summaryEl.style.display=dias.length?'block':'none';summaryEl.innerHTML=dias.length?`<div class="ct">📊 Resumo do período</div><div class="g3" style="margin-bottom:0"><div class="field-summary"><strong>${formatarHorasDiaria(horasAcumuladas)}</strong><small>Horas acumuladas</small></div><div class="field-summary"><strong>${diariasConvertidas} diária(s)</strong><small>Convertidas de ${jornadaResumo}h · saldo ${formatarHorasDiaria(saldoHoras)}</small></div><div class="field-summary"><strong>${totalDiarias}</strong><small>Diárias lançadas</small></div></div><div style="margin-top:10px;color:var(--mu);font-size:12px">Extras totais: <strong>${formatarHorasDiaria(totalHoras)}</strong> · almoço: ${formatarHorasDiaria(totalAlmoco)} · após 17h/fim de semana: ${formatarHorasDiaria(totalApos17+totalFimSemana)} · ${dias.length} registro(s)</div>`:'';}
   const porFunc={};
   dias.forEach(function(d){
-    if(!porFunc[d.funcId])porFunc[d.funcId]={nome:d.nome,funcao:d.funcao,itens:[]};
-    porFunc[d.funcId].itens.push(d);
+    const k=chaveDiariaFunc(d);
+    if(!porFunc[k])porFunc[k]={nome:d.nome||'—',funcao:d.funcao||'',itens:[]};
+    porFunc[k].itens.push(d);
   });
-  const funcKeys=Object.keys(porFunc).sort(function(a,b){return porFunc[a].nome.localeCompare(porFunc[b].nome,'pt-BR');});
+  const funcKeys=Object.keys(porFunc).sort(function(a,b){return String(porFunc[a].nome).localeCompare(String(porFunc[b].nome),'pt-BR');});
   const emptyEl=document.getElementById('relfc-empty');
   const listEl=document.getElementById('relfc-list');
   if(!dias.length){
@@ -505,7 +549,7 @@ function printRelatorioFunc(){
   const fFuncs=getFilfFuncsSelecionados();
   const fIni=document.getElementById('filf-ini')?.value||'';
   const fFim=document.getElementById('filf-fim')?.value||'';
-  if(fFuncs.length)dias=dias.filter(d=>fFuncs.indexOf(d.funcId)!==-1);
+  if(fFuncs.length)dias=dias.filter(d=>fFuncs.indexOf(chaveDiariaFunc(d))!==-1);
   if(fIni)dias=dias.filter(d=>d.dt>=fIni);
   if(fFim)dias=dias.filter(d=>d.dt<=fFim);
   if(!dias.length){toast('Nenhum dado para imprimir!','err');return;}
@@ -517,7 +561,7 @@ function printRelatorioFunc(){
   /* REL-FIX: nomes dos itens selecionados (mostra no cabeçalho do relatório) */
   const lblSel=tipo==='maq'?'Equipamentos':'Funcionários';
   const selNomes=fFuncs.map(function(id){
-    const d=dias.find(function(x){return x.funcId===id;});
+    const d=dias.find(function(x){return chaveDiariaFunc(x)===id;});
     if(d)return d.nome;
     const eq=DB.eqs.find(function(e){return e.id===id;});
     if(eq)return eq.mod;
@@ -528,8 +572,8 @@ function printRelatorioFunc(){
   const formato=document.getElementById('filf-formato')?.value||'detalhado';
   if(tipo==='func'&&formato==='resumo'){
     const agrupado={};
-    dias.forEach(function(d){if(!agrupado[d.funcId])agrupado[d.funcId]={nome:d.nome,funcao:d.funcao,itens:[]};agrupado[d.funcId].itens.push(d);});
-    const linhas=Object.keys(agrupado).sort(function(a,b){return agrupado[a].nome.localeCompare(agrupado[b].nome,'pt-BR');}).map(function(id){const g=agrupado[id];return `<tr><td><strong>${esc(g.nome)}</strong></td><td>${esc(g.funcao||'—')}</td><td class="num"><strong>${totalDiariasFuncionario(g.itens)}</strong></td></tr>`;}).join('');
+    dias.forEach(function(d){const k=chaveDiariaFunc(d);if(!agrupado[k])agrupado[k]={nome:d.nome||'—',funcao:d.funcao||'',itens:[]};agrupado[k].itens.push(d);});
+    const linhas=Object.keys(agrupado).sort(function(a,b){return String(agrupado[a].nome).localeCompare(String(agrupado[b].nome),'pt-BR');}).map(function(id){const g=agrupado[id];return `<tr><td><strong>${esc(g.nome)}</strong></td><td>${esc(g.funcao||'—')}</td><td class="num"><strong>${totalDiariasFuncionario(g.itens)}</strong></td></tr>`;}).join('');
     abrirRelatorio(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Resumo de Diárias</title>${relKitCSS('#c41c1c','portrait')}</head><body>
 <div class="hdr">
   <div class="hdr-left">${logoEmpresaHTML(34)}<div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">Resumo de Diárias — Funcionários — ${esc(EMP_CIDADE())}</div></div></div>
@@ -543,10 +587,11 @@ function printRelatorioFunc(){
   }
   const porFunc={};
   dias.forEach(function(d){
-    if(!porFunc[d.funcId])porFunc[d.funcId]={nome:d.nome,funcao:d.funcao,itens:[]};
-    porFunc[d.funcId].itens.push(d);
+    const k=chaveDiariaFunc(d);
+    if(!porFunc[k])porFunc[k]={nome:d.nome||'—',funcao:d.funcao||'',itens:[]};
+    porFunc[k].itens.push(d);
   });
-  const funcKeys=Object.keys(porFunc).sort(function(a,b){return porFunc[a].nome.localeCompare(porFunc[b].nome,'pt-BR');});
+  const funcKeys=Object.keys(porFunc).sort(function(a,b){return String(porFunc[a].nome).localeCompare(String(porFunc[b].nome),'pt-BR');});
   // colunas só entram quando existem nos dados do período
   const temHorasMode=dias.some(function(d){return(d.modoCalculo||'diaria')==='horas';});
   const temExtras=dias.some(function(d){return (Number(d.horasExtras??((Number(d.extraTotalMin)||0)/60))||0)>0;});
@@ -568,7 +613,7 @@ function printRelatorioFunc(){
     }).join('');
     const conversao=conversaoHorasFuncionario(itens);
     const lancadas=itens.filter(function(d){return(d.modoCalculo||'diaria')==='diaria';}).length;
-    return `<div class="stitle">${icone} ${esc(g.nome)} — ${esc(g.funcao)}</div>
+    return `<div class="stitle">${icone} ${esc(g.nome)} — ${esc(g.funcao||'—')}</div>
     <table>
       <thead>${pTh}</thead>
       <tbody>${linhas}</tbody>

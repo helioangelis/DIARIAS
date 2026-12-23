@@ -395,7 +395,7 @@
   <div class="modal-box">
     <div class="modal-title" id="modal-dia-title">✎ Editar Diária <button type="button" class="modal-close" onclick="fecharModalDia()" aria-label="Fechar modal" data-modal-close>✕</button></div>
     <input type="hidden" id="edt-dia-id">
-    <div class="fg"><label for="edt-dia-func">Funcionário *</label><select id="edt-dia-func"></select></div>
+    <div class="fg"><label for="edt-dia-func">Funcionário *</label><input type="text" id="edt-dia-func" list="dia-func-list" placeholder="Digite o nome do funcionário" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
     <div class="fg"><label for="edt-dia-dt">Data *</label><input type="date" id="edt-dia-dt" onchange="atualizarTipoDiaPorData('edt-');atualizarResumoHorasDiaria('edt-')"></div>
     <div class="g2" style="margin-bottom:12px">
       <div class="fg" id="edt-dia-jornada-wrap" style="margin-bottom:0"><label for="edt-dia-jornada">Jornada do dia</label><select id="edt-dia-jornada" onchange="atualizarResumoHorasDiaria('edt-')"><option value="8">8 horas</option><option value="9">9 horas</option></select></div>
@@ -414,7 +414,7 @@
       <div class="fg" style="margin-bottom:0"><label for="edt-dia-trabalhou-almoco">Trabalhou durante o almoço?</label><select id="edt-dia-trabalhou-almoco" onchange="atualizarResumoHorasDiaria('edt-')"><option value="nao">Não — descontar intervalo</option><option value="sim">Sim — contar intervalo</option></select></div>
       <div class="fg" style="margin-bottom:0"><label>Resultado automático</label><div id="edt-dia-horas-resumo" class="field-summary">Extra almoço: 0h · Após 17h: 0h · Total: 0h</div></div>
     </div>
-    <div class="fg"><label for="edt-dia-obra">Obra / Local</label><select id="edt-dia-obra"><option value="">— Selecione a obra —</option></select></div>
+    <div class="fg"><label for="edt-dia-obra">Obra / Local</label><input type="text" id="edt-dia-obra" list="lista-obras" placeholder="Digite ou escolha a obra" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
     <div class="fg" style="margin-bottom:0"><label for="edt-dia-obs">Observações</label><input type="text" id="edt-dia-obs" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
     <div class="btn-row" style="margin-top:6px">
       <button class="btn btn-ok" onclick="salvarEdicaoDia()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Salvar Alterações</button>
@@ -430,7 +430,7 @@
     <input type="hidden" id="edt-diamaq-id">
     <div class="fg"><label for="edt-diamaq-eq">Equipamento *</label><select id="edt-diamaq-eq"></select></div>
     <div class="fg"><label for="edt-diamaq-dt">Data *</label><input type="date" id="edt-diamaq-dt"></div>
-    <div class="fg"><label for="edt-diamaq-obra">Obra / Local</label><select id="edt-diamaq-obra"><option value="">— Selecione a obra —</option></select></div>
+    <div class="fg"><label for="edt-diamaq-obra">Obra / Local</label><input type="text" id="edt-diamaq-obra" list="lista-obras" placeholder="Digite ou escolha a obra" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
     <div class="fg" style="margin-bottom:0"><label for="edt-diamaq-obs">Observações</label><input type="text" id="edt-diamaq-obs" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
     <div class="btn-row" style="margin-top:6px">
       <button class="btn btn-ok" onclick="salvarEdicaoDiaMaq()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Salvar Alterações</button>

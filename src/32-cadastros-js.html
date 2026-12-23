@@ -217,7 +217,7 @@ function salvarEdicaoObra(){
    preservando o valor atualmente selecionado em cada um. */
 function popularSelectsObra(){
   const obras=[...DB.obras].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-  ['eq-obra','edt-eq-obra','dia-obra','edt-dia-obra','rdo-lan-obra','rlan-obra','edt-reflan-obra','rrel-obra','transp-destino','trel-destino','matmov-obra','matmov-fil-obra'].forEach(id=>{
+  ['eq-obra','edt-eq-obra','rdo-lan-obra','rlan-obra','edt-reflan-obra','rrel-obra','transp-destino','trel-destino','matmov-obra','matmov-fil-obra'].forEach(id=>{
     const sel=document.getElementById(id);if(!sel)return;
     const cur=sel.value;
     let opts=obras.map(o=>`<option value="${esc(o.nome)}">${esc(o.nome)}</option>`).join('');
@@ -226,6 +226,13 @@ function popularSelectsObra(){
     sel.innerHTML=`<option value="">${placeholder}</option>`+opts;
     sel.value=cur||'';
   });
+  // Módulo de diárias: Obra/Local é texto livre com sugestões (datalist).
+  const dl=document.getElementById('lista-obras');
+  if(dl){
+    const extras=(DB.diarias||[]).map(d=>String(d.obra||'').trim()).filter(Boolean);
+    const nomes=[...new Set(obras.map(o=>o.nome).concat(extras))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    dl.innerHTML=nomes.map(n=>`<option value="${esc(n)}"></option>`).join('');
+  }
 }
 /* Define o valor de um <select> de obra, criando uma opção temporária
    se o valor não estiver no cadastro central (ex: dado antigo/editado). */
