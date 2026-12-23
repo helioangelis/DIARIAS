@@ -157,6 +157,7 @@ jobs:
 
           - APK: angelis-gerenciamento.apk (Android)
           - Alteracoes: diarias e relatorio de diarias (funcionario e obra com digitacao livre)
+          - Atualizacao: canal proprio do DIARIAS (GitHub Releases deste repositorio)
           - SHA-256: sha-apk.txt
           EOF
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

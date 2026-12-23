@@ -1,18 +1,16 @@
 <script>
 const APP_VERSION='__APP_VERSION__';
 const APP_BUILD=Number('__APP_BUILD__')||0;
-const APP_UPDATE_MANIFEST='https://apontaiapp.web.app/updates/manifest.json';
-const APP_UPDATE_MANIFEST_ALT='https://angelis-gerenciamento.web.app/updates/manifest.json';
-const APP_GITHUB_RELEASES='https://api.github.com/repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100';
+const APP_GITHUB_RELEASES='https://api.github.com/repos/helioangelis/DIARIAS/releases?per_page=100';
 let _updateBusy=false;
 function _versaoNumerica(v){return String(v||'0').split('.').map(n=>parseInt(n)||0).slice(0,3).reduce((n,x)=>n*1000+x,0);}
 function _atualizacaoDisponivel(info){return info.build>APP_BUILD||(_versaoNumerica(info.version)>_versaoNumerica(APP_VERSION));}
 function _normalizarSha256(v){const raw=String(v||'').trim().replace(/^sha256:/i,'');return/^[a-f0-9]{64}$/i.test(raw)?raw.toLowerCase():null;}
-function _urlAtualizacaoAutorizada(url){return/^https:\/\/github\.com\/helioangelis\/Angelis-Gerenciamento-Releases\/releases\/download\//i.test(String(url||''));}
-function _releaseAssetFromGithub(releases,platform){
+function _urlAtualizacaoAutorizada(url){return/^https:\/\/github\.com\/helioangelis\/DIARIAS\/releases\/download\//i.test(String(url||''));}
+function _releaseAssetFromGithub(releases){
   if(!Array.isArray(releases))return null;
-  const desktop=platform==='desktop',tagPattern=desktop?/^angelis(?:-desktop)?-(\d+)$/i:/^angelis(?:-build)?-(\d+)$/i;
-  const fileName=desktop?'angelis-gerenciamento-desktop.exe':'angelis-gerenciamento.apk';
+  const tagPattern=/^diarias-(\d+)$/i;
+  const fileName='angelis-gerenciamento.apk';
   return releases.filter(function(release){return release&&!release.draft&&!release.prerelease;}).map(function(release){
     const match=String(release.tag_name||'').match(tagPattern);if(!match)return null;
     const file=(release.assets||[]).find(function(asset){return asset.name===fileName&&asset.browser_download_url;});if(!file)return null;
@@ -55,34 +53,14 @@ async function verificarAtualizacao(){
   if(btn){btn.classList.add('busy');btn.querySelector('span').textContent='…';}
   try{
     const desktop=!!window.angelisDesktop;
-    const platform=desktop?'desktop':'apk';
-    const manifestURL=String(APP_UPDATE_MANIFEST);
-    let manifestResult=null;
-    try{manifestResult=await _buscarJSON(`${manifestURL}?t=${Date.now()}`,{Accept:'application/json'});}
-    catch(e){
-      console.warn('Manifesto principal indisponível; tentando canal alternativo:',e);
-      manifestResult=await _buscarJSON(`${APP_UPDATE_MANIFEST_ALT}?t=${Date.now()}`,{Accept:'application/json'});
-    }
-    const results=await Promise.allSettled([
-      Promise.resolve(manifestResult),
-      _buscarJSON(APP_GITHUB_RELEASES,{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
-    ]);
-    let asset=null;
-    if(results[0].status==='fulfilled'){
-      const manifest=results[0].value||{};
-      asset=desktop?manifest.desktop:manifest.apk;
-      if(asset&&(!_urlAtualizacaoAutorizada(asset.url)||!_normalizarSha256(asset.sha256)))asset=null;
-    }else console.warn('Manifesto Firebase indisponível; tentando GitHub Releases:',results[0].reason);
-    if(results[1].status==='fulfilled'){
-      const releaseAsset=_releaseAssetFromGithub(results[1].value,platform);
-      if(releaseAsset&&(!asset||(Number(releaseAsset.build)||0)>(Number(asset.build)||0))){
-        if(_normalizarSha256(releaseAsset.sha256))asset=releaseAsset;
-      }
-    }else console.warn('GitHub Releases indisponível:',results[1].reason);
-    if(!asset?.url)throw new Error('Nenhum instalador disponível para esta plataforma.');
+    let releases;
+    try{releases=await _buscarJSON(APP_GITHUB_RELEASES,{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});}
+    catch(e){console.warn('GitHub Releases indisponível:',e);throw new Error('Não foi possível acessar o canal de atualização do DIARIAS.');}
+    const asset=_releaseAssetFromGithub(releases);
+    if(!asset?.url)throw new Error('Nenhum APK publicado para atualização do DIARIAS.');
     if(!_urlAtualizacaoAutorizada(asset.url))throw new Error('Link de atualização não autorizado.');
     const sha256=_normalizarSha256(asset.sha256);
-    if(!sha256)throw new Error('Atualização sem hash SHA-256 no manifesto.');
+    if(!sha256)throw new Error('Atualização sem hash SHA-256 na release.');
     const info={version:String(asset.version||'0.0'),build:Number(asset.build)||0};
     if(!_atualizacaoDisponivel(info)){toast(`Você já está na versão ${APP_VERSION} (build ${APP_BUILD||'local'}).`,'ok');return;}
     if(desktop&&window.angelisDesktop.downloadAndInstall){

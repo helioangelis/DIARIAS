@@ -17,21 +17,20 @@ const firebaseConfig = fs.readFileSync(path.join(root, 'firebase.json'), 'utf8')
 const deployScript = fs.readFileSync(path.join(root, 'scripts', 'deploy-firebase-manifest.js'), 'utf8');
 const checks = [
   ['botão Atualizar presente', source.includes('onclick="verificarAtualizacao()"')],
-  ['consulta o manifesto público Firebase', source.includes('apontaiapp.web.app/updates/manifest.json') && source.includes('angelis-gerenciamento.web.app/updates/manifest.json')],
-  ['consulta GitHub Releases como fallback público', source.includes('api.github.com/repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100') && source.includes('_releaseAssetFromGithub')],
-  ['consulta Firebase e GitHub em paralelo com timeout', source.includes('Promise.allSettled') && source.includes("setTimeout(function(){controller.abort();},7000)")],
+  ['consulta somente GitHub Releases do DIARIAS', source.includes('api.github.com/repos/helioangelis/DIARIAS/releases?per_page=100') && !source.includes('/updates/manifest.json') && source.includes('_releaseAssetFromGithub')],
+  ['consulta GitHub Releases com timeout', !source.includes('APP_UPDATE_MANIFEST') && source.includes("setTimeout(function(){controller.abort();},7000)")],
   ['deploy REST clona o live e altera somente manifest.json', deployScript.includes('/channels/live') && deployScript.includes('/versions:clone') && deployScript.includes("'/updates/manifest.json'") && deployScript.includes('finalize: false')],
   ['compara versão e build', source.includes('_atualizacaoDisponivel') && source.includes('APP_BUILD')],
-  ['seleciona APK para download', source.includes('manifest.apk') && source.includes('asset.url')],
-  ['consulta manifesto com CORS e cache busting', source.includes("mode:'cors'") && source.includes("?t=${Date.now()}")],
+  ['seleciona APK para download', source.includes('angelis-gerenciamento.apk') && source.includes('asset.url')],
+  ['consulta GitHub com CORS e sem cache', source.includes("mode:'cors'") && source.includes("cache:'no-store'")],
   ['valida origem do link antes do download', source.includes('Link de atualização não autorizado') && source.includes('_urlAtualizacaoAutorizada')],
-  ['allowlist de download limitada ao repositório de release', (() => {
+  ['allowlist de download limitada ao repositório DIARIAS', (() => {
     const fn = (source.match(/function _urlAtualizacaoAutorizada\([^)]*\)\{.*?\}/) || [''])[0];
-    return source.includes('_urlAtualizacaoAutorizada') && fn.includes('helioangelis\\/Angelis-Gerenciamento-Releases\\/releases\\/download\\/') && !/web\.app|hosting|googleapis|firebase/i.test(fn);
+    return source.includes('_urlAtualizacaoAutorizada') && fn.includes('helioangelis\\/DIARIAS\\/releases\\/download\\/') && !/web\.app|hosting|googleapis|firebase/i.test(fn);
   })()],
-  ['todas as plataformas exigem SHA-256 do manifesto', source.includes('Atualização sem hash SHA-256 no manifesto.') && source.includes('_normalizarSha256') && !source.includes('Atualização desktop sem hash')],
+  ['atualização exige SHA-256 da release', source.includes('Atualização sem hash SHA-256 na release.') && source.includes('_normalizarSha256') && !source.includes('Atualização desktop sem hash')],
   ['ponte desktop exposta com contextBridge', preload.includes('contextBridge.exposeInMainWorld') && preload.includes('angelisDesktop')],
-  ['download desktop restrito ao repositório de release', main.includes("'/helioangelis/Angelis-Gerenciamento-Releases/releases/download/'") && main.includes("'release-assets.githubusercontent.com'") && main.includes("'objects.githubusercontent.com'") && main.includes('allowCdn') && !main.includes('apontaiapp.web.app')],
+  ['download desktop restrito ao repositório DIARIAS', main.includes("'/helioangelis/DIARIAS/releases/download/'") && main.includes("'release-assets.githubusercontent.com'") && main.includes("'objects.githubusercontent.com'") && main.includes('allowCdn') && !main.includes('apontaiapp.web.app')],
   ['desktop exige e verifica SHA-256 antes de abrir', main.includes('Hash SHA-256 da atualização não informado') && main.includes('sha256Arquivo(destino)') && main.includes('shell.openPath(destino)') && main.indexOf('sha256Arquivo(destino)') < main.indexOf('shell.openPath(destino)')],
   ['IPC do updater valida a origem (senderFrame — SEC-07)', main.includes('frameAutorizado(event)') && main.includes("event.senderFrame.url") && main.includes("path.join(__dirname, '..', 'www', 'index.html')")],
   ['manifesto inclui campo sha256', writeManifest.includes('sha256') && writeManifest.includes('<sha256|caminho-local>')],
@@ -43,7 +42,7 @@ const checks = [
   ['release usa o token do proprio repositorio', workflowUni.includes('GH_TOKEN: ${{ github.token }}') && workflowUni.includes('-R "$GITHUB_REPOSITORY"') && !workflowUni.includes('RELEASES_REPO_TOKEN')],
   ['workflow nao depende do canal publico do Apont.AI', !workflowUni.includes('apontaiapp.web.app') && !workflowUni.includes('Angelis-Gerenciamento-Releases') && !workflowUni.includes('angelis-gerenciamento.web.app')],
   ['uma unica release por build (tag diarias-N)', !workflowUni.includes('action-gh-release') && workflowUni.includes('TAG="diarias-${BUILD_NUM}"') && (workflowUni.match(/gh release (view|create|edit|upload)/g) || []).length >= 4 && !workflowUni.includes('site-build-')],
-  ['fallback do updater aceita tag unica e antigas', source.includes('/^angelis(?:-desktop)?-(\\d+)$/i') && source.includes('/^angelis(?:-build)?-(\\d+)$/i')],
+  ['updater aceita tag diarias-N', source.includes('/^diarias-(\\d+)$/i')],
   ['release dentro do proprio repositorio privado', workflowUni.includes('repos/$GITHUB_REPOSITORY/releases') && !workflowUni.includes('helioangelis/Angelis-Gerenciamento-Releases') && !workflowUni.includes('RELEASES_REPO_TOKEN')],
   ['instalaveis nao sao publicados no site', !workflowUni.includes('angelis-gerenciamento.apk www/updates') && !workflowUni.includes('angelis-gerenciamento-desktop.exe www/updates') && !workflowUni.includes('app-release.apk www/updates') && !workflowUni.includes('.exe www/updates')],
   ['APK publicado como asset da release', workflowUni.includes('gh release upload') && workflowUni.includes('sha256sum') && workflowUni.includes('angelis-gerenciamento.apk') && !workflowUni.includes('upload-artifact') && !workflowUni.includes('download-artifact')],
@@ -63,27 +62,28 @@ vm.runInNewContext(`${source.slice(helperStart, helperEnd)}\nthis.normalize = _n
 if (helperContext.normalize('SHA256:ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789') !== 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789') {
   throw new Error('FAIL normaliza digest SHA-256');
 }
-if (helperContext.authorized('https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-desktop-17/angelis-gerenciamento-desktop.exe') !== true) {
-  throw new Error('FAIL allowlist aceita repositório de release');
+if (helperContext.authorized('https://github.com/helioangelis/DIARIAS/releases/download/diarias-85/angelis-gerenciamento.apk') !== true) {
+  throw new Error('FAIL allowlist aceita repositório DIARIAS');
 }
-if (helperContext.authorized('https://github.com/outro/repo/releases/download/x/y.exe') !== false) {
+if (helperContext.authorized('https://github.com/outro/repo/releases/download/x/y.apk') !== false) {
   throw new Error('FAIL allowlist rejeita outro repositório');
 }
-if (helperContext.authorized('https://apontaiapp.web.app/updates/angelis-gerenciamento-desktop.exe') !== false) {
-  throw new Error('FAIL allowlist rejeita hosting do site');
+if (helperContext.authorized('https://apontaiapp.web.app/updates/angelis-gerenciamento.apk') !== false) {
+  throw new Error('FAIL allowlist rejeita hosting externo');
 }
-console.log('PASS helpers SHA-256 e allowlist do repositório de release');
+console.log('PASS helpers SHA-256 e allowlist do repositório DIARIAS');
 
 const selectedRelease = helperContext.selectRelease([
-  { tag_name: 'angelis-build-49', name: 'Angelis v1.0.0 — build 49', assets: [{ name: 'angelis-gerenciamento.apk', browser_download_url: 'https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-build-49/angelis-gerenciamento.apk', digest: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }] },
-  { tag_name: 'angelis-build-52', name: 'Angelis v1.2.0 — build 52', assets: [{ name: 'angelis-gerenciamento.apk', browser_download_url: 'https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-build-52/angelis-gerenciamento.apk', digest: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' }] },
-  { tag_name: 'angelis-desktop-90', name: 'Angelis Desktop', assets: [{ name: 'angelis-gerenciamento-desktop.exe', browser_download_url: 'https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-desktop-90/angelis-gerenciamento-desktop.exe', digest: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc' }] },
-  { tag_name: 'angelis-build-99', draft: true, assets: [{ name: 'angelis-gerenciamento.apk', browser_download_url: 'https://example.invalid/draft.apk' }] },
-], 'apk');
-if (selectedRelease.build !== 52 || selectedRelease.version !== '1.2.0' || !selectedRelease.url.endsWith('/angelis-build-52/angelis-gerenciamento.apk') || selectedRelease.sha256 !== 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb') {
-  throw new Error('FAIL seleciona a Release APK publicada mais recente com digest');
+  { tag_name: 'diarias-84', name: 'DIARIAS - build 84', body: 'Build DIARIAS 84 (v1.0.0) - APK somente.', assets: [{ name: 'angelis-gerenciamento.apk', browser_download_url: 'https://github.com/helioangelis/DIARIAS/releases/download/diarias-84/angelis-gerenciamento.apk', digest: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }] },
+  { tag_name: 'diarias-85', name: 'DIARIAS - build 85', body: 'Build DIARIAS 85 (v1.2.0) - APK somente.', assets: [{ name: 'angelis-gerenciamento.apk', browser_download_url: 'https://github.com/helioangelis/DIARIAS/releases/download/diarias-85/angelis-gerenciamento.apk', digest: 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' }] },
+  { tag_name: 'diarias-90', name: 'DIARIAS - build 90', assets: [{ name: 'angelis-gerenciamento-desktop.exe', browser_download_url: 'https://github.com/helioangelis/DIARIAS/releases/download/diarias-90/angelis-gerenciamento-desktop.exe', digest: 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc' }] },
+  { tag_name: 'diarias-99', draft: true, assets: [{ name: 'angelis-gerenciamento.apk', browser_download_url: 'https://example.invalid/draft.apk' }] },
+  { tag_name: 'angelis-build-99', name: 'Angelis v9.0.0 - build 99', assets: [{ name: 'angelis-gerenciamento.apk', browser_download_url: 'https://github.com/helioangelis/DIARIAS/releases/download/angelis-build-99/angelis-gerenciamento.apk', digest: 'sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd' }] },
+]);
+if (selectedRelease.build !== 85 || selectedRelease.version !== '1.2.0' || !selectedRelease.url.endsWith('/diarias-85/angelis-gerenciamento.apk') || selectedRelease.sha256 !== 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb') {
+  throw new Error('FAIL seleciona a Release APK mais recente do DIARIAS com digest');
 }
-console.log('PASS seletor escolhe a Release APK mais recente e ignora Desktop/drafts');
+console.log('PASS seletor escolhe a Release APK mais recente do DIARIAS e ignora drafts/outras tags');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'angelis-manifest-'));
 const binPath = path.join(tmp, 'installer.bin');

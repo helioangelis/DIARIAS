@@ -4,7 +4,7 @@ const fs = require('fs');
 const https = require('https');
 const crypto = require('crypto');
 
-const RELEASE_DOWNLOAD_PREFIX = '/helioangelis/Angelis-Gerenciamento-Releases/releases/download/';
+const RELEASE_DOWNLOAD_PREFIX = '/helioangelis/DIARIAS/releases/download/';
 const RELEASE_CDN_HOSTS = new Set([
   'release-assets.githubusercontent.com',
   'objects.githubusercontent.com',
