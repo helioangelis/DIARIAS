@@ -1,0 +1,37 @@
+/* ══ MENU SUPERIOR DESKTOP ═════════════════════════════════ */
+function fecharDesktopMenus(){
+  document.querySelectorAll('.desktop-menu-dropdown.show').forEach(function(menu){menu.classList.remove('show');});
+  document.querySelectorAll('.desktop-menu-btn[aria-expanded="true"]').forEach(function(btn){btn.setAttribute('aria-expanded','false');});
+}
+function toggleDesktopMenu(id,event){
+  if(event)event.stopPropagation();
+  const menu=document.getElementById(id);if(!menu)return;
+  const abrir=!menu.classList.contains('show');
+  fecharDesktopMenus();
+  if(abrir){
+    menu.classList.add('show');
+    const btn=menu.parentElement.querySelector('.desktop-menu-btn');
+    if(btn)btn.setAttribute('aria-expanded','true');
+  }
+}
+document.addEventListener('click',function(event){
+  if(!event.target.closest('#desktop-menu'))fecharDesktopMenus();
+});
+
+/* ══ SUB-TAB NAV — DIÁRIAS ═════════════════════════════════ */
+function showTabFC(id,btn,type){
+  _ativarAba('#screen-funcctrl','tab-fc-',id,'funcctrl-scroll');
+  if(id==='diaria'){fillDiaSel();renderDiaList();}
+  if(id==='relatorio'){fillFilFunc();renderRelFunc();}
+}
+
+/* Preenche o datalist de sugestões de obra usado no campo livre Obra/Local.
+   O campo continua aceitando qualquer texto digitado. */
+function popularSelectsObra(){
+  const dl=document.getElementById('lista-obras');
+  if(!dl)return;
+  const obras=[...(DB.obras||[])].map(o=>String(o&&o.nome||'').trim()).filter(Boolean);
+  const extras=(DB.diarias||[]).map(d=>String(d.obra||'').trim()).filter(Boolean);
+  const nomes=[...new Set(obras.concat(extras))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  dl.innerHTML=nomes.map(n=>`<option value="${esc(n)}"></option>`).join('');
+}

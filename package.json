@@ -2,7 +2,7 @@
   "name": "angelis-gerenciamento",
   "version": "1.8.1",
   "private": true,
-  "description": "Apont.AI — gestão de equipamentos, funcionários e obras",
+  "description": "DIARIAS — controle de diárias de funcionários e relatório de pagamentos",
   "main": "electron/main.js",
   "scripts": {
     "sync": "cap sync android",
@@ -44,7 +44,7 @@
   },
   "build": {
     "appId": "br.com.angelis.gerenciamento.desktop",
-    "productName": "Apont.AI",
+    "productName": "DIARIAS",
     "files": [
       "electron/**/*",
       "www/**/*"

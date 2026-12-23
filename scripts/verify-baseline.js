@@ -19,9 +19,9 @@ const apkWorkflow = read('.github/workflows/build-unificado.yml');
 const versionName = read('VERSION_NAME').trim();
 const workflows = fs.readdirSync(path.join(root, '.github/workflows')).filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'));
 
-check('manifest lists modular source files', manifest.length >= 15 && manifest.includes('31-script-core.html'), `${manifest.length} arquivos`);
-check('source size matches build-62 scale', modulos.length > 470000, `${modulos.length} bytes`);
-check('app title is Apont.AI', modulos.includes('<title>Apont.AI</title>'));
+check('manifest lists modular source files', manifest.length >= 10 && manifest.includes('31-script-core.html'), `${manifest.length} arquivos`);
+check('source size matches DIARIAS scale', modulos.length > 150000, `${modulos.length} bytes`);
+check('app title is DIARIAS', modulos.includes('<title>DIARIAS</title>'));
 // Fragments de JS puro NAO podem conter tags <script>: o 31-script-core.html abre
 // o script principal e o 38-finais-js.html o fecha; uma tag no meio quebra o parse
 // e despeja codigo cru na tela. Bundle precisa ter pares balanceados (3 vendor + principal + relatorio).
@@ -40,10 +40,11 @@ check('Firebase configuration points to own project', modulos.includes('projectI
 check('update channel uses own Firebase Hosting', modulos.includes('https://apontaiapp.web.app/updates/manifest.json') && modulos.includes('https://angelis-gerenciamento.web.app/updates/manifest.json'));
 const allowlistFn = (modulos.match(/function _urlAtualizacaoAutorizada\([^)]*\)\{.*?\}/) || [''])[0];
 check('updater allowlist limited to release repository', modulos.includes('_urlAtualizacaoAutorizada') && /helioangelis\\\/Angelis-Gerenciamento-Releases\\\/releases\\\/download\\\//.test(allowlistFn) && !/web\.app|hosting|googleapis|firebase/i.test(allowlistFn), allowlistFn || 'função não encontrada');
-check('all core modules remain in source', ['RDO', 'TRANSPORTE', 'REFEIÇÕES', 'CHEGADA/SAÍDA DE MATERIAIS'].every((marker) => modulos.includes(marker)));
+check('DIARIAS mantém apenas Diárias e Relatório de Diárias', ['id="screen-funcctrl"', 'id="modal-dia"', 'id="tab-fc-diaria"', 'id="tab-fc-relatorio"'].every((marker) => modulos.includes(marker)) && !['screen-cadastros', 'screen-maquinas', 'screen-refeicao', 'screen-rdo', 'screen-transporte', 'screen-suporte', 'tab-fc-cadastro', 'tab-fc-diaria-maq'].some((id) => modulos.includes(`id="${id}"`)));
+check('campos Funcionário e Obra seguem livres com sugestões', modulos.includes('id="dia-func"') && modulos.includes('list="dia-func-list"') && modulos.includes('id="dia-obra" list="lista-obras"') && modulos.includes('id="edt-dia-obra" list="lista-obras"'));
 check('GitHub token is not embedded', !/ghp_[A-Za-z0-9]{20,}/.test(modulos));
 check('real operational backup is absent', !fs.existsSync(path.join(root, 'CTM-backup.json')) && !fs.existsSync(path.join(root, 'Angelis-backup.json')));
-check('generated bundle is large enough', bundle.length > 470000, `${bundle.length} bytes`);
+check('generated bundle is large enough', bundle.length > 150000, `${bundle.length} bytes`);
 
 // reconstruir o bundle a partir dos módulos (igual ao build.js) e comparar
 const appVersion = process.env.APP_VERSION || versionName || '0.0';
@@ -57,9 +58,9 @@ check('installed version/build appears in desktop Help and mobile home', modulos
 check('compiled bundle substitutes both displayed version/build labels', bundle.split(versionText).length - 1 === 2 && !bundle.includes('__APP_VERSION__') && !bundle.includes('__APP_BUILD__'), versionText);
 
 check('Capacitor app id', capacitor.appId === 'br.com.angelis.gerenciamento');
-check('Capacitor app name', capacitor.appName === 'Apont.AI');
+check('Capacitor app name', capacitor.appName === 'DIARIAS');
 check('Android package', androidGradle.includes('br.com.angelis.gerenciamento'));
-check('Android label', strings.includes('<string name="app_name">Apont.AI</string>'));
+check('Android label', strings.includes('<string name="app_name">DIARIAS</string>'));
 check('build unificado habilitado e workflows separados removidos', workflows.includes('build-unificado.yml') && !workflows.includes('build-apk.yml') && !workflows.includes('build-desktop.yml') && !workflows.includes('deploy-site.yml') && !workflows.includes('deploy-landing.yml') && !workflows.includes('security-scan.yml'), workflows.join(', '));
 check('workflow unificado tem dispatch manual', read('.github/workflows/build-unificado.yml').includes('workflow_dispatch'));
 check('APK pipeline builds release', apkWorkflow.includes('assembleRelease') && apkWorkflow.includes('app-release.apk'));
@@ -88,4 +89,4 @@ for (const item of checks) {
   console.log(`${item.ok ? 'PASS' : 'FAIL'} ${item.name}${item.detail ? ` (${item.detail})` : ''}`);
 }
 if (failed.length) process.exit(1);
-console.log(`Baseline Angelis (build-62 base + multiempresa): ${checks.length} checks passed.`);
+console.log(`Baseline DIARIAS: ${checks.length} checks passed.`);

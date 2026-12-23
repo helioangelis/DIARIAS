@@ -25,89 +25,6 @@ function chaveDiariaFunc(d){
   if(d&&d.funcId)return String(d.funcId);
   return chaveFuncLivre(d&&d.nome||'');
 }
-
-/* ── CADASTRO DE FUNCIONÁRIOS ─────────────────────────────── */
-function cadastrarFunc(){
-  const nome=document.getElementById('func-nome').value.trim();
-  const tel=document.getElementById('func-tel').value.trim();
-  const cpf=document.getElementById('func-cpf').value.trim();
-  const pix=document.getElementById('func-pix').value.trim();
-  const funcao=document.getElementById('func-funcao').value.trim();
-  const valor=parseFloat(document.getElementById('func-valor').value)||0;
-  const tipo=document.getElementById('func-tipo').value||'diarista';
-  const situacao=document.getElementById('func-situacao').value||'ativo';
-  if(!nome){toast('Informe o nome do funcionário!','err');return;}
-  if(!funcao){toast('Informe a função do funcionário!','err');return;}
-  DB.func=[...DB.func,{id:uid(),nome,tel,cpf,pix,funcao,valor,tipo,situacao}];
-  ['func-nome','func-tel','func-cpf','func-pix','func-funcao','func-valor'].forEach(id=>document.getElementById(id).value='');
-  renderFuncList();toast('Funcionário cadastrado!');
-  agendarBackupLocal();
-}
-function renderFuncList(){
-  const el=document.getElementById('func-list');if(!el)return;
-  const fs=DB.func;
-  const bT=document.getElementById('nb-cnt-f'),bTn=document.getElementById('tnb-cnt-f');
-  if(bT){bT.textContent=fs.length;bT.className='nbadge'+(fs.length>0?' visible':'');}
-  if(bTn)bTn.textContent=fs.length;
-  if(!fs.length){el.innerHTML='<div class="empty"><div class="ei">👷</div><p>Nenhum funcionário cadastrado</p></div>';return;}
-  el.innerHTML='<div class="eqlist">'+fs.map(f=>`
-    <div class="eqitem">
-      <div style="flex:1;min-width:0">
-        <div class="eqname">👤 ${esc(f.nome)}</div>
-        <div class="eqsub">🔧 ${esc(f.funcao)} — 💰 ${fmtBRL(f.valor)}/diária · ${esc(f.tipo==='clt'?'CLT':'Diarista')}</div>
-        <div class="eqsub">${f.tel?'📞 '+esc(f.tel):''}${f.tel&&f.cpf?' · ':''}${f.cpf?'🆔 '+esc(f.cpf):''}</div>
-        ${f.pix?`<div class="eqsub">🔑 PIX: ${esc(f.pix)}</div>`:''}
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-        <span class="tag" style="${f.situacao&&f.situacao!=='ativo'?'background:rgba(196,28,28,.12);color:var(--er)':''}">${esc(f.situacao==='demitido'?'Demitido':f.situacao==='inativo'?'Inativo':'Ativo')}</span>
-        <button class="btn btn-edit btn-sm" onclick="abrirEditFunc('${escId(f.id)}')">✎ Editar</button>
-        <button class="btn btn-er btn-sm" onclick="deletarFunc('${escId(f.id)}')">✕</button>
-      </div>
-    </div>`).join('')+'</div>';
-}
-async function deletarFunc(id){
-  const f=DB.func.find(x=>x.id===id);
-  const qtd=DB.diarias.filter(d=>d.funcId===id).length;
-  const msg=qtd>0
-    ?`Remover este funcionário?\n\nIsso também excluirá ${qtd} diária(s) registrada(s) para "${f?.nome||''}".\n\nEsta ação não pode ser desfeita.`
-    :'Remover este funcionário?';
-  if(!(await confirmarAcao(msg)))return;
-  DB.func=DB.func.filter(x=>x.id!==id);
-  DB.diarias=DB.diarias.filter(d=>d.funcId!==id);
-  renderFuncList();
-  toast(qtd>0?`Funcionário e ${qtd} diária(s) removidos.`:'Funcionário removido.');
-}
-function abrirEditFunc(id){
-  const f=DB.func.find(x=>x.id===id);if(!f)return;
-  document.getElementById('edt-func-id').value=f.id;
-  document.getElementById('edt-func-nome').value=f.nome||'';
-  document.getElementById('edt-func-tel').value=f.tel||'';
-  document.getElementById('edt-func-cpf').value=f.cpf||'';
-  document.getElementById('edt-func-pix').value=f.pix||'';
-  document.getElementById('edt-func-funcao').value=f.funcao||'';
-  document.getElementById('edt-func-valor').value=f.valor||'';
-  const et=document.getElementById('edt-func-tipo');if(et)et.value=f.tipo||'diarista';
-  const es=document.getElementById('edt-func-situacao');if(es)es.value=f.situacao||'ativo';
-  abrirModalA11y('modal-func');
-}
-function fecharModalFunc(){fecharModalA11y('modal-func');}
-function salvarEdicaoFunc(){
-  const id=document.getElementById('edt-func-id').value;
-  const nome=document.getElementById('edt-func-nome').value.trim();
-  const tel=document.getElementById('edt-func-tel').value.trim();
-  const cpf=document.getElementById('edt-func-cpf').value.trim();
-  const pix=document.getElementById('edt-func-pix').value.trim();
-  const funcao=document.getElementById('edt-func-funcao').value.trim();
-  const valor=parseFloat(document.getElementById('edt-func-valor').value)||0;
-  const et=document.getElementById('edt-func-tipo'),es=document.getElementById('edt-func-situacao');
-  const tipo=et?et.value:'diarista',situacao=es?es.value:'ativo';
-  if(!nome){toast('Informe o nome do funcionário!','err');return;}
-  if(!funcao){toast('Informe a função do funcionário!','err');return;}
-  DB.func=DB.func.map(f=>f.id===id?{...f,nome,tel,cpf,pix,funcao,valor,tipo,situacao}:f);
-  fecharModalFunc();renderFuncList();toast('Funcionário atualizado!');
-  agendarBackupLocal();
-}
-
 /* ── LANÇAMENTO DE DIÁRIA ──────────────────────────────────── */
 function fillDiaSel(){
   const dl=document.getElementById('dia-func-list');
@@ -271,7 +188,7 @@ async function excluirDiaDireto(id){
   DB.diarias=DB.diarias.filter(d=>d.id!==id);
   if(DB.diarias.length===antes){toast('Diária não encontrada.','err');return;}
   fsPush('ctm_diarias',DB.diarias);
-  renderDiaList();renderDiaMaqList();renderRelFunc();
+  renderDiaList();renderRelFunc();
   agendarBackupLocal();
   toast('Diária excluída e sincronizada.');
 }
@@ -286,7 +203,7 @@ async function excluirTodasDiarias(){
   const ids=new Set(todas.map(d=>d.id));
   DB.diarias=DB.diarias.filter(d=>!ids.has(d.id));
   fsPush('ctm_diarias',DB.diarias);
-  renderDiaList();renderDiaMaqList();renderRelFunc();
+  renderDiaList();renderRelFunc();
   agendarBackupLocal();
   toast(todas.length+' diária(s) excluída(s) e sincronizada(s).');
 }
@@ -337,88 +254,6 @@ function salvarEdicaoDia(){
   }:d);
   fecharModalDia();renderDiaList();renderRelFunc();toast('Diária atualizada!');
   agendarBackupLocal();
-}
-function fillDiaMaqSel(){
-  const sel=document.getElementById('dia-maq-eq');const cur=sel.value;
-  sel.innerHTML='<option value="">— Selecione —</option>'+
-    DB.eqs.map(function(e){return`<option value="${e.id}">${esc(e.mod)} — ${esc(e.emp)}</option>`;}).join('');
-  if(cur)sel.value=cur;
-  if(!document.getElementById('dia-maq-dt').value)document.getElementById('dia-maq-dt').value=todayISO();
-}
-function limparDiariaMaq(){
-  ['dia-maq-obra','dia-maq-obs'].forEach(function(id){document.getElementById(id).value='';});
-  document.getElementById('dia-maq-eq').value='';
-  document.getElementById('dia-maq-dt').value=todayISO();
-}
-function salvarDiariaMaq(){
-  const eqId=document.getElementById('dia-maq-eq').value;
-  const dt=document.getElementById('dia-maq-dt').value;
-  if(!eqId){toast('Selecione o equipamento!','err');return;}
-  if(!dt){toast('Informe a data!','err');return;}
-  const eq=DB.eqs.find(function(x){return x.id===eqId;});
-  const obra=document.getElementById('dia-maq-obra').value.trim();
-  const obs=document.getElementById('dia-maq-obs').value.trim();
-  DB.diarias=[...DB.diarias,{id:uid(),tipo:'maq',funcId:eqId,nome:eq.mod,funcao:eq.emp,valor:0,dt,obra,status:'pendente',obs,ts:new Date().toISOString()}];
-  limparDiariaMaq();renderDiaMaqList();toast('Diária de máquina salva!');
-  agendarBackupLocal();
-}
-function renderDiaMaqList(){
-  const el=document.getElementById('dia-maq-list');if(!el)return;
-  const dias=[...DB.diarias].filter(function(d){return d.tipo==='maq';}).sort(function(a,b){return b.dt.localeCompare(a.dt)||b.ts.localeCompare(a.ts);});
-  const cntEl=document.getElementById('dia-maq-list-cnt');if(cntEl)cntEl.textContent=dias.length;
-  if(!dias.length){el.innerHTML='<div class="empty"><div class="ei">📄</div><p>Nenhuma diária de máquina registrada</p></div>';return;}
-  el.innerHTML=dias.map(function(d){
-    return `<div class="dia-card">
-      <div class="dia-avatar">${iniciaisDia(d.nome)}</div>
-      <div class="dia-info">
-        <div class="dia-name">${esc(d.nome)}</div>
-        <div class="dia-meta">
-          <span>📅 ${fmtDate(d.dt)}</span>
-          <span>🏢 ${esc(d.funcao)}</span>
-          ${d.obra?`<span>🏗 ${esc(d.obra)}</span>`:''}
-        </div>
-      </div>
-      <div class="dia-actions">
-        <button class="btn btn-edit btn-sm" onclick="abrirEditDiaMaq('${escId(d.id)}')">✎</button>
-        <button class="btn btn-er btn-sm" onclick="excluirDiaDireto('${escId(d.id)}')">✕</button>
-      </div>
-    </div>`;
-  }).join('');
-}
-function abrirEditDiaMaq(id){
-  const d=DB.diarias.find(function(x){return x.id===id;});if(!d)return;
-  const sel=document.getElementById('edt-diamaq-eq');
-  sel.innerHTML=DB.eqs.map(function(e){return`<option value="${e.id}">${esc(e.mod)} — ${esc(e.emp)}</option>`;}).join('');
-  document.getElementById('edt-diamaq-id').value=d.id;
-  sel.value=d.funcId;
-  document.getElementById('edt-diamaq-dt').value=d.dt;
-  document.getElementById('edt-diamaq-obra').value=d.obra||'';
-  document.getElementById('edt-diamaq-obs').value=d.obs||'';
-  abrirModalA11y('modal-dia-maq');
-}
-function fecharModalDiaMaq(){fecharModalA11y('modal-dia-maq');}
-function salvarEdicaoDiaMaq(){
-  const id=document.getElementById('edt-diamaq-id').value;
-  const eqId=document.getElementById('edt-diamaq-eq').value;
-  const dt=document.getElementById('edt-diamaq-dt').value;
-  if(!eqId||!dt){toast('Selecione equipamento e data!','err');return;}
-  const eq=DB.eqs.find(function(x){return x.id===eqId;})||{mod:'—',emp:'—'};
-  DB.diarias=DB.diarias.map(function(d){return d.id===id?Object.assign({},d,{
-    funcId:eqId,nome:eq.mod,funcao:eq.emp,dt,
-    obra:document.getElementById('edt-diamaq-obra').value.trim(),
-    obs:document.getElementById('edt-diamaq-obs').value.trim()
-  }):d;});
-  fecharModalDiaMaq();renderDiaMaqList();renderRelFunc();toast('Diária de máquina atualizada!');
-  agendarBackupLocal();
-}
-function setRelfTipo(tipo){
-  document.getElementById('filf-tipo').value=tipo;
-  document.getElementById('btn-relf-func').className='mode-btn'+(tipo==='func'?' active':'');
-  document.getElementById('btn-relf-maq').className='mode-btn'+(tipo==='maq'?' active':'');
-  const lbl=document.getElementById('filf-func-label');if(lbl)lbl.textContent=tipo==='maq'?'Equipamento':'Funcionário';
-  limparFilfFuncSelecao();
-  fillFilFunc();
-  renderRelFunc();
 }
 /* ══ REL-FIX: seleção múltipla de funcionários no relatório de diárias ══
    Retorna os ids marcados no filf-func (agora <select multiple>). */
@@ -471,8 +306,7 @@ function conversaoHorasFuncionario(itens){
   return {horas,jornada,convertidas,saldo:horas-convertidas*jornada};
 }
 function renderRelFunc(){
-  const tipo=document.getElementById('filf-tipo')?.value||'func';
-  let dias=[...DB.diarias].filter(function(d){return(d.tipo||'func')===tipo;});
+  let dias=[...DB.diarias].filter(function(d){return(d.tipo||'func')==='func';});
   const fFuncs=getFilfFuncsSelecionados();
   const fIni=document.getElementById('filf-ini')?.value||'';
   const fFim=document.getElementById('filf-fim')?.value||'';
@@ -506,7 +340,7 @@ function renderRelFunc(){
   }
   if(emptyEl)emptyEl.style.display='none';
   const formato=document.getElementById('filf-formato')?.value||'detalhado';
-  if(tipo==='func'&&formato==='resumo'){
+  if(formato==='resumo'){
     if(summaryEl)summaryEl.style.display='none';
     if(listEl)listEl.innerHTML=funcKeys.map(function(key){
       const g=porFunc[key];
@@ -514,7 +348,7 @@ function renderRelFunc(){
     }).join('');
     return;
   }
-  const icone=tipo==='maq'?'🚜':'👷';
+  const icone='👷';
   if(listEl)listEl.innerHTML=funcKeys.map(function(key){
     const g=porFunc[key];
     const itens=[...g.itens].sort(function(a,b){return b.dt.localeCompare(a.dt);});
@@ -539,13 +373,12 @@ function renderRelFunc(){
     return `<div class="card" style="margin-bottom:10px">
       <div class="ct" style="justify-content:space-between">${icone} ${esc(g.nome)}<span class="tag">${itens.length} diária(s)</span></div>
       ${linhas}
-      ${tipo==='func'?`<div class="field-summary" style="margin:10px 0 0;padding:10px;background:var(--s2);border-radius:8px"><strong>Conversão do acumulado</strong><small>${formatarHorasDiaria(conversao.horas)} acumuladas ÷ ${conversao.jornada}h = <b>${conversao.convertidas} diária(s) convertida(s)</b> · saldo: ${formatarHorasDiaria(conversao.saldo)}${lancadas?' · '+lancadas+' diária(s) completa(s) lançada(s)':''}</small></div>`:''}
+      <div class="field-summary" style="margin:10px 0 0;padding:10px;background:var(--s2);border-radius:8px"><strong>Conversão do acumulado</strong><small>${formatarHorasDiaria(conversao.horas)} acumuladas ÷ ${conversao.jornada}h = <b>${conversao.convertidas} diária(s) convertida(s)</b> · saldo: ${formatarHorasDiaria(conversao.saldo)}${lancadas?' · '+lancadas+' diária(s) completa(s) lançada(s)':''}</small></div>
     </div>`;
   }).join('');
 }
 function printRelatorioFunc(){
-  const tipo=document.getElementById('filf-tipo')?.value||'func';
-  let dias=[...DB.diarias].filter(function(d){return(d.tipo||'func')===tipo;});
+  let dias=[...DB.diarias].filter(function(d){return(d.tipo||'func')==='func';});
   const fFuncs=getFilfFuncsSelecionados();
   const fIni=document.getElementById('filf-ini')?.value||'';
   const fFim=document.getElementById('filf-fim')?.value||'';
@@ -556,21 +389,19 @@ function printRelatorioFunc(){
   const now=new Date().toLocaleString('pt-BR');
   const fd=d=>d?d.split('-').reverse().join('/'):'-';
   const periodo=(fIni&&fFim)?`${fd(fIni)} a ${fd(fFim)}`:(fIni?`A partir de ${fd(fIni)}`:(fFim?`Até ${fd(fFim)}`:'Todo o período'));
-  const icone=tipo==='maq'?'🚜':'👷';
-  const tituloTipo=tipo==='maq'?'Máquinas e Equipamentos':'Funcionários';
+  const icone='👷';
+  const tituloTipo='Funcionários';
   /* REL-FIX: nomes dos itens selecionados (mostra no cabeçalho do relatório) */
-  const lblSel=tipo==='maq'?'Equipamentos':'Funcionários';
+  const lblSel='Funcionários';
   const selNomes=fFuncs.map(function(id){
     const d=dias.find(function(x){return chaveDiariaFunc(x)===id;});
     if(d)return d.nome;
-    const eq=DB.eqs.find(function(e){return e.id===id;});
-    if(eq)return eq.mod;
     const f=DB.func.find(function(x){return x.id===id;});
     return f?f.nome:'';
   }).filter(Boolean).sort(function(a,b){return a.localeCompare(b,'pt-BR');});
   const selTxt=selNomes.map(esc).join(', ');
   const formato=document.getElementById('filf-formato')?.value||'detalhado';
-  if(tipo==='func'&&formato==='resumo'){
+  if(formato==='resumo'){
     const agrupado={};
     dias.forEach(function(d){const k=chaveDiariaFunc(d);if(!agrupado[k])agrupado[k]={nome:d.nome||'—',funcao:d.funcao||'',itens:[]};agrupado[k].itens.push(d);});
     const linhas=Object.keys(agrupado).sort(function(a,b){return String(agrupado[a].nome).localeCompare(String(agrupado[b].nome),'pt-BR');}).map(function(id){const g=agrupado[id];return `<tr><td><strong>${esc(g.nome)}</strong></td><td>${esc(g.funcao||'—')}</td><td class="num"><strong>${totalDiariasFuncionario(g.itens)}</strong></td></tr>`;}).join('');
@@ -619,7 +450,7 @@ function printRelatorioFunc(){
       <tbody>${linhas}</tbody>
       <tfoot><tr class="tf"><td colspan="${nCol}"><strong>TOTAL — ${itens.length} lançamento(s) · ${formatarHorasDiaria(itens.reduce((s,d)=>s+(Number(d.horasExtras??((Number(d.extraTotalMin)||0)/60))||0),0))} horas extras</strong></td></tr></tfoot>
     </table>
-    ${tipo==='func'?`<div class="conversion"><strong>CONVERSÃO DO ACUMULADO:</strong> ${formatarHorasDiaria(conversao.horas)} acumuladas ÷ ${conversao.jornada}h = <strong>${conversao.convertidas} diária(s) convertida(s)</strong> · saldo ${formatarHorasDiaria(conversao.saldo)}${lancadas?' · '+lancadas+' diária(s) completa(s) lançada(s)':''}</div>`:''}`;
+    <div class="conversion"><strong>CONVERSÃO DO ACUMULADO:</strong> ${formatarHorasDiaria(conversao.horas)} acumuladas ÷ ${conversao.jornada}h = <strong>${conversao.convertidas} diária(s) convertida(s)</strong> · saldo ${formatarHorasDiaria(conversao.saldo)}${lancadas?' · '+lancadas+' diária(s) completa(s) lançada(s)':''}</div>`;
   }).join('');
   const html=`<!DOCTYPE html><html lang="pt-BR"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -631,717 +462,6 @@ ${relKitCSS("#c41c1c","portrait")}</head><body>
 </div>
 ${blocos}
 </body></html>`;
-  abrirRelatorio(html);
-}
-
-function fillFilSel(){
-  const sel=document.getElementById('fil-eq');const cur=sel.value;
-  const idsComDados=new Set([
-    ...DB.lans.map(l=>l.eqId),
-    ...DB.manuts.map(m=>m.eqId),
-    ...DB.movObra.map(m=>m.eqId),
-    ...DB.abasts.map(a=>a.eqId),
-  ]);
-  const eqsComLan=DB.eqs.filter(e=>idsComDados.has(e.id));
-  sel.innerHTML='<option value="">Todos (resumo)</option>'+
-    eqsComLan.map(e=>`<option value="${e.id}">${esc(e.mod)}${e.obra?' – '+esc(e.obra):''}</option>`).join('');
-  if(cur)sel.value=cur;
-}
-function clearFil(){
-  ['fil-eq','fil-ini','fil-fim'].forEach(id=>{document.getElementById(id).value='';});
-  renderRel();
-}
-async function deletarLan(id){
-  if(!(await confirmarAcao('Excluir este lançamento?')))return;
-  DB.lans=DB.lans.filter(l=>l.id!==id);renderLanList();renderRel();toast('Excluído.');
-}
-
-function renderRel(){
-  let lans=[...DB.lans];
-  const fEq=document.getElementById('fil-eq')?.value||'';
-  const fIni=document.getElementById('fil-ini')?.value||'';
-  const fFim=document.getElementById('fil-fim')?.value||'';
-  if(fEq)lans=lans.filter(l=>l.eqId===fEq);
-  if(fIni)lans=lans.filter(l=>l.dt>=fIni);
-  if(fFim)lans=lans.filter(l=>l.dt<=fFim);
-  lans.sort((a,b)=>b.dt.localeCompare(a.dt));
-
-  const totH  =lans.reduce((s,l)=>s+parseHStr(l.tot),0);
-  const totEfe=lans.reduce((s,l)=>s+parseHStr(l.efe),0);
-  const totAbs=lans.reduce((s,l)=>s+(parseFloat(l.abs)||0),0);
-  const totExtraSums=lans.reduce((s,l)=>s+parseHStr(l.extra),0);
-  const acSums=getActiveCols();
-  document.getElementById('sums').innerHTML=`
-    <div class="sc"><div class="sl">Diárias</div><div class="sv w">${lans.length}</div></div>
-    <div class="sc"><div class="sl">H. Totais</div><div class="sv">${lans.length?fmtH(totH):'—'}</div></div>
-    <div class="sc"><div class="sl">H. Efetivas</div><div class="sv g">${lans.length?fmtH(totEfe):'—'}</div></div>
-    ${acSums.includes('ext')?`<div class="sc"><div class="sl">H. Extras</div><div class="sv b">${lans.length?fmtH(totExtraSums):'—'}</div></div>`:''}
-    ${acSums.includes('abs')?`<div class="sc"><div class="sl">Abastec.</div><div class="sv b">${totAbs.toFixed(0)} L</div></div>`:''}`;
-
-  // Mostrar/ocultar card de campos
-  const camposCard=document.getElementById('campos-card');
-  if(camposCard)camposCard.style.display=fEq?'block':'none';
-
-  // Info do cabeçalho (Equipamento / Obra)
-  const relInfo=document.getElementById('rel-info');
-  if(relInfo){
-    if(fEq){
-      const eq=DB.eqs.find(e=>e.id===fEq);
-      relInfo.style.display='flex';
-      relInfo.innerHTML=`🏗 <strong>${esc(eq?.mod||'—')}</strong>${eq?.obra?' — Obra: '+esc(eq.obra):' — Obra: —'}`;
-    }else if(lans.length){
-      const obras=[...new Set(lans.map(l=>l.obra).filter(Boolean))];
-      relInfo.style.display='flex';
-      relInfo.innerHTML=obras.length
-        ?`🏗 <strong>Obra${obras.length>1?'s':''}:</strong> ${obras.map(esc).join(', ')}`
-        :`🏗 <strong>Obra:</strong> —`;
-    }else{
-      relInfo.style.display='none';
-    }
-  }
-
-  const empty=document.getElementById('rel-empty');
-  // Oculta tudo primeiro
-  ['seq-mobile','seq-desk','rel-cards','rel-desk','rel-resumo-cat'].forEach(id=>{
-    const el=document.getElementById(id);if(el)el.style.display='none';
-  });
-
-  // Manutenções e Chegada/Saída são independentes dos lançamentos diários —
-  // por isso são sempre calculadas, mesmo quando não há lançamento no período.
-  const temManut=renderRelManutSecao(fEq,fIni,fFim);
-  const temMov=renderRelMovSecao(fEq,fIni,fFim);
-
-  if(!lans.length){
-    if(empty){
-      empty.style.display='block';
-      empty.querySelector('p').textContent=(temManut||temMov)
-        ?'Nenhum lançamento diário encontrado neste período (veja manutenção/movimentação abaixo).'
-        :'Nenhum lançamento encontrado';
-    }
-    return;
-  }
-  if(empty)empty.style.display='none';
-
-  if(!fEq){
-    renderSummary(lans);
-  }else{
-    renderDetail(lans);
-  }
-  renderResumoCategoria(lans);
-}
-
-/* ── RELATÓRIO: MANUTENÇÕES no período filtrado (integra ao relatório de máquinas) ── */
-function renderRelManutSecao(fEq,fIni,fFim){
-  const card=document.getElementById('rel-manut-cat');if(!card)return false;
-  let ms=[...DB.manuts];
-  if(fEq)ms=ms.filter(m=>m.eqId===fEq);
-  if(fIni)ms=ms.filter(m=>m.dtIni>=fIni);
-  if(fFim)ms=ms.filter(m=>m.dtIni<=fFim);
-  if(!ms.length){card.style.display='none';return false;}
-  ms.sort((a,b)=>(b.dtIni+b.hIni).localeCompare(a.dtIni+a.hIni));
-
-  const abertas=ms.filter(m=>m.status==='aberta').length;
-  const fechadas=ms.filter(m=>m.status==='fechada');
-  const totalMin=fechadas.reduce((s,m)=>s+(calcDuracaoManut(m)?.totalMin||0),0);
-  document.getElementById('rel-manut-sums').innerHTML=`
-    <div class="ref-tot-card"><div class="ref-tot-label">🔧 Manutenções</div><div class="ref-tot-val">${ms.length}</div></div>
-    <div class="ref-tot-card"><div class="ref-tot-label">⏳ Em andamento</div><div class="ref-tot-val" style="color:var(--red)">${abertas}</div></div>
-    <div class="ref-tot-card"><div class="ref-tot-label">⏱ Tempo parado</div><div class="ref-tot-val" style="color:var(--er)">${fmtDuracaoManut(totalMin)}</div></div>`;
-
-  document.getElementById('rel-manut-lista').innerHTML=ms.map(m=>{
-    const aberta=m.status==='aberta';
-    const dur=calcDuracaoManut(m);
-    return`<div class="info-resumo" style="margin-bottom:8px">
-      <div class="ii"><label>${esc(m.eqMod)}</label><span class="obra">${aberta?'⏳ Em andamento':'✅ '+fmtDuracaoManut(dur.totalMin)}</span></div>
-      <div class="ii"><label>Início</label><span>${fmtDate(m.dtIni)} ${esc(m.hIni)}</span></div>
-      <div class="ii"><label>Fim</label><span>${m.dtFim?fmtDate(m.dtFim)+' '+esc(m.hFim):'—'}</span></div>
-    </div>`;
-  }).join('');
-  card.style.display='block';
-  return true;
-}
-
-/* ── RELATÓRIO: CHEGADA/SAÍDA DA OBRA no período filtrado ── */
-function renderRelMovSecao(fEq,fIni,fFim){
-  const card=document.getElementById('rel-mov-cat');if(!card)return false;
-  let ms=[...DB.movObra];
-  if(fEq)ms=ms.filter(m=>m.eqId===fEq);
-  if(fIni)ms=ms.filter(m=>m.dt>=fIni);
-  if(fFim)ms=ms.filter(m=>m.dt<=fFim);
-  if(!ms.length){card.style.display='none';return false;}
-  ms.sort((a,b)=>(b.dt+b.hora).localeCompare(a.dt+a.hora));
-
-  document.getElementById('rel-mov-lista').innerHTML=ms.map(m=>{
-    const saida=m.tipo==='saida';
-    return`<div class="info-resumo" style="margin-bottom:8px">
-      <div class="ii"><label>${esc(m.eqMod)}</label><span class="obra">${saida?'⬅️ Saída':'➡️ Chegada'}</span></div>
-      <div class="ii"><label>Data/Hora</label><span>${fmtDate(m.dt)} ${esc(m.hora)}</span></div>
-      <div class="ii"><label>Horímetro</label><span>${m.horimetro?esc(m.horimetro)+' h':'—'}</span></div>
-      <div class="ii"><label>Combustível</label><span>${COMBUST_LABEL[m.combustivel]||m.combustivel||'—'}</span></div>
-    </div>`;
-  }).join('');
-  card.style.display='block';
-  return true;
-}
-
-/* ── RESUMO POR CATEGORIA (abastecimento, manutenção, refeição, alimentação) ── */
-function renderResumoCategoria(lans){
-  const el=document.getElementById('rel-resumo-cat');
-  const grid=document.getElementById('rel-resumo-cat-grid');
-  if(!el||!grid)return;
-  if(!lans.length){el.style.display='none';return;}
-  const ac=getActiveCols();
-  const totAbs=lans.reduce((s,l)=>s+(parseFloat(l.abs)||0),0);
-  const tPar  =lans.reduce((s,l)=>s+(parseFloat(l.par)||0),0);
-  const tRef  =lans.reduce((s,l)=>s+(parseFloat(l.ref)||0),0);
-  const tMan  =lans.reduce((s,l)=>s+(parseFloat(l.man)||0),0);
-  const tAli  =lans.reduce((s,l)=>s+(parseFloat(l.ali)||0),0);
-  const qtdAbs=lans.filter(l=>(parseFloat(l.abs)||0)>0).length;
-  const cards=[];
-  if(ac.includes('abs'))cards.push(`<div class="ref-tot-card"><div class="ref-tot-label">⛽ Abastec.</div><div class="ref-tot-val" style="color:var(--bluB)">${totAbs.toFixed(0)} L</div><div class="ref-tot-sub">${qtdAbs} lanç.</div></div>`);
-  if(ac.includes('par'))cards.push(`<div class="ref-tot-card"><div class="ref-tot-label">⏸ Parada</div><div class="ref-tot-val" style="color:var(--warn)">${tPar.toFixed(1)}h</div></div>`);
-  if(ac.includes('ref'))cards.push(`<div class="ref-tot-card"><div class="ref-tot-label">🍽 Refeição</div><div class="ref-tot-val" style="color:var(--ok)">${tRef.toFixed(1)}h</div></div>`);
-  if(ac.includes('man'))cards.push(`<div class="ref-tot-card"><div class="ref-tot-label">🔧 Manut.</div><div class="ref-tot-val" style="color:var(--er)">${tMan.toFixed(1)}h</div></div>`);
-  if(ac.includes('ali'))cards.push(`<div class="ref-tot-card"><div class="ref-tot-label">🍱 Aliment.</div><div class="ref-tot-val" style="color:var(--ok)">${tAli.toFixed(1)}h</div></div>`);
-  if(!cards.length){el.style.display='none';return;}
-  el.style.display='block';
-  grid.innerHTML=cards.join('');
-}
-
-/* ── RESUMO (todos os equipamentos) ──────────────────────── */
-function renderSummary(lans){
-  // agrupar por equipamento
-  const ac=getActiveCols();
-  const showAbs=ac.includes('abs');
-  const showExt=ac.includes('ext');
-  const groups={};
-  lans.forEach(l=>{
-    if(!groups[l.eqId])groups[l.eqId]={eqId:l.eqId,mod:l.mod,emp:l.emp,obra:l.obra,dias:0,totH:0,efeH:0,abs:0,dis:0,extra:0};
-    const g=groups[l.eqId];g.dias++;
-    g.totH+=parseHStr(l.tot);g.efeH+=parseHStr(l.efe);
-    g.abs+=(parseFloat(l.abs)||0);g.dis+=(parseFloat(l.dis)||0);g.extra+=parseHStr(l.extra);
-  });
-  const gs=Object.values(groups);
-
-  // MOBILE
-  const mob=document.getElementById('seq-mobile');
-  if(mob){
-    mob.style.display='flex';
-    mob.innerHTML=gs.map(g=>`
-      <div class="seq-card">
-        <div class="seq-hd">
-          <div>
-            <div class="seq-name">⚙️ ${esc(g.mod)}</div>
-            <div class="seq-emp">🏢 ${esc(g.emp)}</div>
-          </div>
-        </div>
-        <div class="seq-stats">
-          <div class="seq-stat"><div class="seq-n w">${g.dias}</div><div class="seq-l">Total Diárias</div></div>
-          <div class="seq-stat"><div class="seq-n red">${fmtH(g.totH)}</div><div class="seq-l">Total h</div></div>
-          <div class="seq-stat"><div class="seq-n ok">${fmtH(g.efeH)}</div><div class="seq-l">Efetivas</div></div>
-          ${showExt?`<div class="seq-stat"><div class="seq-n bl">${fmtH(g.extra)}</div><div class="seq-l">Extras</div></div>`:''}
-          ${showAbs?`<div class="seq-stat"><div class="seq-n bl">${g.abs.toFixed(0)} L</div><div class="seq-l">Abast.</div></div>`:''}
-        </div>
-      </div>`).join('');
-  }
-  // DESKTOP
-  const desk=document.getElementById('seq-desk');
-  const thead=document.getElementById('seq-thead');
-  const tbody=document.getElementById('seq-body');
-  const tfoot=document.getElementById('seq-foot');
-  if(desk){
-    desk.style.display='block';
-    if(thead)thead.innerHTML=`<tr><th>Equipamento</th><th>Empresa</th><th>Total Diárias</th><th class="th-tot">Total Horas</th>${showExt?'<th>Extras</th>':''}<th>Efetivas</th><th>À Disp.</th>${showAbs?'<th>Abast.</th>':''}</tr>`;
-    if(tbody)tbody.innerHTML=gs.map(g=>`<tr>
-      <td><strong>${esc(g.mod)}</strong></td>
-      <td style="color:var(--mu)">${esc(g.emp)}</td>
-      <td>${g.dias}</td>
-      <td class="td-tot">${fmtH(g.totH)}</td>
-      ${showExt?`<td class="td-tot">${fmtH(g.extra)}</td>`:''}
-      <td class="td-efe">${fmtH(g.efeH)}</td>
-      <td class="td-dis">${g.dis.toFixed(1)}h</td>
-      ${showAbs?`<td>${g.abs.toFixed(0)} L</td>`:''}
-    </tr>`).join('');
-    if(tfoot){
-      const tT=gs.reduce((s,g)=>s+g.totH,0),tE=gs.reduce((s,g)=>s+g.efeH,0),tD=gs.reduce((s,g)=>s+g.dias,0),tA=gs.reduce((s,g)=>s+g.abs,0),tDs=gs.reduce((s,g)=>s+g.dis,0),tEx=gs.reduce((s,g)=>s+g.extra,0);
-      tfoot.innerHTML=`<tr><td colspan="2" style="color:var(--red)">TOTAL — ${gs.length} equip.</td><td>${tD}</td><td class="td-tot">${fmtH(tT)}</td>${showExt?`<td class="td-tot">${fmtH(tEx)}</td>`:''}<td class="td-efe">${fmtH(tE)}</td><td class="td-dis">${tDs.toFixed(1)}h</td>${showAbs?`<td>${tA.toFixed(0)} L</td>`:''}</tr>`;
-    }
-  }
-}
-
-/* ── DETALHE (equipamento específico) ────────────────────── */
-function renderDetail(lans){
-  const ac=getActiveCols();
-  const totH  =lans.reduce((s,l)=>s+parseHStr(l.tot),0);
-  const totEfe=lans.reduce((s,l)=>s+parseHStr(l.efe),0);
-  const totAbs=lans.reduce((s,l)=>s+(parseFloat(l.abs)||0),0);
-  const tPar  =lans.reduce((s,l)=>s+(parseFloat(l.par)||0),0);
-  const tRef  =lans.reduce((s,l)=>s+(parseFloat(l.ref)||0),0);
-  const tMan  =lans.reduce((s,l)=>s+(parseFloat(l.man)||0),0);
-  const tAli  =lans.reduce((s,l)=>s+(parseFloat(l.ali)||0),0);
-  const totDis=lans.reduce((s,l)=>s+(parseFloat(l.dis)||0),0);
-  const totExtra=lans.reduce((s,l)=>s+parseHStr(l.extra),0);
-
-  // MOBILE CARDS
-  const cards=document.getElementById('rel-cards');
-  if(cards){cards.style.display='flex';cards.innerHTML=lans.map(l=>buildCard(l,ac)).join('');}
-
-  // DESKTOP TABLE
-  const desk=document.getElementById('rel-desk');
-  const thead=document.getElementById('data-thead');
-  const tbody=document.getElementById('t-body');
-  const tfoot=document.getElementById('t-foot');
-  if(desk){
-    desk.style.display='block';
-    if(thead)thead.innerHTML=buildTHead(ac);
-    if(tbody)tbody.innerHTML=lans.map(l=>buildTRow(l,ac)).join('');
-    if(tfoot&&lans.length)tfoot.innerHTML=buildTFoot(ac,lans,totH,totEfe,totAbs,tPar,tRef,tMan,tAli,totDis,totExtra);
-  }
-}
-
-/* ══ IMPRIMIR: bloco de Manutenções + Chegada/Saída (reutilizado nos 2 relatórios) ══ */
-function buildManutMovPrintHTML(fEq,fIni,fFim){
-  const fd=d=>d?d.split('-').reverse().join('/'):'-';
-  let out='';
-  let ms=[...DB.manuts];
-  if(fEq)ms=ms.filter(m=>m.eqId===fEq);
-  if(fIni)ms=ms.filter(m=>m.dtIni>=fIni);
-  if(fFim)ms=ms.filter(m=>m.dtIni<=fFim);
-  if(ms.length){
-    ms.sort((a,b)=>(a.dtIni+a.hIni).localeCompare(b.dtIni+b.hIni));
-    const rows=ms.map((m,i)=>{
-      const dur=calcDuracaoManut(m);
-      return`<tr class="${i%2===0?'ev':''}">
-        <td>${esc(m.eqMod)}</td>
-        <td>${fd(m.dtIni)} ${esc(m.hIni)}</td>
-        <td>${m.dtFim?fd(m.dtFim)+' '+esc(m.hFim):'—'}</td>
-        <td>${m.status==='aberta'?'Em andamento':fmtDuracaoManut(dur.totalMin)}</td>
-      </tr>`;
-    }).join('');
-    out+=`<div class="stitle">Manutenções no Período</div>
-    <table>
-      <thead><tr><th>Equipamento</th><th>Início</th><th>Fim</th><th>Tempo Parado</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
-  }
-  let mv=[...DB.movObra];
-  if(fEq)mv=mv.filter(m=>m.eqId===fEq);
-  if(fIni)mv=mv.filter(m=>m.dt>=fIni);
-  if(fFim)mv=mv.filter(m=>m.dt<=fFim);
-  if(mv.length){
-    const{pares,abertos}=_movEquipPares(fEq,fIni,fFim);
-    if(pares.length){
-      const totDiasPares=pares.reduce((s,p)=>s+p.dias,0);
-      const totHorimPares=pares.reduce((s,p)=>s+(p.horas||0),0);
-      const rowsPares=[...pares].sort((a,b)=>a.de.dt.localeCompare(b.de.dt)).map((p,i)=>`<tr class="${i%2===0?'ev':''}">
-        <td>${esc(p.eqMod)}</td>
-        <td>${p.de.tipo==='saida'?'Saída':'Chegada'}<br><span style="color:#888">${fd(p.de.dt)} ${esc(p.de.hora)}${p.de.horimetro?' · '+esc(p.de.horimetro)+'h':''}</span></td>
-        <td>${p.ate.tipo==='saida'?'Saída':'Chegada'}<br><span style="color:#888">${fd(p.ate.dt)} ${esc(p.ate.hora)}${p.ate.horimetro?' · '+esc(p.ate.horimetro)+'h':''}</span></td>
-        <td>${p.dias.toFixed(1)}</td>
-        <td>${p.horas!==null?p.horas.toFixed(1)+' h':'—'}</td>
-      </tr>`).join('');
-      out+=`<div class="stitle">Chegada/Saída da Obra no Período</div>
-      <table>
-        <thead><tr><th>Equipamento</th><th>De</th><th>Até</th><th>Dias</th><th>Diferença Horímetro</th></tr></thead>
-        <tbody>${rowsPares}</tbody>
-        <tfoot><tr class="tf"><td colspan="3"><strong>TOTAL — ${pares.length} movimentação(ões)</strong></td><td>${totDiasPares.toFixed(1)}</td><td>${totHorimPares?totHorimPares.toFixed(1)+' h':'—'}</td></tr></tfoot>
-      </table>`;
-    }
-    if(abertos.length){
-      const rowsAbertos=[...abertos].sort((a,b)=>a.ev.dt.localeCompare(b.ev.dt)).map((a,i)=>`<tr class="${i%2===0?'ev':''}">
-        <td>${esc(a.eqMod)}</td>
-        <td>${a.ev.tipo==='saida'?'Saída':'Chegada'}</td>
-        <td>${fd(a.ev.dt)} ${esc(a.ev.hora)}</td>
-        <td>${a.ev.horimetro?esc(a.ev.horimetro)+' h':'—'}</td>
-      </tr>`).join('');
-      out+=`<div class="stitle">Movimentações em Aberto (sem par registrado)</div>
-      <table>
-        <thead><tr><th>Equipamento</th><th>Tipo</th><th>Data/Hora</th><th>Horímetro</th></tr></thead>
-        <tbody>${rowsAbertos}</tbody>
-      </table>`;
-    }
-  }
-  return out;
-}
-
-function printRelatorio(){
-  let lans=[...DB.lans];
-  const fEq=document.getElementById('fil-eq')?.value||'';
-  const fIni=document.getElementById('fil-ini')?.value||'';
-  const fFim=document.getElementById('fil-fim')?.value||'';
-  if(fEq)lans=lans.filter(l=>l.eqId===fEq);
-  if(fIni)lans=lans.filter(l=>l.dt>=fIni);
-  if(fFim)lans=lans.filter(l=>l.dt<=fFim);
-  lans.sort((a,b)=>a.dt.localeCompare(b.dt));
-  const manutMovHTML=buildManutMovPrintHTML(fEq,fIni,fFim);
-  if(!lans.length&&!manutMovHTML){toast('Nenhum dado para imprimir!','err');return;}
-
-  const eq=fEq?DB.eqs.find(e=>e.id===fEq):null;
-  const acTop=getActiveCols();
-  const totH  =lans.reduce((s,l)=>s+parseHStr(l.tot),0);
-  const totEfe=lans.reduce((s,l)=>s+parseHStr(l.efe),0);
-  const totAbs=lans.reduce((s,l)=>s+(parseFloat(l.abs)||0),0);
-  const totExtraTop=lans.reduce((s,l)=>s+parseHStr(l.extra),0);
-  const fd=d=>d?d.split('-').reverse().join('/'):'-';
-  const periodo=(fIni&&fFim)?`${fd(fIni)} a ${fd(fFim)}`:(fIni?`A partir de ${fd(fIni)}`:(fFim?`Até ${fd(fFim)}`:'Todo o período'));
-  const now=new Date().toLocaleString('pt-BR');
-  const obrasLista=[...new Set(lans.map(l=>l.obra).filter(Boolean))];
-  const obraTxt=eq?(esc(eq.obra)||'—'):(obrasLista.length?obrasLista.map(esc).join(', '):'—');
-
-  let body='';
-  if(!lans.length){
-    // sem lançamentos no período — só manutenção/movimentação (já validado acima que existe algo)
-  }else if(!fEq){
-    /* RESUMO todos equipamentos */
-    const groups={};
-    lans.forEach(l=>{
-      if(!groups[l.eqId])groups[l.eqId]={mod:l.mod,emp:l.emp,obra:l.obra,dias:0,totH:0,efeH:0,abs:0,dis:0,extra:0};
-      const g=groups[l.eqId];g.dias++;
-      g.totH+=parseHStr(l.tot);g.efeH+=parseHStr(l.efe);g.abs+=(parseFloat(l.abs)||0);g.dis+=(parseFloat(l.dis)||0);g.extra+=parseHStr(l.extra);
-    });
-    const gs=Object.values(groups);
-    const rows=gs.map((g,i)=>`<tr class="${i%2===0?'ev':''}">
-      <td><strong>${esc(g.mod)}</strong></td><td>${esc(g.emp)}</td>
-      <td>${g.dias}</td><td class="tot">${fmtH(g.totH)}</td>${acTop.includes('ext')?`<td class="tot">${fmtH(g.extra)}</td>`:''}<td class="efe">${fmtH(g.efeH)}</td>
-      <td class="dis">${g.dis.toFixed(1)}h</td>${acTop.includes('abs')?`<td>${g.abs.toFixed(0)} L</td>`:''}
-    </tr>`).join('');
-    const tT=gs.reduce((s,g)=>s+g.totH,0),tE=gs.reduce((s,g)=>s+g.efeH,0),tD=gs.reduce((s,g)=>s+g.dias,0),tA=gs.reduce((s,g)=>s+g.abs,0),tDs=gs.reduce((s,g)=>s+g.dis,0),tEx=gs.reduce((s,g)=>s+g.extra,0);
-    body=`<div class="stitle">Resumo por Equipamento</div>
-    <table>
-      <thead><tr><th>Equipamento</th><th>Empresa</th><th>Total Diárias</th><th>Total Horas</th>${acTop.includes('ext')?'<th>Extras</th>':''}<th>Efetivas</th><th>À Disp.</th>${acTop.includes('abs')?'<th>Abast.</th>':''}</tr></thead>
-      <tbody>${rows}</tbody>
-      <tfoot><tr class="tf"><td colspan="2"><strong>TOTAIS — ${gs.length} equip.</strong></td><td>${tD}</td><td class="tot">${fmtH(tT)}</td>${acTop.includes('ext')?`<td class="tot">${fmtH(tEx)}</td>`:''}<td class="efe">${fmtH(tE)}</td><td class="dis">${tDs.toFixed(1)}h</td>${acTop.includes('abs')?`<td>${tA.toFixed(0)} L</td>`:''}</tr></tfoot>
-    </table>`;
-  }else{
-    /* DETALHE equipamento específico */
-    const ac=getActiveCols();
-    let pThs='<th>Data</th><th>Equipamento</th>';
-    ac.forEach(id=>{const col=COLS.find(c=>c.id===id);if(col)col.ths.forEach(t=>{pThs+=`<th${id==='tot'?' class="tot-h"':''}>${t}</th>`;});});
-    const pHead=`<tr>${pThs}</tr>`;
-    const tPar=lans.reduce((s,l)=>s+(parseFloat(l.par)||0),0);
-    const tRef=lans.reduce((s,l)=>s+(parseFloat(l.ref)||0),0);
-    const tMan=lans.reduce((s,l)=>s+(parseFloat(l.man)||0),0);
-    const tAli=lans.reduce((s,l)=>s+(parseFloat(l.ali)||0),0);
-    const tDis=lans.reduce((s,l)=>s+(parseFloat(l.dis)||0),0);
-    const pRows=lans.map((l,i)=>{
-      const frac=l.frac?'<sup style="color:#f59e0b;font-size:9px"> frac</sup>':'';
-      let tds=`<td>${fd(l.dt)}${frac}</td><td>${esc(l.mod)}</td>`;
-      if(ac.includes('emp'))tds+=`<td>${esc(l.emp)}</td>`;
-      if(ac.includes('ini'))tds+=`<td>${l.ini||'—'}</td><td>${l.ter||'—'}</td>`;
-      if(ac.includes('tot'))tds+=`<td class="tot">${esc(l.tot)||'—'}</td>`;
-      if(ac.includes('nrm'))tds+=`<td>${l.tot&&!ehFimDeSemana(l.dt)?fmtH(NORMAL_H):'—'}</td>`;
-      if(ac.includes('ext'))tds+=`<td class="tot">${l.extra&&l.extra!=='0'?l.extra:(l.tot?'00h 00m':'—')}</td>`;
-      if(ac.includes('par'))tds+=`<td class="mu">${esc(l.par)||0}h</td>`;
-      if(ac.includes('ref'))tds+=`<td class="mu">${esc(l.ref)||0}h</td>`;
-      if(ac.includes('man'))tds+=`<td class="mu">${esc(l.man)||0}h</td>`;
-      if(ac.includes('ali'))tds+=`<td class="mu">${esc(l.ali)||0}h</td>`;
-      if(ac.includes('dis'))tds+=`<td class="dis">${esc(l.dis)||0}h</td>`;
-      if(ac.includes('efe'))tds+=`<td class="efe">${esc(l.efe)||'—'}</td>`;
-      if(ac.includes('abs'))tds+=`<td>${esc(l.abs)||0} L</td>`;
-      return`<tr class="${i%2===0?'ev':''}">${tds}</tr>`;
-    }).join('');
-    let span=2;if(ac.includes('emp'))span++;if(ac.includes('ini'))span+=2;
-    let fTds=`<td colspan="${span}"><strong>TOTAIS — ${lans.length} diárias</strong></td>`;
-    if(ac.includes('tot'))fTds+=`<td class="tot">${fmtH(totH)}</td>`;
-    if(ac.includes('nrm')){const qtdNrmP=lans.filter(l=>l.tot&&!ehFimDeSemana(l.dt)).length;fTds+=`<td>${qtdNrmP?fmtH(qtdNrmP*NORMAL_H):'—'}</td>`;}
-    if(ac.includes('ext'))fTds+=`<td class="tot">${fmtH(totExtraTop)}</td>`;
-    if(ac.includes('par'))fTds+=`<td class="mu">${tPar.toFixed(1)}h</td>`;
-    if(ac.includes('ref'))fTds+=`<td class="mu">${tRef.toFixed(1)}h</td>`;
-    if(ac.includes('man'))fTds+=`<td class="mu">${tMan.toFixed(1)}h</td>`;
-    if(ac.includes('ali'))fTds+=`<td class="mu">${tAli.toFixed(1)}h</td>`;
-    if(ac.includes('dis'))fTds+=`<td class="dis">${tDis.toFixed(1)}h</td>`;
-    if(ac.includes('efe'))fTds+=`<td class="efe">${fmtH(totEfe)}</td>`;
-    if(ac.includes('abs'))fTds+=`<td>${totAbs.toFixed(0)} L</td>`;
-    body=`<div class="stitle">Detalhamento por Dia</div>
-    <table>
-      <thead>${pHead}</thead><tbody>${pRows}</tbody>
-      <tfoot><tr class="tf">${fTds}</tr></tfoot>
-    </table>`;
-  }
-  body+=manutMovHTML;
-
-  const html=`<!DOCTYPE html><html lang="pt-BR"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Relatório da frota${eq?' – '+esc(eq.mod):''}</title>
-${relKitCSS("#1a3a8a","landscape")}</head><body>
-<div class="hdr">
-  <div class="hdr-left">
-    ${logoEmpresaHTML(36)}
-    <div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">Relatório de Controle de Equipamentos — ${esc(EMP_CIDADE())}</div></div>
-  </div>
-  <div class="pi"><div>Emitido em:</div><div><strong>${now}</strong></div><div>Total: <strong>${lans.length} diárias</strong></div></div>
-</div>
-<div class="ibox">
-  <div class="ii"><label>Equipamento</label><span>${eq?esc(eq.mod):'Todos os equipamentos'}</span></div>
-  <div class="ii"><label>Empresa</label><span>${eq?esc(eq.emp):esc(EMP_NOME())}</span></div>
-  <div class="ii"><label>Obra</label><span class="obra">${obraTxt}</span></div>
-  <div class="ii"><label>Período</label><span>${periodo}</span></div>
-</div>
-<div class="stitle">Resumo</div>
-<div class="tgrid">
-  <div class="tc"><label>Diárias</label><span class="w">${lans.length}</span></div>
-  <div class="tc"><label>Total Horas</label><span>${fmtH(totH)}</span></div>
-  <div class="tc"><label>Horas Efetivas</label><span class="g">${fmtH(totEfe)}</span></div>
-  ${acTop.includes('ext')?`<div class="tc"><label>Horas Extras</label><span class="b">${fmtH(totExtraTop)}</span></div>`:''}
-  ${acTop.includes('abs')?`<div class="tc"><label>Abastecimento</label><span class="b">${totAbs.toFixed(0)} L</span></div>`:''}
-</div>
-${body}
-<div class="foot">
-  <span>${esc(EMP_FOOTER())}</span>
-  <span>Gerado automaticamente • ${now}</span>
-</div>
-
-</body></html>`;
-
-  abrirRelatorio(html);
-}
-
-/* ══ RELATÓRIO COMPLETO (todos equipamentos + todos lançamentos) ══ */
-function printRelatorioCompleto(){
-  const eqs=DB.eqs;
-  const fIni=document.getElementById('fil-ini')?.value||'';
-  const fFim=document.getElementById('fil-fim')?.value||'';
-  let lans=[...DB.lans];
-  if(fIni)lans=lans.filter(l=>l.dt>=fIni);
-  if(fFim)lans=lans.filter(l=>l.dt<=fFim);
-  const temManut=DB.manuts.some(m=>(!fIni||m.dtIni>=fIni)&&(!fFim||m.dtIni<=fFim));
-  const temMov=DB.movObra.some(m=>(!fIni||m.dt>=fIni)&&(!fFim||m.dt<=fFim));
-  if(!lans.length&&!temManut&&!temMov){toast('Nenhum dado encontrado no período informado!','err');return;}
-
-  const fd=d=>d?d.split('-').reverse().join('/'):'-';
-  const now=new Date().toLocaleString('pt-BR');
-  const periodo=(fIni&&fFim)?`${fd(fIni)} a ${fd(fFim)}`:(fIni?`A partir de ${fd(fIni)}`:(fFim?`Até ${fd(fFim)}`:'Todo o período'));
-  const ac=COLS.map(c=>c.id); // todas as colunas
-
-  // monta thead/tfoot reutilizando os helpers já existentes
-  let pThs='<th>Data</th><th>Equipamento</th>';
-  ac.forEach(id=>{const col=COLS.find(c=>c.id===id);if(col)col.ths.forEach(t=>{pThs+=`<th${id==='tot'?' class="tot-h"':''}>${t}</th>`;});});
-  const pHead=`<tr>${pThs}</tr>`;
-
-  function linhaPorEquip(eq,lEqOverride){
-    const lEq=(lEqOverride||lans.filter(l=>l.eqId===eq.id)).sort((a,b)=>a.dt.localeCompare(b.dt));
-    const manutMovEq=buildManutMovPrintHTML(eq.id,fIni,fFim);
-    if(!lEq.length){
-      return `<div class="stitle">⚙️ ${esc(eq.mod)}</div>
-      <div class="ibox" style="margin-bottom:10px">
-        <div class="ii"><label>Empresa</label><span>${esc(eq.emp)}</span></div>
-        <div class="ii"><label>Obra</label><span class="obra">${eq.obra?esc(eq.obra):'—'}</span></div>
-      </div>
-      <p style="color:#888;font-size:10.5px;margin-bottom:14px">Nenhum lançamento registrado para este equipamento.</p>
-      ${manutMovEq}`;
-    }
-    const eTotH  =lEq.reduce((s,l)=>s+parseHStr(l.tot),0);
-    const eTotEfe=lEq.reduce((s,l)=>s+parseHStr(l.efe),0);
-    const eTotAbs=lEq.reduce((s,l)=>s+(parseFloat(l.abs)||0),0);
-    const eTotExtra=lEq.reduce((s,l)=>s+parseHStr(l.extra),0);
-    const eTPar=lEq.reduce((s,l)=>s+(parseFloat(l.par)||0),0);
-    const eTRef=lEq.reduce((s,l)=>s+(parseFloat(l.ref)||0),0);
-    const eTMan=lEq.reduce((s,l)=>s+(parseFloat(l.man)||0),0);
-    const eTAli=lEq.reduce((s,l)=>s+(parseFloat(l.ali)||0),0);
-    const eTDis=lEq.reduce((s,l)=>s+(parseFloat(l.dis)||0),0);
-
-    const pRows=lEq.map((l,i)=>{
-      const frac=l.frac?'<sup style="color:#f59e0b;font-size:9px"> frac</sup>':'';
-      let tds=`<td>${fd(l.dt)}${frac}</td><td>${esc(l.mod)}</td>`;
-      if(ac.includes('emp'))tds+=`<td>${esc(l.emp)}</td>`;
-      if(ac.includes('ini'))tds+=`<td>${l.ini||'—'}</td><td>${l.ter||'—'}</td>`;
-      if(ac.includes('tot'))tds+=`<td class="tot">${l.tot||'—'}</td>`;
-      if(ac.includes('nrm'))tds+=`<td>${l.tot&&!ehFimDeSemana(l.dt)?fmtH(NORMAL_H):'—'}</td>`;
-      if(ac.includes('ext'))tds+=`<td class="tot">${l.extra&&l.extra!=='0'?l.extra:(l.tot?'00h 00m':'—')}</td>`;
-      if(ac.includes('par'))tds+=`<td class="mu">${esc(l.par)||0}h</td>`;
-      if(ac.includes('ref'))tds+=`<td class="mu">${esc(l.ref)||0}h</td>`;
-      if(ac.includes('man'))tds+=`<td class="mu">${esc(l.man)||0}h</td>`;
-      if(ac.includes('ali'))tds+=`<td class="mu">${esc(l.ali)||0}h</td>`;
-      if(ac.includes('dis'))tds+=`<td class="dis">${esc(l.dis)||0}h</td>`;
-      if(ac.includes('efe'))tds+=`<td class="efe">${l.efe||'—'}</td>`;
-      if(ac.includes('abs'))tds+=`<td>${esc(l.abs)||0} L</td>`;
-      return`<tr class="${i%2===0?'ev':''}">${tds}</tr>`;
-    }).join('');
-    let span=2;if(ac.includes('emp'))span++;if(ac.includes('ini'))span+=2;
-    let fTds=`<td colspan="${span}"><strong>TOTAIS — ${lEq.length} diária(s)</strong></td>`;
-    if(ac.includes('tot'))fTds+=`<td class="tot">${fmtH(eTotH)}</td>`;
-    if(ac.includes('nrm')){const qtdNrmE=lEq.filter(l=>l.tot&&!ehFimDeSemana(l.dt)).length;fTds+=`<td>${qtdNrmE?fmtH(qtdNrmE*NORMAL_H):'—'}</td>`;}
-    if(ac.includes('ext'))fTds+=`<td class="tot">${fmtH(eTotExtra)}</td>`;
-    if(ac.includes('par'))fTds+=`<td class="mu">${eTPar.toFixed(1)}h</td>`;
-    if(ac.includes('ref'))fTds+=`<td class="mu">${eTRef.toFixed(1)}h</td>`;
-    if(ac.includes('man'))fTds+=`<td class="mu">${eTMan.toFixed(1)}h</td>`;
-    if(ac.includes('ali'))fTds+=`<td class="mu">${eTAli.toFixed(1)}h</td>`;
-    if(ac.includes('dis'))fTds+=`<td class="dis">${eTDis.toFixed(1)}h</td>`;
-    if(ac.includes('efe'))fTds+=`<td class="efe">${fmtH(eTotEfe)}</td>`;
-    if(ac.includes('abs'))fTds+=`<td>${eTotAbs.toFixed(0)} L</td>`;
-
-    return `<div class="stitle">⚙️ ${esc(eq.mod)} — ${lEq.length} diária(s)</div>
-    <div class="ibox" style="margin-bottom:10px">
-      <div class="ii"><label>Empresa</label><span>${esc(eq.emp)}</span></div>
-      <div class="ii"><label>Obra</label><span class="obra">${eq.obra?esc(eq.obra):'—'}</span></div>
-      <div class="ii"><label>Total Horas</label><span>${fmtH(eTotH)}</span></div>
-      <div class="ii"><label>Horas Efetivas</label><span class="obra" style="color:#16a34a">${fmtH(eTotEfe)}</span></div>
-      ${ac.includes('ext')?`<div class="ii"><label>Horas Extras</label><span class="obra" style="color:#1a3a8a">${fmtH(eTotExtra)}</span></div>`:''}
-    </div>
-    <table>
-      <thead>${pHead}</thead><tbody>${pRows}</tbody>
-      <tfoot><tr class="tf">${fTds}</tr></tfoot>
-    </table>
-    ${manutMovEq}`;
-  }
-
-  // Exibe equipamentos com lançamento, manutenção OU movimentação no período informado
-  const eqsComLan=eqs.filter(e=>
-    lans.some(l=>l.eqId===e.id)||
-    DB.manuts.some(m=>m.eqId===e.id&&(!fIni||m.dtIni>=fIni)&&(!fFim||m.dtIni<=fFim))||
-    DB.movObra.some(m=>m.eqId===e.id&&(!fIni||m.dt>=fIni)&&(!fFim||m.dt<=fFim))
-  );
-  let secoes=eqsComLan.map(e=>linhaPorEquip(e)).join('');
-
-  const html=`<!DOCTYPE html><html lang="pt-BR"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Relatório Completo</title>
-${relKitCSS("#1a3a8a","landscape")}</head><body>
-<div class="hdr">
-  <div class="hdr-left">
-    ${logoEmpresaHTML(36)}
-    <div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">Relatório Completo — Todos os Equipamentos e Lançamentos — ${esc(EMP_CIDADE())}</div></div>
-  </div>
-  <div class="pi"><div>Emitido em:</div><div><strong>${now}</strong></div><div>Período: <strong>${periodo}</strong></div><div>Total: <strong>${lans.length} diária(s)</strong> · <strong>${eqsComLan.length} equipamento(s)</strong></div></div>
-</div>
-${secoes||'<p style="color:#888">Nenhum equipamento cadastrado.</p>'}
-<div class="foot">
-  <span>${esc(EMP_FOOTER())}</span>
-  <span>Gerado automaticamente • ${now}</span>
-</div>
-
-</body></html>`;
-
-  abrirRelatorio(html);
-}
-
-/* ══ RELATÓRIO — CHEGADA/SAÍDA DE MÁQUINAS ═══════════════════
-   Pareia cada registro de "saída" com a "chegada" seguinte do mesmo
-   equipamento (ou vice-versa) para calcular quantos dias o equipamento
-   ficou fora/na obra em cada movimentação, e a diferença de horímetro
-   entre os dois registros, quando ambos tiverem esse valor preenchido.
-   Eventos sem par (ex.: uma saída sem chegada registrada ainda) entram
-   como "movimentação em aberto" e não somam dias/horímetro. */
-function _movEquipPares(fEq,fIni,fFim){
-  const porEq={};
-  DB.movObra.forEach(m=>{
-    if(fEq&&m.eqId!==fEq)return;
-    if(!porEq[m.eqId])porEq[m.eqId]={eqId:m.eqId,eqMod:m.eqMod,eqEmp:m.eqEmp,eventos:[]};
-    porEq[m.eqId].eventos.push(m);
-  });
-  const pares=[],abertos=[];
-  Object.values(porEq).forEach(g=>{
-    g.eventos.sort((a,b)=>(a.dt+a.hora).localeCompare(b.dt+b.hora));
-    let pendente=null;
-    g.eventos.forEach(ev=>{
-      if(!pendente){pendente=ev;return;}
-      if(pendente.tipo!==ev.tipo){
-        const dtA=new Date(pendente.dt+'T'+(pendente.hora||'00:00'));
-        const dtB=new Date(ev.dt+'T'+(ev.hora||'00:00'));
-        const dias=(dtB-dtA)/86400000;
-        let horas=null;
-        const hA=parseFloat(pendente.horimetro),hB=parseFloat(ev.horimetro);
-        if(!isNaN(hA)&&!isNaN(hB))horas=hB-hA;
-        pares.push({eqId:g.eqId,eqMod:g.eqMod,eqEmp:g.eqEmp,de:pendente,ate:ev,dias,horas});
-        pendente=null;
-      }else{
-        // dois eventos do mesmo tipo seguidos — o mais antigo fica solto
-        abertos.push({eqId:g.eqId,eqMod:g.eqMod,eqEmp:g.eqEmp,ev:pendente});
-        pendente=ev;
-      }
-    });
-    if(pendente)abertos.push({eqId:g.eqId,eqMod:g.eqMod,eqEmp:g.eqEmp,ev:pendente});
-  });
-  // filtro de período aplicado pela data do evento inicial de cada par/aberto
-  const dentro=dt=>(!fIni||dt>=fIni)&&(!fFim||dt<=fFim);
-  return{
-    pares:pares.filter(p=>dentro(p.de.dt)),
-    abertos:abertos.filter(a=>dentro(a.ev.dt))
-  };
-}
-
-function printRelatorioMovEquip(){
-  const fEq=document.getElementById('fil-eq')?.value||'';
-  const fIni=document.getElementById('fil-ini')?.value||'';
-  const fFim=document.getElementById('fil-fim')?.value||'';
-  const{pares,abertos}=_movEquipPares(fEq,fIni,fFim);
-  if(!pares.length&&!abertos.length){toast('Nenhuma movimentação de chegada/saída encontrada no período!','err');return;}
-
-  const periodoTxt=(fIni&&fFim)?`${fmtDate(fIni)} a ${fmtDate(fFim)}`:(fIni?`A partir de ${fmtDate(fIni)}`:(fFim?`Até ${fmtDate(fFim)}`:'Todos os períodos'));
-  const eqNomeFil=fEq?(DB.eqs.find(e=>e.id===fEq)?.mod||fEq):'Todos os equipamentos';
-  const now=new Date().toLocaleString('pt-BR');
-
-  const totDias=pares.reduce((s,p)=>s+p.dias,0);
-  const paresComHorim=pares.filter(p=>p.horas!==null);
-  const totHorim=paresComHorim.reduce((s,p)=>s+p.horas,0);
-
-  // resumo por equipamento
-  const porEq={};
-  pares.forEach(p=>{
-    if(!porEq[p.eqId])porEq[p.eqId]={mod:p.eqMod,dias:0,horas:0,temHoras:false,n:0};
-    porEq[p.eqId].dias+=p.dias;porEq[p.eqId].n++;
-    if(p.horas!==null){porEq[p.eqId].horas+=p.horas;porEq[p.eqId].temHoras=true;}
-  });
-  const eqKeys=Object.keys(porEq).sort((a,b)=>porEq[b].dias-porEq[a].dias);
-  const tblEq=eqKeys.length?`<table><thead><tr><th>Equipamento</th><th>Movimentações</th><th>Dias (soma)</th><th>Horímetro (soma)</th></tr></thead>
-    <tbody>${eqKeys.map((k,i)=>`<tr class="${i%2===0?'ev':''}">
-      <td>${esc(porEq[k].mod)}</td><td class="num">${porEq[k].n}</td>
-      <td class="num">${porEq[k].dias.toFixed(1)}</td>
-      <td class="num">${porEq[k].temHoras?porEq[k].horas.toFixed(1)+' h':'—'}</td>
-    </tr>`).join('')}</tbody>
-    <tfoot><tr class="tf"><td>TOTAL</td><td class="num">${pares.length}</td><td class="num">${totDias.toFixed(1)}</td><td class="num">${paresComHorim.length?totHorim.toFixed(1)+' h':'—'}</td></tr></tfoot></table>`
-    :`<p style="color:#888;font-size:11px">Nenhuma movimentação completa (com par de chegada e saída) no período.</p>`;
-
-  const linhasDetalhe=pares.sort((a,b)=>a.de.dt.localeCompare(b.de.dt)).map((p,i)=>`<tr class="${i%2===0?'ev':''}">
-    <td>${esc(p.eqMod)}</td>
-    <td>${p.de.tipo==='saida'?'⬅️ Saída':'➡️ Chegada'}<br><span style="color:#888">${fmtDate(p.de.dt)} ${esc(p.de.hora)}${p.de.horimetro?' · ⏱ '+esc(p.de.horimetro)+'h':''}</span></td>
-    <td>${p.ate.tipo==='saida'?'⬅️ Saída':'➡️ Chegada'}<br><span style="color:#888">${fmtDate(p.ate.dt)} ${esc(p.ate.hora)}${p.ate.horimetro?' · ⏱ '+esc(p.ate.horimetro)+'h':''}</span></td>
-    <td class="num">${p.dias.toFixed(1)}</td>
-    <td class="num">${p.horas!==null?p.horas.toFixed(1)+' h':'—'}</td>
-  </tr>`).join('');
-
-  const linhasAbertas=abertos.length?`<div class="stitle">⏳ Movimentações em Aberto (sem par registrado)</div>
-    <table><thead><tr><th>Equipamento</th><th>Tipo</th><th>Data/Hora</th><th>Horímetro</th></tr></thead>
-    <tbody>${abertos.sort((a,b)=>a.ev.dt.localeCompare(b.ev.dt)).map((a,i)=>`<tr class="${i%2===0?'ev':''}">
-      <td>${esc(a.eqMod)}</td><td>${a.ev.tipo==='saida'?'⬅️ Saída':'➡️ Chegada'}</td>
-      <td>${fmtDate(a.ev.dt)} ${esc(a.ev.hora)}</td><td class="num">${a.ev.horimetro||'—'}</td>
-    </tr>`).join('')}</tbody></table>`:'';
-
-
-  const html=`<!DOCTYPE html><html lang="pt-BR"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Relatório de Chegada/Saída de Máquinas — ${periodoTxt}</title>
-${relKitCSS("#1a3a8a","landscape")}</head><body>
-<div class="hdr">
-  <div class="hdr-left">
-    ${logoEmpresaHTML(36)}
-    <div><div class="co-name">${esc(EMP_NOME())}</div><div class="co-sub">Relatório de Chegada/Saída de Máquinas — ${esc(EMP_CIDADE())}</div></div>
-  </div>
-  <div class="pi"><div>Emitido em:</div><div><strong>${now}</strong></div></div>
-</div>
-<div class="ibox">
-  <div class="ii"><label>Período</label><span>${periodoTxt}</span></div>
-  <div class="ii"><label>Equipamento filtrado</label><span>${esc(eqNomeFil)}</span></div>
-</div>
-<div class="stitle">Resumo Geral</div>
-<div class="tgrid">
-  <div class="tc"><label>🔁 Movimentações fechadas</label><span>${pares.length}</span></div>
-  <div class="tc"><label>⏳ Em aberto</label><span>${abertos.length}</span></div>
-  <div class="tc"><label>📅 Total de Dias</label><span>${totDias.toFixed(1)}</span></div>
-  <div class="tc"><label>⏱ Total Horímetro</label><span>${paresComHorim.length?totHorim.toFixed(1):'—'}</span></div>
-</div>
-${pares.length?'<div class="stitle">🚚 Resumo por Equipamento</div>'+tblEq:tblEq}
-${pares.length?`<div class="stitle">📋 Detalhe das Movimentações</div>
-<table><thead><tr><th>Equipamento</th><th>De</th><th>Até</th><th class="num">Dias</th><th class="num">Horímetro (dif.)</th></tr></thead>
-<tbody>${linhasDetalhe}</tbody></table>`:''}
-${linhasAbertas}
-<div class="foot">
-  <span>${esc(EMP_FOOTER())}</span>
-  <span>Gerado automaticamente • ${now}</span>
-</div>
-
-</body></html>`;
-
   abrirRelatorio(html);
 }
 // esc: escapa para contexto HTML de texto E atributo — inclui aspas
@@ -1365,38 +485,15 @@ function isoLocal(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2
 function todayISO(){return isoLocal(new Date())}
 function fmtDate(d){return d?d.split('-').reverse().join('/'):'—'}
 
-/* ══ ATUALIZAÇÃO COMPLETA DE TELAS APÓS RESTAURAÇÃO ═══════════
-   BUG CORRIGIDO: antes, após importar um backup (manual ou via
-   Firebase), apenas alguns módulos eram re-renderizados na tela
-   (Equipamentos, Funcionários, Obras, Atividades RDO, Origens e
-   Tickets de Transporte). Os módulos de Lançamentos de Equipamento,
-   Diárias, Refeições, Viagens de RDO e o Relatório de Transporte
-   continuavam mostrando dados antigos/vazios na tela até o usuário
-   trocar de aba manualmente — mesmo com os dados já corretamente
-   restaurados no localStorage. Isso dava a falsa impressão de que
-   a restauração "não funcionava". Esta função garante que TODAS as
-   telas sejam atualizadas imediatamente após qualquer restauração. */
+/* ══ ATUALIZAÇÃO DAS TELAS APÓS RESTAURAÇÃO/SINCRONIZAÇÃO ═══ */
 function atualizarTudoPosRestauracao(){
   updateDBStatus();
-  renderEqList();
-  fillLanSel();renderLanList();renderRel();
-  renderFuncList();
-  fillDiaSel();renderDiaList();fillDiaMaqSel();renderDiaMaqList();renderRelFunc();
-  renderObraList();
-  renderRdoAtvList();
+  fillDiaSel();
+  renderDiaList();
+  fillFilFunc();
+  renderRelFunc();
   popularSelectsObra();
-  renderOrigList();
-  transpPopularSelects();renderTranspList();renderTranspRel();
-  transpSimplesPopularSelects();renderTranspSimplesList();renderTranspSimplesRel();
-  preencherSelectRestaurantes();carregarRestauranteForm();renderRestaurantes();renderRefLanList();renderRefRelatorio();
-  fillRdoSels();fillRdoRelSel();renderRdoLanList();renderRdoRelatorio();
-  renderColSelector();
-  fillManutSel();renderManutList();
-  fillMovSel();renderMovList();
-  fillAbastSel();renderAbastList();
-  matMovPopularSelects();renderMatMovList();
 }
-
 
 /* ══ BACKUP LOCAL NO APARELHO ═════════════════════════════
    O Firebase é a fonte online. O APK mantém uma cópia local no

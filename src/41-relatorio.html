@@ -12,6 +12,12 @@
 <script>
 window.__relatorioHtmlAtual=null;
 function abrirRelatorio(html){
+  // CSP restritiva para todos os relatórios: sem scripts, sem rede, só estilos inline e imagens data:.
+  const csp='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:;">';
+  if(!/http-equiv=["']?Content-Security-Policy/i.test(html)){
+    if(/<head[^>]*>/i.test(html))html=html.replace(/<head[^>]*>/i,function(m){return m+csp;});
+    else html=csp+html;
+  }
   html=html.replace('</head>',`<style>
 @media print{
   table{page-break-inside:auto;}
@@ -40,12 +46,13 @@ async function imprimirRelatorioAtivo(){
     if(window.angelisDesktop&&window.angelisDesktop.imprimirHtml){
       await window.angelisDesktop.imprimirHtml(window.__relatorioHtmlAtual);
     }else if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Printer){
-      await window.Capacitor.Plugins.Printer.printHtml({name:'Relatório Apont.AI',html:window.__relatorioHtmlAtual});
+      await window.Capacitor.Plugins.Printer.printHtml({name:'Relatório DIARIAS',html:window.__relatorioHtmlAtual});
     }else{
       // iframe com sandbox não expõe contentWindow.print() de forma confiável;
       // abre uma janela/com aba com o mesmo HTML e imprime lá.
       const w=window.open('','_blank');
       if(w){
+        try{w.opener=null;}catch(_){}
         w.document.open();w.document.write(window.__relatorioHtmlAtual);w.document.close();
         w.focus();setTimeout(function(){w.print();},350);
       }else{

@@ -22,7 +22,7 @@ ok('regras: master reivindicado uma única vez (SEC-02: só o uid do criador)', 
 ok('regras: somente master lista empresas', regras.includes('allow list: if souMaster();'));
 ok('regras: empresa pode criar doc-pai usuarios/{uid}', regras.includes('empresaMetaValido') && regras.includes('allow create, update: if logado() && request.auth.uid == empresa && empresaMetaValido();'));
 ok('login garante doc-pai da empresa', auth.includes('function fsGarantirDocEmpresa()') && auth.includes('fsGarantirDocEmpresa()'));
-ok('suporte lista via collection(usuarios) — collectionGroup não tem allow list', src('316-suporte-js.html').includes("fsDb.collection('usuarios').get()") && !src('316-suporte-js.html').includes("collectionGroup('perfil')"));
+ok('módulo Suporte removido do manifest (MASTER mantido apenas no núcleo)', !manifest.includes('316-suporte-js.html') && !manifest.includes('14-suporte.html'));
 ok('limites de teste configuráveis pelo master', regras.includes('match /config/limites') && auth.includes('LIMITES.dias') && auth.includes('maxRegistros'));
 ok('conta nova nasce vazia (sem seed automático)', auth.includes('criadoEm:firebase.firestore.FieldValue.serverTimestamp()') && !auth.includes('d.equipamentos=[{'));
 ok('bloqueio de módulos ao fim do teste', src('31-script-core.html').includes('bloquearModuloTela(id)') && auth.includes('TELAS_COM_DADOS'));
@@ -38,7 +38,7 @@ ok('nav bloqueia módulos sem login', src('31-script-core.html').includes('!fsUs
 ok('login fecha a tela e carrega perfil (ganchos de estado)', src('31-script-core.html').includes('onAuthEntrou(user)') && auth.includes('function onAuthEntrou(') && auth.includes('esconderTelaLogin();') && auth.includes('tentarReivindicarMaster()') && auth.includes('aplicarEmpresaNaUI();'));
 ok('saiu volta para o login com aparelho limpo', auth.includes('function onAuthSaiu(){') && auth.includes('limparDadosLocais();') && auth.includes('mostrarTelaLogin();'));
 
-const jsChain = ['31-script-core.html', '315-authperfil-js.html', '32-cadastros-js.html', '33-maquinas-js.html', '34-funcctrl-js.html', '35-refeicao-js.html', '36-rdo-js.html', '37-transporte-js.html', '38-finais-js.html'];
+const jsChain = ['31-script-core.html', ...manifest.filter(f => /-js\.html$/.test(f))];
 ok('bloco JS único (sem <script> aninhado)', jsChain.filter(f => /<\/?script/i.test(src(f))).length === 2 && src('31-script-core.html').trimStart().startsWith('<script>') && src('38-finais-js.html').trimEnd().endsWith('</script>'));
 
 // ── identidade própria: sem marca CTM, sem logo embutido ──
@@ -46,7 +46,7 @@ ok('nenhuma referência à marca CTM nos fontes', !/CTM/.test(source));
 ok('nenhum logo embutido em base64', !/data:image\/(png|jpeg);base64/i.test(source));
 ok('logo da empresa é componentizado (logoEmpresaHTML/monograma)', auth.includes('function logoEmpresaHTML(') && auth.includes('function EMP_INICIAIS()'));
 ok('header e hero usam o logo dinâmico', src('01-head.html').includes('id="hdr-logo"') && src('03-home.html').includes('id="hero-logo"') && auth.includes("getElementById('hdr-logo')") && auth.includes("getElementById('hero-logo')"));
-ok('relatórios imprimem o logo/nome da empresa', ['34-funcctrl-js.html', '35-refeicao-js.html', '36-rdo-js.html', '37-transporte-js.html', '38-finais-js.html'].every(f => src(f).includes('logoEmpresaHTML(')));
+ok('relatórios imprimem o logo/nome da empresa', ['34-funcctrl-js.html'].every(f => src(f).includes('logoEmpresaHTML(')));
 ok('perfil permite enviar e remover logo', src('13-perfil.html').includes('id="pf-logo-file"') && src('13-perfil.html').includes('perfilLogoUpload(this)') && auth.includes('function perfilLogoUpload(') && auth.includes('function removerLogoEmpresa()'));
 ok('logo é salvo no perfil da empresa', auth.includes('logo:EMP.logo') && auth.includes('EMP.logo=d.logo'));
 ok('primeiro acesso abre o assistente de identidade', auth.includes('if(EMP_NOVO){') && auth.includes("abrirModulo('perfil')") && auth.includes('Personalize a identidade da sua empresa'));
@@ -59,8 +59,8 @@ if (iniN < 0 || fimN < 0) throw new Error('FAIL funções EMP_NOME/EMP_FOOTER n�
 const ctx = { EMP: { razao: '', cidade: '' } };
 vm.runInNewContext(auth.slice(iniN, fimN), ctx);
 const nome = ctx.EMP_NOME(), footer = ctx.EMP_FOOTER();
-if (nome !== 'Apont.AI') throw new Error('FAIL fallback EMP_NOME: ' + nome);
-if (footer !== 'Apont.AI · Uberlândia, MG') throw new Error('FAIL fallback EMP_FOOTER: ' + footer);
+if (nome !== 'DIARIAS') throw new Error('FAIL fallback EMP_NOME: ' + nome);
+if (footer !== 'DIARIAS · Uberlândia, MG') throw new Error('FAIL fallback EMP_FOOTER: ' + footer);
 console.log('PASS fallback EMP_NOME/EMP_FOOTER sem perfil: ' + nome);
 
 for (const c of checks) {

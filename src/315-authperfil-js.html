@@ -13,10 +13,10 @@ let EMP_NOVO=false;
 let MASTER_UID=null,LIMITES={dias:15,maxRegistros:50},ASSINATURA={status:'',liberadoEm:0};
 const CORES_EMPRESA=[['#1a3a8a','Azul empresarial'],['#15803d','Verde obra'],['#92400e','Âmbar'],
   ['#6d28d9','Roxo'],['#9f1239','Vinho'],['#1f2937','Grafite']];
-const TELAS_COM_DADOS=['cadastros','maquinas','funcctrl','refeicao','rdo','transporte'];
+const TELAS_COM_DADOS=['funcctrl'];
 function perfilRef(){const u=fsUserUid();return u&&fsDb?fsDb.collection('usuarios').doc(u).collection('perfil').doc('empresa'):null;}
 function configRef(doc){return fsDb?fsDb.collection('config').doc(doc):null;}
-function EMP_NOME(){return (EMP&&EMP.razao?EMP.razao:'').trim()||'Apont.AI';}
+function EMP_NOME(){return (EMP&&EMP.razao?EMP.razao:'').trim()||'DIARIAS';}
 function EMP_FOOTER(){return EMP_NOME()+' · '+((EMP&&EMP.cidade?EMP.cidade:'').trim()||'Uberlândia, MG');}
 function EMP_CIDADE(){return (EMP&&EMP.cidade?EMP.cidade:'').trim()||'Uberlândia, MG';}
 function EMP_INICIAIS(){

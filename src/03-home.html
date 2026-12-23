@@ -2,87 +2,32 @@
   <div class="home-scroll">
     <div class="home-hero">
       <div id="hero-logo" class="hero-logo"></div>
-      <div class="home-company" id="home-company-name">Apont.AI</div>
+      <div class="home-company" id="home-company-name">DIARIAS</div>
       <div class="home-city" id="home-city">📍</div>
-      <p class="home-desc">Sistema de gestão de equipamentos, funcionários e obras da sua empresa</p>
+      <p class="home-desc">Controle de diárias de funcionários e relatório de pagamentos da sua empresa</p>
     </div>
     <!-- BUSCA — logo abaixo do cabeçalho, antes dos módulos -->
     <div class="card" style="margin-bottom:14px">
       <div class="fg" style="margin-bottom:0">
-        <input type="text" id="app-search" placeholder="🔎 Buscar função... (ex: chegada de máquina)" oninput="buscarFuncao()" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off">
+        <input type="text" id="app-search" placeholder="🔎 Buscar função... (ex: diária, relatório)" oninput="buscarFuncao()" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off">
       </div>
       <div id="app-search-results" style="margin-top:10px"></div>
     </div>
     <div class="divider-line"><span>Módulos</span></div>
     <div class="modules-grid">
       <div class="grid-sub" style="grid-column:1/-1;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:var(--mu);margin-top:2px">No dia a dia da obra</div>
-<div class="mod-card" onclick="abrirModulo('maquinas')">
-        <div class="mod-card-banner banner-maq"><span class="icon" aria-hidden="true">⚙️</span></div>
-        <div class="mod-card-body">
-          <div class="mod-card-name red">Lançamentos de Máquinas</div>
-          <p class="mod-card-desc">Lançamento de horários normais e fracionados, relatórios PDF personalizáveis.</p>
-          <div class="mod-card-footer">
-            <div class="mod-status-active"><span class="mod-status-dot"></span>Ativo</div>
-            <button class="mod-btn-access" onclick="event.stopPropagation();abrirModulo('maquinas')" aria-label="Acessar módulo Lançamentos de Máquinas">Acessar <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
-          </div>
-        </div>
-      </div>
-      <div class="mod-card" onclick="abrirModulo('rdo')">
-        <div class="mod-card-banner" style="background:linear-gradient(135deg,#0d2b0d,#14401a 50%,#0d2b0d);border-bottom:1px solid rgba(22,163,74,.35)"><span class="icon" aria-hidden="true">🚛</span></div>
-        <div class="mod-card-body">
-          <div class="mod-card-name" style="color:#15803d">RDO – Diário de Obra</div>
-          <p class="mod-card-desc">Lançamento diário (atividades, efetivo e máquinas) e relatório por obra e período.</p>
-          <div class="mod-card-footer">
-            <div class="mod-status-active"><span class="mod-status-dot"></span>Ativo</div>
-            <button class="mod-btn-access" onclick="event.stopPropagation();abrirModulo('rdo')" aria-label="Acessar módulo RDO – Diário de Obra">Acessar <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
-          </div>
-        </div>
-      </div>
-      <div class="mod-card" onclick="abrirModulo('transporte')">
-        <div class="mod-card-banner banner-transp"><span class="icon" aria-hidden="true">🏗️</span></div>
-        <div class="mod-card-body">
-          <div class="mod-card-name" style="color:var(--warn)">Transporte de Material</div>
-          <p class="mod-card-desc">Registro de tickets de transporte com origem, destino, equipamento, peso e relatório consolidado.</p>
-          <div class="mod-card-footer">
-            <div class="mod-status-active"><span class="mod-status-dot"></span>Ativo</div>
-            <button class="mod-btn-access" onclick="event.stopPropagation();abrirModulo('transporte')" aria-label="Acessar módulo Transporte de Material">Acessar <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
-          </div>
-        </div>
-      </div>
-<div class="mod-card" onclick="abrirModulo('refeicao')">
-        <div class="mod-card-banner banner-refeit"><span class="icon" aria-hidden="true">🍽️</span></div>
-        <div class="mod-card-body">
-          <div class="mod-card-name" style="color:var(--ok)">Controle de Refeições</div>
-          <p class="mod-card-desc">Cadastro de restaurante, lançamento de almoço/janta e relatório de consumo por período.</p>
-          <div class="mod-card-footer">
-            <div class="mod-status-active"><span class="mod-status-dot"></span>Ativo</div>
-            <button class="mod-btn-access" onclick="event.stopPropagation();abrirModulo('refeicao')" aria-label="Acessar módulo Controle de Refeições">Acessar <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
-          </div>
-        </div>
-      </div>
       <div class="mod-card" onclick="abrirModulo('funcctrl')">
         <div class="mod-card-banner banner-func"><span class="icon" aria-hidden="true">👷</span></div>
         <div class="mod-card-body">
-          <div class="mod-card-name blue">Controle de Funcionários</div>
-          <p class="mod-card-desc">Cadastro de funcionários, lançamento de diárias e relatório de pagamentos.</p>
+          <div class="mod-card-name blue">Diárias</div>
+          <p class="mod-card-desc">Lançamento de diárias por funcionário e relatório de pagamentos por período.</p>
           <div class="mod-card-footer">
             <div class="mod-status-active"><span class="mod-status-dot"></span>Ativo</div>
-            <button class="mod-btn-access" onclick="event.stopPropagation();abrirModulo('funcctrl')" aria-label="Acessar módulo Controle de Funcionários">Acessar <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+            <button class="mod-btn-access" onclick="event.stopPropagation();abrirModulo('funcctrl')" aria-label="Acessar módulo Diárias">Acessar <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
           </div>
         </div>
       </div>
       <div class="grid-sub" style="grid-column:1/-1;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:var(--mu);margin-top:2px">Configuração</div>
-<div class="mod-card" onclick="abrirModulo('cadastros')">
-        <div class="mod-card-banner banner-cad"><span class="icon" aria-hidden="true">🗂️</span></div>
-        <div class="mod-card-body">
-          <div class="mod-card-name" style="color:var(--warn)">Cadastros Gerais</div>
-          <p class="mod-card-desc">Equipamentos, funcionários, obras e atividades — cadastre uma vez e use em todos os lançamentos.</p>
-          <div class="mod-card-footer">
-            <div class="mod-status-active"><span class="mod-status-dot"></span>Ativo</div>
-            <button class="mod-btn-access" onclick="event.stopPropagation();abrirModulo('cadastros')" aria-label="Acessar módulo Cadastros Gerais">Acessar <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
-          </div>
-        </div>
-      </div>
       <div class="mod-card" onclick="abrirModulo('perfil')">
         <div class="mod-card-banner banner-cad"><span class="icon" aria-hidden="true">🏢</span></div>
         <div class="mod-card-body">
@@ -94,18 +39,7 @@
           </div>
         </div>
       </div>
-      <div class="mod-card" id="mod-suporte" style="display:none" onclick="abrirModulo('suporte')">
-        <div class="mod-card-banner banner-cad" style="filter:hue-rotate(140deg)"><span class="icon" aria-hidden="true">🛠️</span></div>
-        <div class="mod-card-body">
-          <div class="mod-card-name" style="color:var(--bluB)">Suporte (MASTER)</div>
-          <p class="mod-card-desc">Empresas cadastradas, estado do teste e assinaturas: liberar após pagamento, suspender por inadimplência.</p>
-          <div class="mod-card-footer">
-            <div class="mod-status-active"><span class="mod-status-dot"></span>MASTER</div>
-            <button class="mod-btn-access" onclick="event.stopPropagation();abrirModulo('suporte')" aria-label="Acessar painel Suporte">Acessar <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
-          </div>
-        </div>
-      </div>
-          </div>
+    </div>
     <div class="divider-line"><span>Backup &amp; dados</span></div>
     <div class="bkp-strip" onclick="abrirModulo('backup')" role="button" tabindex="0" aria-label="Abrir Backup e dados">
       <span class="bkp-strip-ic" aria-hidden="true">☁️</span>
@@ -117,11 +51,9 @@
     </div>
     <div class="divider-line"><span>Ajuda / Sobre</span></div>
     <div id="app-version-home" class="card" role="note" aria-label="Ajuda e versão instalada">
-      <div style="font-size:12px;font-weight:700;margin-bottom:5px">Sobre o Apont.AI</div>
+      <div style="font-size:12px;font-weight:700;margin-bottom:5px">Sobre o DIARIAS</div>
       <div style="font-size:13px;color:var(--mu)">Versão instalada: <strong style="color:var(--tx)">rev __APP_VERSION__ · build __APP_BUILD__</strong></div>
       <div style="font-size:12px;color:var(--mu);margin-top:5px">Informe essa identificação ao solicitar suporte.</div>
     </div>
   </div>
 </div>
-
-<!-- ══ CADASTROS GERAIS ════════════════════════════════════ -->

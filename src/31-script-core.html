@@ -86,7 +86,7 @@ async function verificarAtualizacao(){
     const info={version:String(asset.version||'0.0'),build:Number(asset.build)||0};
     if(!_atualizacaoDisponivel(info)){toast(`Você já está na versão ${APP_VERSION} (build ${APP_BUILD||'local'}).`,'ok');return;}
     if(desktop&&window.angelisDesktop.downloadAndInstall){
-      toast(`Baixando Apont.AI ${info.version}…`,'ok');
+      toast(`Baixando DIARIAS ${info.version}…`,'ok');
       await window.angelisDesktop.downloadAndInstall({url:asset.url,version:info.version,build:info.build,sha256:sha256});
       return;
     }
@@ -243,18 +243,14 @@ function fsScheduleDomRefresh(){
   document.addEventListener('DOMContentLoaded',function(){
     fsRefreshListenerAdded=false;
     if(fsFullRefreshQueued){fsFullRefreshQueued=false;fsRefreshQueued=false;try{atualizarTudoPosRestauracao();}catch(e){console.warn('Atualização de telas após Firebase falhou:',e);}return;}
-    if(fsRefreshQueued){fsRefreshQueued=false;['ctm_eqs','ctm_func','ctm_rdoatv','ctm_obras','ctm_origens','ctm_restaurante','ctm_restaurantes'].forEach(fsRefreshLocalDependents);}
+    if(fsRefreshQueued){fsRefreshQueued=false;['ctm_func','ctm_diarias','ctm_obras'].forEach(fsRefreshLocalDependents);}
   },{once:true});
 }
 function fsRefreshLocalDependents(key){
   const refresh={
-    ctm_eqs:['fillLanSel','fillDiaMaqSel','transpPopularSelects','transpSimplesPopularSelects','fillManutSel','fillMovSel','fillAbastSel'],
     ctm_func:['fillDiaSel','fillFilFunc'],
-    ctm_rdoatv:['fillRdoSels','fillRdoRelSel','transpPopularSelects','transpSimplesPopularSelects'],
-    ctm_obras:['popularSelectsObra'],
-    ctm_origens:['transpPopularSelects'],
-    ctm_restaurante:['preencherSelectRestaurantes'],
-    ctm_restaurantes:['preencherSelectRestaurantes']
+    ctm_diarias:['renderDiaList','fillFilFunc','renderRelFunc'],
+    ctm_obras:['popularSelectsObra']
   }[key]||[];
   if(typeof document==='undefined')return;
   if(document.readyState==='loading'){
@@ -529,7 +525,7 @@ function updateDBStatus(){
   const ct=document.getElementById('bkp-total');
   if(ct)ct.textContent=ne+nl+nf+nd+nr+nrl+nra+no+nori+ntr+DB.manuts.length+DB.movObra.length+DB.transpSimples.length+DB.abasts.length+DB.matMov.length;
   const lt=document.getElementById('live-txt');
-  if(lt)lt.textContent=(nl+nr+nrl+ntr)+' reg.';
+  if(lt)lt.textContent=nd+' diária(s)';
   const bB=document.getElementById('nb-cnt'),bT=document.getElementById('tnb-cnt');
   if(bB){bB.textContent=ne;bB.className='nbadge'+(ne>0?' visible':'');}
   if(bT)bT.textContent=ne;
@@ -572,7 +568,7 @@ function pintaEstadoSinc(){
 
 /* ══ KIT PADRÃO DOS RELATÓRIOS (v1.4) ══════════════════════ */
 function relKitCSS(ac,orient){
-  const cor=ac||'#1a3a8a';
+  const cor=/^#[0-9a-fA-F]{6}$/.test(String(ac||''))?ac:'#1a3a8a';
   return `<style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--relc:${cor}}
@@ -641,26 +637,45 @@ async function _cryptoDeriveKey(senha, salt){
   );
 }
 
+function _b64DeBytes(u){
+  // btoa(String.fromCharCode.apply(null,u)) estoura a pilha acima de ~100 KB.
+  let s='';const bloco=8192;
+  for(let i=0;i<u.length;i+=bloco)s+=String.fromCharCode.apply(null,u.subarray(i,i+bloco));
+  return btoa(s);
+}
+function _bytesDeB64(s){
+  if(typeof s!=='string'||s.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(s))throw new Error('Base64 inválido');
+  const bin=atob(s);const u=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return u;
+}
+
 async function _cryptoCriptografar(texto,senha){
+  if(typeof senha!=='string'||senha.length<8)throw new Error('A senha do backup precisa ter ao menos 8 caracteres.');
   const enc=new TextEncoder();
   const salt=crypto.getRandomValues(new Uint8Array(16));
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const key=await _cryptoDeriveKey(senha,salt);
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(texto));
-  const b64=function(u){return btoa(String.fromCharCode.apply(null,u));};
   return JSON.stringify({criptografado:true,alg:'AES-GCM',
-    iv:b64(iv),salt:b64(salt),
-    dados:b64(new Uint8Array(ct))});
+    iv:_b64DeBytes(iv),salt:_b64DeBytes(salt),
+    dados:_b64DeBytes(new Uint8Array(ct))});
 }
 
 async function _cryptoDescriptografar(bundleTexto,senha){
+  if(typeof senha!=='string'||!senha)throw new Error('senha não informada');
   const bundle=JSON.parse(bundleTexto);
-  if(!bundle||bundle.criptografado!==true)throw new Error('arquivo não está criptografado');
-  const dec=new TextDecoder();
-  const u8=function(s){return new Uint8Array(atob(s).split('').map(function(c){return c.charCodeAt(0);}));};
-  const key=await _cryptoDeriveKey(senha,u8(bundle.salt));
-  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u8(bundle.iv)},key,u8(bundle.dados));
-  return dec.decode(pt);
+  if(!bundle||bundle.criptografado!==true||bundle.alg!=='AES-GCM')throw new Error('arquivo não está criptografado ou algoritmo inválido');
+  if(typeof bundle.salt!=='string'||typeof bundle.iv!=='string'||typeof bundle.dados!=='string')throw new Error('formato do backup criptografado inválido');
+  const salt=_bytesDeB64(bundle.salt);
+  const iv=_bytesDeB64(bundle.iv);
+  const ct=_bytesDeB64(bundle.dados);
+  if(salt.length!==16)throw new Error('salt inválido');
+  if(iv.length!==12)throw new Error('iv inválido');
+  if(!ct.length)throw new Error('dados criptografados inválidos');
+  const key=await _cryptoDeriveKey(senha,salt);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:iv},key,ct);
+  return new TextDecoder().decode(pt);
 }
 
 function _baixaArquivo(texto,nome){
@@ -670,21 +685,26 @@ function _baixaArquivo(texto,nome){
   document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
 }
 
-function exportData(){
+async function exportData(){
   const eqs=DB.eqs,lans=DB.lans,func=DB.func,diarias=DB.diarias,rest=DB.restaurante,restaurantes=DB.restaurantes,refLans=DB.refLans,rdoAtv=DB.rdoAtv,rdoLans=DB.rdoLans,obras=DB.obras,origens=DB.origens,transpLans=DB.transpLans,manuts=DB.manuts,movObra=DB.movObra,transpSimples=DB.transpSimples,abasts=DB.abasts,matMov=DB.matMov;
   if(!eqs.length&&!lans.length&&!func.length&&!diarias.length&&!rest&&!refLans.length&&!rdoAtv.length&&!rdoLans.length&&!obras.length&&!origens.length&&!transpLans.length&&!manuts.length&&!movObra.length&&!transpSimples.length&&!abasts.length&&!matMov.length){toast('Nenhum dado para exportar!','err');return;}
   const base={versao:'1.8',app:'Angelis-Gerenciamento-V1',exportadoEm:new Date().toISOString(),equipamentos:eqs,lancamentos:lans,funcionarios:func,diarias:diarias,restaurante:rest,restaurantes:restaurantes,refLans:refLans,rdoAtv:rdoAtv,rdoLans:rdoLans,obras:obras,origens:origens,transpLans:transpLans,manuts:manuts,movObra:movObra,transpSimples:transpSimples,abasts:abasts,matMov:matMov};
   const texto=JSON.stringify(base,null,2);
-  const senha=prompt('Proteja o backup com senha?\n(Deixe em branco para exportar sem criptografia — anyone que abrir o arquivo lerá os dados.)');
-  if(senha!==null&&senha.trim()){
-    _cryptoCriptografar(texto,senha).then(function(cripto){
-      _baixaArquivo(cripto,`Angelis-backup-${todayISO()}.json.enc`);
+  const senha=await solicitarSenha('Proteger backup com senha?','Escolha uma senha de ao menos 8 caracteres para criptografar o backup. Sem senha, qualquer pessoa que abrir o arquivo lerá os dados.',{
+    confirmar:'Criptografar',semSenha:'Exportar sem senha',placeholder:'Senha do backup',autocomplete:'new-password'
+  });
+  if(senha===null)return;
+  if(senha){
+    if(senha.length<8){toast('A senha do backup precisa ter ao menos 8 caracteres.','err');return;}
+    try{
+      const cripto=await _cryptoCriptografar(texto,senha);
+      _baixaArquivo(cripto,`DIARIAS-backup-${todayISO()}.json.enc`);
       toast('Backup exportado CRIPTOGRAFADO. Guarde a senha — sem ela não é possível restaurar.','ok');
-    }).catch(function(){toast('Falha ao criptografar o backup.','err');});
+    }catch(e){toast('Falha ao criptografar o backup: '+(e&&e.message?e.message:'erro'),'err');}
     return;
   }
-  _baixaArquivo(texto,`Angelis-backup-${todayISO()}.json`);
-  toast(`Backup salvo: ${eqs.length} equip. · ${lans.length} lanç. · ${func.length} func. · ${diarias.length} diárias · ${refLans.length} refeiç. · ${rdoLans.length} viagens · ${transpLans.length} transp. · ${manuts.length} manut. · ${movObra.length} mov. · ${transpSimples.length} transp.simples · ${abasts.length} abastec. · ${matMov.length} mat.cheg/saída`);
+  _baixaArquivo(texto,`DIARIAS-backup-${todayISO()}.json`);
+  toast(`Backup salvo: ${func.length} funcionário(s) · ${diarias.length} diária(s) · ${obras.length} obra(s)`);
 }
 /* ══ AUD-FIX 2: validação de conteúdo do backup importado ══
    Limites: id seguro ^[A-Za-z0-9_-]{1,64}$, <=2000 itens por lista,
@@ -786,8 +806,10 @@ async function importData(){
         let ehCripto=false;
         try{const candidato=JSON.parse(bruto);ehCripto=!!(candidato&&candidato.criptografado===true);}catch{}
         if(ehCripto){
-          const senha=prompt('Este backup está criptografado.\nInforme a senha para descriptografar:');
-          if(senha===null||!senha.trim()){toast('Importação cancelada (senha não informada).','err');return;}
+          const senha=await solicitarSenha('Backup criptografado','Informe a senha para descriptografar o arquivo.',{
+            confirmar:'Abrir backup',placeholder:'Senha do backup',autocomplete:'current-password'
+          });
+          if(!senha){toast('Importação cancelada (senha não informada).','err');return;}
           try{texto=await _cryptoDescriptografar(bruto,senha);}catch{toast('Senha incorreta ou arquivo corrompido.','err');return;}
         }
         const d=JSON.parse(texto);
@@ -816,122 +838,6 @@ async function importData(){
     reader.readAsText(file);
   };
   document.body.appendChild(input);input.click();document.body.removeChild(input);
-}
-
-/* ══ COLUNAS ══════════════════════════════════════════════ */
-const COLS=[
-  {id:'emp', label:'🏢 Empresa',        ths:['Empresa'],          def:false},
-  {id:'ini', label:'⏱ Início/Término', ths:['Início','Término'], def:true},
-  {id:'tot', label:'🕐 Total Horas',    ths:['Total h'],          def:true},
-  {id:'nrm', label:'🕘 Hora Normal',    ths:['H. Normal'],        def:true},
-  {id:'ext', label:'⏱ Horas Extras',   ths:['Extras'],           def:true},
-  {id:'par', label:'⏸ Hora Parada',    ths:['Parada'],           def:true},
-  {id:'ref', label:'🍽 Refeição',       ths:['Refeiç.'],          def:true},
-  {id:'man', label:'🔧 Manutenção',     ths:['Manut.'],           def:true},
-  {id:'ali', label:'🍱 Alimentação',    ths:['Alim.'],            def:true},
-  {id:'dis', label:'⏺ À Disposição',   ths:['À Disp.'],          def:true},
-  {id:'efe', label:'✅ Hrs. Efetivas',  ths:['Efetivas'],         def:true},
-  {id:'abs', label:'⛽ Abastecimento',  ths:['Abast.'],           def:true},
-];
-const PRESETS={
-  all:   COLS.map(c=>c.id),
-  none:  [],
-  horas: ['ini','tot','nrm','ext','dis','efe'],
-  resumo:['ini','tot','ext','dis','efe','abs'],
-};
-
-function renderColSelector(){
-  const saved=JSON.parse(localStorage.getItem('ctm_cols')||'null');
-  const grid=document.getElementById('col-grid');if(!grid)return;
-  grid.innerHTML=COLS.map(c=>{
-    const checked=(saved===null)?c.def:(saved[c.id]!==undefined?saved[c.id]:c.def);
-    return`<label class="col-chk${checked?' on':''}" id="lbl-${escId(c.id)}" onclick="toggleCol('${escId(c.id)}')">
-      <input type="checkbox" id="col-${escId(c.id)}" ${checked?'checked':''} onclick="event.stopPropagation();toggleCol('${escId(c.id)}')">
-      ${c.label}
-    </label>`;
-  }).join('');
-}
-function toggleCol(id){
-  const cb=document.getElementById('col-'+id),lbl=document.getElementById('lbl-'+id);
-  cb.checked=!cb.checked;lbl.className='col-chk'+(cb.checked?' on':'');
-  saveColPrefs();
-}
-function saveColPrefs(){
-  const p={};COLS.forEach(c=>{const el=document.getElementById('col-'+c.id);if(el)p[c.id]=el.checked;});
-  localStorage.setItem('ctm_cols',JSON.stringify(p));
-}
-function setPreset(key){
-  const active=PRESETS[key]||[];
-  COLS.forEach(c=>{
-    const cb=document.getElementById('col-'+c.id),lbl=document.getElementById('lbl-'+c.id);
-    if(cb&&lbl){cb.checked=active.includes(c.id);lbl.className='col-chk'+(cb.checked?' on':'');}
-  });
-  saveColPrefs();renderRel();
-}
-function getActiveCols(){
-  return COLS.filter(c=>{const el=document.getElementById('col-'+c.id);return!el||el.checked;}).map(c=>c.id);
-}
-
-/* ══ TABLE BUILDERS ═══════════════════════════════════════ */
-function buildTHead(ac){
-  let ths='<th>Data</th><th>Equipamento</th>';
-  ac.forEach(id=>{const col=COLS.find(c=>c.id===id);if(col)col.ths.forEach(t=>{ths+=`<th${id==='tot'?' class="th-tot"':''}>${t}</th>`;});});
-  return`<tr>${ths}<th></th></tr>`;
-}
-function buildTRow(l,ac){
-  const fracTag=l.frac?'<span class="frac-tag">Frac.</span>':'';
-  let tds=`<td><strong>${fmtDate(l.dt)}</strong>${fracTag}</td><td>${esc(l.mod)}</td>`;
-  if(ac.includes('emp')) tds+=`<td class="td-par">${esc(l.emp)}</td>`;
-  if(ac.includes('ini')) tds+=`<td>${esc(l.ini)||'—'}</td><td>${esc(l.ter)||'—'}</td>`;
-  if(ac.includes('tot')) tds+=`<td class="td-tot">${esc(l.tot)||'—'}</td>`;
-  if(ac.includes('nrm')) tds+=`<td>${l.tot&&!ehFimDeSemana(l.dt)?fmtH(Math.min(parseHStr(l.tot),NORMAL_H)):'-'}</td>`;
-  if(ac.includes('ext')) tds+=`<td class="td-tot">${esc(l.extra&&l.extra!=='0'?l.extra:(l.tot?'00h 00m':'—'))}</td>`;
-  if(ac.includes('par')) tds+=`<td class="td-par">${esc(l.par)||0}h</td>`;
-  if(ac.includes('ref')) tds+=`<td class="td-par">${esc(l.ref)||0}h</td>`;
-  if(ac.includes('man')) tds+=`<td class="td-par">${esc(l.man)||0}h</td>`;
-  if(ac.includes('ali')) tds+=`<td class="td-par">${esc(l.ali)||0}h</td>`;
-  if(ac.includes('dis')) tds+=`<td class="td-dis">${esc(l.dis)||0}h</td>`;
-  if(ac.includes('efe')) tds+=`<td class="td-efe">${esc(l.efe)||'—'}</td>`;
-  if(ac.includes('abs')) tds+=`<td>${esc(l.abs)||0} L</td>`;
-  tds+=`<td style="white-space:nowrap"><button class="btn btn-edit btn-sm" onclick="abrirEditLan('${escId(l.id)}')">✎</button> <button class="btn btn-er btn-sm" onclick="deletarLan('${escId(l.id)}')">✕</button></td>`;
-  return`<tr>${tds}</tr>`;
-}
-function buildTFoot(ac,lans,totH,totEfe,totAbs,tPar,tRef,tMan,tAli,totDis,totExtra){
-  let span=2;
-  if(ac.includes('emp'))span++;if(ac.includes('ini'))span+=2;
-  let tds=`<td colspan="${span}" style="color:var(--red)">TOTAL — ${lans.length} reg.</td>`;
-  if(ac.includes('tot'))tds+=`<td class="td-tot">${fmtH(totH)}</td>`;
-  if(ac.includes('nrm')){const totNrm=lans.filter(l=>l.tot&&!ehFimDeSemana(l.dt)).reduce((s,l)=>s+Math.min(parseHStr(l.tot),NORMAL_H),0);tds+=`<td>${totNrm?fmtH(totNrm):'-'}</td>`;}
-  if(ac.includes('ext'))tds+=`<td class="td-tot">${fmtH(totExtra||0)}</td>`;
-  if(ac.includes('par'))tds+=`<td class="td-par">${tPar.toFixed(1)}h</td>`;
-  if(ac.includes('ref'))tds+=`<td class="td-par">${tRef.toFixed(1)}h</td>`;
-  if(ac.includes('man'))tds+=`<td class="td-par">${tMan.toFixed(1)}h</td>`;
-  if(ac.includes('ali'))tds+=`<td class="td-par">${tAli.toFixed(1)}h</td>`;
-  if(ac.includes('dis'))tds+=`<td class="td-dis">${totDis.toFixed(1)}h</td>`;
-  if(ac.includes('efe'))tds+=`<td class="td-efe">${fmtH(totEfe)}</td>`;
-  if(ac.includes('abs'))tds+=`<td>${totAbs.toFixed(0)} L</td>`;
-  return`<tr>${tds}<td></td></tr>`;
-}
-function buildCard(l,ac){
-  const fracTag=l.frac?'<span class="frac-tag">Fracionado</span>':'';
-  let body='';
-  if(ac.includes('ini'))  body+=`<div class="rel-row"><span class="rel-lbl">Início / Término</span><span class="rel-val">${esc(l.ini)||'—'} → ${esc(l.ter)||'—'}</span></div>`;
-  if(ac.includes('tot'))  body+=`<div class="rel-row"><span class="rel-lbl">Total de Horas</span><span class="rel-val TOT">${esc(l.tot)||'—'}</span></div>`;
-  if(ac.includes('nrm')&&l.tot)  body+=`<div class="rel-row"><span class="rel-lbl">Hora Normal</span><span class="rel-val">09h 00m</span></div>`;
-  if(ac.includes('ext')&&l.tot)  body+=`<div class="rel-row"><span class="rel-lbl">Horas Extras</span><span class="rel-val bl">${esc(l.extra&&l.extra!=='0'?l.extra:'00h 00m')}</span></div>`;
-  if(ac.includes('efe'))  body+=`<div class="rel-row"><span class="rel-lbl">Horas Efetivas</span><span class="rel-val ok">${esc(l.efe)||'—'}</span></div>`;
-  if(ac.includes('dis')&&(parseFloat(l.dis)||0)>0) body+=`<div class="rel-row"><span class="rel-lbl">À Disposição</span><span class="rel-val bl">${esc(l.dis)||0}h</span></div>`;
-  const showPR=ac.includes('par')||ac.includes('ref');
-  if(showPR)body+=`<div class="rel-row"><span class="rel-lbl">Parada / Refeição</span><span class="rel-val">${ac.includes('par')?esc(l.par)||0:'-'}h / ${ac.includes('ref')?esc(l.ref)||0:'-'}h</span></div>`;
-  const showMA=ac.includes('man')||ac.includes('ali');
-  if(showMA)body+=`<div class="rel-row"><span class="rel-lbl">Manut. / Aliment.</span><span class="rel-val">${ac.includes('man')?esc(l.man)||0:'-'}h / ${ac.includes('ali')?esc(l.ali)||0:'-'}h</span></div>`;
-  if(ac.includes('abs'))  body+=`<div class="rel-row"><span class="rel-lbl">Abastecimento</span><span class="rel-val">${esc(l.abs)||0} L</span></div>`;
-  const empFt=ac.includes('emp')?`<span class="rel-emp">🏢 ${esc(l.emp)}</span>`:`<span></span>`;
-  return`<div class="rel-card">
-    <div class="rel-card-hd"><span class="rel-date">📅 ${fmtDate(l.dt)} ${fracTag}</span><span class="rel-equip">${esc(l.mod)}</span></div>
-    <div class="rel-body">${body||'<p style="color:var(--mu);font-size:12px;text-align:center">Nenhum campo selecionado</p>'}</div>
-    <div class="rel-card-ft">${empFt}<div style="display:flex;gap:6px"><button class="btn btn-edit btn-sm" onclick="abrirEditLan('${escId(l.id)}')">✎ Editar</button><button class="btn btn-er btn-sm" onclick="deletarLan('${escId(l.id)}')">✕ Excluir</button></div></div>
-  </div>`;
 }
 
 /* ══ TOAST ════════════════════════════════════════════════ */
@@ -1007,6 +913,47 @@ function confirmarAcao(texto,rotinaConfirmar){
     abrirModalA11y('modal-confirmar-dinamico');
   });
 }
+/* ══ SOLICITAÇÃO DE SENHA PRÓPRIA (SEC-M06: substitui o prompt() nativo,
+   que exibia a senha em texto claro). Modal padrão do app, com input
+   type=password, foco gerenciado e Esc/clique no fundo cancelando.
+   Resolve: string (senha digitada), '' (botão "sem senha", opcional)
+   ou null (cancelado). ══ */
+let _senhaResolve=null;
+function __senhaFechar(valor){
+  const m=document.getElementById('modal-senha-dinamico');
+  if(m){m.classList.remove('show');m.setAttribute('aria-hidden','true');setTimeout(function(){m.remove();},160);}
+  if(_senhaResolve){const r=_senhaResolve;_senhaResolve=null;r(valor);}
+}
+window.__senhaFechar=__senhaFechar;
+window.__senhaCancelar=function(){__senhaFechar(null);};
+function solicitarSenha(titulo,texto,opcoes){
+  opcoes=opcoes||{};
+  return new Promise(function(resolve){
+    const antigo=document.getElementById('modal-senha-dinamico');if(antigo)antigo.remove();
+    _senhaResolve=resolve;
+    const div=document.createElement('div');
+    div.className='modal-bg';div.id='modal-senha-dinamico';
+    div.setAttribute('role','dialog');div.setAttribute('aria-modal','true');
+    div.setAttribute('aria-hidden','true');
+    div.dataset.close='__senhaCancelar';
+    div.innerHTML='<div class="modal-box"><div class="modal-title">'+esc(titulo||'Senha')
+      +'<button type="button" class="modal-close" onclick="__senhaCancelar()" aria-label="Fechar sem confirmar">✕</button></div>'
+      +'<div style="font-size:13.5px;color:var(--tx);white-space:pre-line">'+esc(texto||'')+'</div>'
+      +'<input type="password" id="modal-senha-input" style="width:100%;box-sizing:border-box;margin-top:10px;padding:12px 14px;font-size:15px;border:1px solid var(--br);border-radius:10px;background:var(--s2);color:var(--tx)"'
+      +' autocomplete="'+(opcoes.autocomplete||'current-password')+'" placeholder="'+esc(opcoes.placeholder||'Senha')+'" aria-label="Senha">'
+      +'<div class="btn-row" style="margin-top:14px">'
+      +'<button type="button" class="btn btn-ok" id="modal-senha-ok">'+esc(opcoes.confirmar||'Confirmar')+'</button>'
+      +(opcoes.semSenha?'<button type="button" class="btn btn-ghost" id="modal-senha-sem" style="flex:0;padding:14px 16px;width:auto">'+esc(opcoes.semSenha)+'</button>':'')
+      +'<button type="button" class="btn btn-ghost" onclick="__senhaCancelar()" style="flex:0;padding:14px 16px;width:auto" aria-label="Cancelar">✕</button></div></div>';
+    document.body.appendChild(div);
+    const inp=div.querySelector('#modal-senha-input');
+    const enviar=function(){const v=inp.value;__senhaFechar(v&&v.trim()?v:null);};
+    div.querySelector('#modal-senha-ok').onclick=enviar;
+    if(opcoes.semSenha)div.querySelector('#modal-senha-sem').onclick=function(){__senhaFechar('');};
+    inp.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();enviar();}});
+    abrirModalA11y('modal-senha-dinamico');
+  });
+}
 function _modalAberto(){
   return document.querySelector('.modal-bg.show, .gh-modal-bg.show');
 }
@@ -1072,35 +1019,14 @@ function _ativarAba(scopeSel,panelIdPrefix,id,scrollId){
 
 /* ══ SCREEN NAV ═══════════════════════════════════════════ */
 const HDRS={
-  home:        {title:'Apont.AI',      sub:'Gerenciamento de Obras',back:false},
-  cadastros:   {title:'Cadastros',        sub:'Equipamentos, Funcionários, Obras e Atividades',back:true},
-  maquinas:    {title:'Lançamentos',      sub:'Controle de Equipamentos',     back:true},
-  funcctrl:    {title:'Funcionários',     sub:'Cadastro, diária e relatório', back:true},
-  refeicao:    {title:'Refeições',        sub:'Controle de Alimentação',      back:true},
-  rdo:         {title:'RDO',              sub:'Relatório Diário de Operações',back:true},
-  transporte:  {title:'Transporte',       sub:'Controle de Transporte de Material',back:true},
-  perfil:      {title:'Minha Empresa',    sub:'Dados nos relatórios e na sua conta',back:true},
-  backup:      {title:'Backup',           sub:'Cópias de segurança e sincronização',back:true},
-  suporte:     {title:'Suporte',          sub:'Empresas, testes e assinaturas',back:true},
+  home:        {title:'DIARIAS',      sub:'Diárias de Funcionários',back:false},
+  funcctrl:    {title:'Diárias',      sub:'Lançamento e relatório de diárias', back:true},
+  perfil:      {title:'Minha Empresa',sub:'Dados nos relatórios e na sua conta',back:true},
+  backup:      {title:'Backup',       sub:'Cópias de segurança e sincronização',back:true},
 };
 const SEARCH_INDEX=[
-  {label:'Chegada / Saída de Máquina',desc:'Registrar movimentação de entrada ou saída de equipamento na obra (com horímetro)',modulo:'maquinas',tab:'movEquip',fn:'showTab',kw:'chegada saida movimentacao horimetro obra entrada maquina equipamento'},
-  {label:'Lançamento de Horas — Máquinas',desc:'Registrar horas trabalhadas (normal, fracionado ou horímetro)',modulo:'maquinas',tab:'lancamento',fn:'showTab',kw:'lancamento horas normal fracionado horimetro maquina equipamento trabalho'},
-  {label:'Relatório de Máquinas',desc:'Relatório de horas e produtividade dos equipamentos',modulo:'maquinas',tab:'relatorio',fn:'showTab',kw:'relatorio maquinas horas equipamento'},
-  {label:'Manutenção de Equipamento',desc:'Registrar início e fim de manutenção de um equipamento',modulo:'maquinas',tab:'manutencao',fn:'showTab',kw:'manutencao conserto oficina equipamento maquina'},
-  {label:'Abastecimento',desc:'Registrar abastecimento de combustível de um equipamento',modulo:'maquinas',tab:'abastecimento',fn:'showTab',kw:'abastecimento combustivel diesel gasolina equipamento maquina'},
-  {label:'Cadastro de Equipamentos',desc:'Cadastrar um novo equipamento ou máquina',modulo:'cadastros',tab:'cadEquip',fn:'showTabCad',kw:'cadastro equipamento maquina novo'},
-  {label:'Cadastro de Obras',desc:'Cadastrar uma nova obra/local',modulo:'cadastros',tab:'cadObra',fn:'showTabCad',kw:'cadastro obra novo local'},
-  {label:'Cadastro de Atividades',desc:'Cadastrar atividades usadas no RDO',modulo:'cadastros',tab:'cadAtv',fn:'showTabCad',kw:'cadastro atividade rdo'},
-  {label:'Cadastro de Funcionários',desc:'Cadastrar um novo funcionário',modulo:'funcctrl',tab:'cadastro',fn:'showTabFC',kw:'cadastro funcionario novo pessoa'},
   {label:'Diária de Funcionário',desc:'Lançar a diária trabalhada de um funcionário',modulo:'funcctrl',tab:'diaria',fn:'showTabFC',kw:'diaria funcionario lancamento trabalho'},
-  {label:'Diária de Máquina/Equipamento',desc:'Lançar a diária de uso de um equipamento',modulo:'funcctrl',tab:'diaria-maq',fn:'showTabFC',kw:'diaria maquina equipamento lancamento'},
-  {label:'Relatório de Diárias',desc:'Relatório de diárias de funcionários ou máquinas',modulo:'funcctrl',tab:'relatorio',fn:'showTabFC',kw:'relatorio diaria funcionario maquina pagamento'},
-  {label:'Cadastro de Restaurante',desc:'Cadastrar dados do restaurante/fornecedor de refeições',modulo:'refeicao',tab:'rCadastro',fn:'showTabR',kw:'restaurante cadastro refeicao fornecedor'},
-  {label:'Lançamento de Refeições',desc:'Lançar almoço ou janta de um dia',modulo:'refeicao',tab:'rLancamento',fn:'showTabR',kw:'refeicao almoco janta lancamento comida'},
-  {label:'Relatório de Refeições',desc:'Relatório de consumo de refeições por período',modulo:'refeicao',tab:'rRelatorio',fn:'showTabR',kw:'relatorio refeicao consumo almoco janta'},
-  {label:'RDO — Diário de Obra',desc:'Lançamento diário de atividades e efetivo da obra',modulo:'rdo',kw:'rdo diario obra atividade efetivo'},
-  {label:'Transporte de Material',desc:'Registro de tickets de transporte de material',modulo:'transporte',kw:'transporte ticket material peso caminhao'},
+  {label:'Relatório de Diárias',desc:'Relatório de diárias dos funcionários por período',modulo:'funcctrl',tab:'relatorio',fn:'showTabFC',kw:'relatorio diaria funcionario pagamento'},
   {label:'Minha Empresa',desc:'Dados da sua empresa nos relatórios, conta e sair',modulo:'perfil',kw:'perfil empresa cadastro razao cnpj conta sair personalizar cor'},
   {label:'Backup & dados',desc:'Cópias de segurança: nuvem automática, copia no aparelho, baixar ou restaurar arquivo .json',modulo:'backup',kw:'backup dados copia nuvem restaurar exportar importar json segurança salvar'}
 ];
@@ -1142,36 +1068,23 @@ function irParaBusca(i){
   document.getElementById('app-search-results').innerHTML='';
 }
 function abrirModulo(id){
-  if(id==='suporte'&&typeof eMaster==='function'&&!eMaster())return;
   if(typeof bloquearModuloTela==='function'&&bloquearModuloTela(id))return;
   if(typeof fsUserUid==='function'&&!fsUserUid()){if(typeof mostrarTelaLogin==='function')mostrarTelaLogin();return;}
+  const screen=document.getElementById('screen-'+id);
+  if(!screen)return;
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  document.getElementById('screen-'+id).classList.add('active');
+  screen.classList.add('active');
   updateHeader(id);
   if(id==='perfil'&&typeof prepararPerfilScreen==='function')prepararPerfilScreen();
   if(id==='backup'&&typeof prepararBackupScreen==='function')prepararBackupScreen();
-  if(id==='cadastros'){document.getElementById('cad-scroll').scrollTop=0;renderEqList();renderObraList();renderRdoAtvList();popularSelectsObra();}
-  if(id==='maquinas'){document.getElementById('maq-scroll').scrollTop=0;popularSelectsObra();fillLanSel();renderEqList();}
-  if(id==='funcctrl'){document.getElementById('funcctrl-scroll').scrollTop=0;popularSelectsObra();renderFuncList();fillDiaSel();renderDiaList();fillDiaMaqSel();renderDiaMaqList();}
-  if(id==='refeicao'){document.getElementById('ref-scroll').scrollTop=0;popularSelectsObra();preencherSelectRestaurantes();carregarRestauranteForm();renderRestaurantes();renderRefLanList();renderRefRelatorio();}
-  if(id==='rdo'){
-    document.getElementById('rdo-scroll').scrollTop=0;
+  if(id==='funcctrl'){
+    const sc=document.getElementById('funcctrl-scroll');if(sc)sc.scrollTop=0;
     popularSelectsObra();
-    renderRdoAtvList();fillRdoSels();
-    if(!document.getElementById('rdo-lan-edit-id').value){
-      if(!document.getElementById('rdo-lan-dt').value)document.getElementById('rdo-lan-dt').value=todayISO();
-      renderRdoAtividadesTemp();renderRdoEfetivoTemp();verificarRdoRascunho();
-    }
+    fillDiaSel();
+    renderDiaList();
+    fillFilFunc();
+    renderRelFunc();
   }
-  if(id==='transporte'){
-    document.getElementById('transp-scroll').scrollTop=0;
-    renderOrigList();
-    transpPopularSelects();
-    transpSimplesPopularSelects();
-    renderTranspList();
-    if(!document.getElementById('transp-dt').value)document.getElementById('transp-dt').value=todayISO();
-  }
-  if(id==='suporte'&&typeof suporteListar==='function'){document.getElementById('suporte-scroll').scrollTop=0;suporteListar();suporteCarregarLimites();}
 }
 function voltarHome(){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));

@@ -58,7 +58,7 @@ assert(!queuedMerge.some(row => row.id === 'truck-2'), 'queued deletes must be r
 assert(queuedMerge.some(row => row.id === 'truck-1' && row.obra === 'Obra A'), 'latest queued update must win for the same record');
 
 const importStart = source.indexOf('function importData(){');
-const importEnd = source.indexOf('/* ══ COLUNAS', importStart);
+const importEnd = source.indexOf('/* \u2550\u2550 TOAST', importStart);
 const importFunction = source.slice(importStart, importEnd);
 assert(importFunction.includes('Array.isArray(d.equipamentos)') && importFunction.includes('camposLista.some'), 'backup import should validate list schemas');
 assert(importFunction.includes('await fsImportBatch(['), 'backup import must use the shared local/Firebase pipeline');
@@ -78,11 +78,12 @@ assert(source.includes('fsDb.runTransaction(function(transaction)'), 'Firebase w
 assert(source.includes('function fsScheduleRetry(key)'), 'failed/offline writes must be retried with controlled backoff');
 assert(source.includes('function fsSemSessao()') && source.includes('Math.min(fsAuthRetryDelay,2000)'), 'sem conta ativa o aplicativo abre a tela de login em vez de logar anônimo');
 assert(source.includes('${pendentes} alteração(ões) vão para a nuvem em instantes'), 'the header should distinguish pending Firebase writes');
-assert(source.includes("ctm_eqs:['fillLanSel','fillDiaMaqSel','transpPopularSelects','transpSimplesPopularSelects'"), 'equipment changes must refresh all dependent equipment selects');
-assert(source.includes("ctm_rdoatv:['fillRdoSels','fillRdoRelSel','transpPopularSelects','transpSimplesPopularSelects'"), 'activity changes must refresh RDO and transport selects');
-const openTransport = source.slice(source.indexOf("if(id==='transporte'){"), source.indexOf('\n  }', source.indexOf("if(id==='transporte'){")));
-assert(openTransport.includes('transpSimplesPopularSelects()'), 'opening Transport must refresh Simple-mode selects');
+assert(source.includes("ctm_func:['fillDiaSel','fillFilFunc']"), 'function changes must refresh diary and report selects');
+assert(source.includes("ctm_diarias:['renderDiaList','fillFilFunc','renderRelFunc']"), 'diary changes must refresh diary list and report');
+assert(source.includes("ctm_obras:['popularSelectsObra']"), 'construction site changes must refresh suggestions');
+const openFunc = source.slice(source.indexOf("if(id==='funcctrl'){"), source.indexOf('\n  }', source.indexOf("if(id==='funcctrl'){")));
+assert(openFunc.includes('fillDiaSel()') && openFunc.includes('renderDiaList()') && openFunc.includes('renderRelFunc()'), 'opening Diarias must refresh diary and report screens');
 const refreshAll = source.slice(source.indexOf('function atualizarTudoPosRestauracao(){'), source.indexOf('\n}', source.indexOf('function atualizarTudoPosRestauracao(){')));
-assert(refreshAll.includes('matMovPopularSelects();renderMatMovList();'), 'full Firebase/import refresh must include Materials');
+assert(['fillDiaSel()', 'renderDiaList()', 'fillFilFunc()', 'renderRelFunc()'].every(fn => refreshAll.includes(fn)), 'full Firebase/import refresh must include Diarias screens');
 
 console.log('Firebase sync regressions: ID merge, offline outbox, import validation, live sync and select refresh passed.');

@@ -41,7 +41,7 @@ function calcularComFonteReal({ tipo = 'normal', entrada = '', saida = '', almoc
 const checks = [
   ['campo de entrada e saída', source.includes('id="dia-entrada"') && source.includes('id="dia-saida"')],
   ['selecionar funcionário atualiza o filtro da lista', source.includes('id="dia-func" onchange="autoValor();renderDiaList()"') && source.includes('filtrarDiariasPorFuncionario(DB.diarias,funcionarioId)')],
-  ['funcionário e obra das diárias são campos abertos para digitação livre', source.includes('<input type="text" id="dia-func"') && source.includes('<input type="text" id="dia-obra" list="lista-obras"') && source.includes('<input type="text" id="dia-maq-obra" list="lista-obras"') && source.includes('id="edt-dia-func" list="dia-func-list"')],
+  ['funcionário e obra das diárias são campos abertos para digitação livre', source.includes('<input type="text" id="dia-func"') && source.includes('<input type="text" id="dia-obra" list="lista-obras"') && source.includes('<input type="text" id="edt-dia-func" list="dia-func-list"') && source.includes('id="edt-dia-obra" list="lista-obras"')],
   ['funcionário livre vincula ao cadastro quando o nome coincide e cria chave estável quando não existe', source.includes('function encontrarFuncPorNome(nome)') && source.includes('function chaveFuncLivre(nome)') && source.includes('chaveFuncLivre(nomeDigitado)')],
   ['relatório de diárias inclui nomes digitados livremente', source.includes("const k=chaveDiariaFunc(d)") && source.includes('DB.diarias.forEach(function(d){') && source.includes('return `<option value="${esc(k)}">${esc(g.nome)}')],
   ['limpeza de órfãos preserva diárias de funcionário livre', source.includes("startsWith('livre-')")],

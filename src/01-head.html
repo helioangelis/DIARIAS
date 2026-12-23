@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f4f5f8">
-<title>Apont.AI</title>
+<title>DIARIAS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -493,8 +493,8 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
 <header id="app-header">
   <span id="hdr-logo" class="hdr-logo" aria-hidden="true"></span>
   <div>
-    <div class="hdr-title" id="hdr-title">Apont.AI</div>
-    <div class="hdr-sub" id="hdr-sub">Gerenciamento de Obras</div>
+    <div class="hdr-title" id="hdr-title">DIARIAS</div>
+    <div class="hdr-sub" id="hdr-sub">Diárias de Funcionários</div>
   </div>
   <div class="hsp"></div>
   <div class="live"><span class="dot"></span><span id="live-txt">DB</span></div>
@@ -508,7 +508,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
 </header>
 
 <!-- MENU SUPERIOR DESKTOP — mantido oculto no APK móvel -->
-<nav id="desktop-menu" aria-label="Menu principal do Apont.AI">
+<nav id="desktop-menu" aria-label="Menu principal do DIARIAS">
   <div class="desktop-menu-inner">
     <div class="desktop-menu-item">
       <button class="desktop-menu-btn" type="button" aria-expanded="false" onclick="toggleDesktopMenu('desktop-menu-arquivo',event)">Arquivo <span class="chevron">▼</span></button>
@@ -522,16 +522,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
       </div>
     </div>
     <div class="desktop-menu-item">
-      <button class="desktop-menu-btn" type="button" aria-expanded="false" onclick="toggleDesktopMenu('desktop-menu-modulos',event)">Módulos <span class="chevron">▼</span></button>
-      <div id="desktop-menu-modulos" class="desktop-menu-dropdown">
-        <button type="button" onclick="abrirModulo('cadastros');fecharDesktopMenus()">Cadastros Gerais</button>
-        <button type="button" onclick="abrirModulo('maquinas');fecharDesktopMenus()">Máquinas e equipamentos</button>
-        <button type="button" onclick="abrirModulo('funcctrl');fecharDesktopMenus()">Funcionários</button>
-        <button type="button" onclick="abrirModulo('refeicao');fecharDesktopMenus()">Refeições</button>
-        <button type="button" onclick="abrirModulo('rdo');fecharDesktopMenus()">RDO — Diário de obra</button>
-        <button type="button" onclick="abrirModulo('transporte');fecharDesktopMenus()">Transporte e tickets</button>
-        <button type="button" id="menu-suporte-master" style="display:none" onclick="abrirModulo('suporte');fecharDesktopMenus()">Suporte (MASTER)</button>
-      </div>
+      <button class="desktop-menu-btn" type="button" onclick="abrirModulo('funcctrl');fecharDesktopMenus()">Diárias &amp; Relatório</button>
     </div>
     <div class="desktop-menu-item">
       <button class="desktop-menu-btn" type="button" aria-expanded="false" onclick="toggleDesktopMenu('desktop-menu-ajuda',event)">Ajuda <span class="chevron">▼</span></button>
@@ -549,7 +540,7 @@ tfoot td{padding:9px 12px;font-weight:700;font-size:12px;background:var(--s3);bo
       </div>
     </div>
     <span class="hsp"></span>
-    <span class="desktop-menu-caption">Apont.AI · Desktop</span>
+    <span class="desktop-menu-caption">DIARIAS · Desktop</span>
   </div>
 </nav>
 
