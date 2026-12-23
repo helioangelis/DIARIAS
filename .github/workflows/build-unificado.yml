@@ -1,14 +1,14 @@
 name: Build DIARIAS (APK)
 
 # Fluxo exclusivo do DIARIAS: gera somente o APK Android e publica a release
-# com o nome do build (padrão DIARIAS) + SHA-256, mantendo o canal de
-# atualização do APK. Não gera EXE, site nem landing.
+# dentro do proprio repositorio (privado) com o nome do build + SHA-256.
+# Nao gera EXE, site, landing, AAB nem publica em canais externos.
 
 permissions:
   contents: write
 
 concurrency:
-  group: diarias-update-channel
+  group: diarias-build
   cancel-in-progress: false
 
 on:
@@ -65,7 +65,7 @@ jobs:
           npm run test:multiempresa
 
   apk:
-    name: APK (Android)
+    name: APK (Android) + Release DIARIAS
     needs: testes
     runs-on: ubuntu-latest
     steps:
@@ -144,117 +144,38 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk release-assets/angelis-gerenciamento.apk
           sha256sum release-assets/angelis-gerenciamento.apk | awk '{print $1}' > sha-apk.txt
 
-      - name: Enviar APK para o rascunho da release DIARIAS
+      - name: Publicar release DIARIAS neste repositorio (somente APK)
         env:
-          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           APP_VERSION: ${{ steps.app_version.outputs.version }}
           NOME_BUILD: ${{ github.event.inputs.nome_build || 'DIARIAS' }}
         run: |
-          REPO=helioangelis/Angelis-Gerenciamento-Releases
-          TAG="angelis-${BUILD_NUM}"
-          TITLE="${NOME_BUILD:-DIARIAS} - build ${BUILD_NUM}"
-          for i in 1 2 3 4 5; do
-            gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 && break
-            gh release create "$TAG" -R "$REPO" --draft \
-              --title "$TITLE" \
-              --notes "Build em andamento." && break
-            sleep 3
-          done
-          gh release view "$TAG" -R "$REPO" >/dev/null
-          gh release upload "$TAG" -R "$REPO" --clobber \
-            release-assets/angelis-gerenciamento.apk \
-            sha-apk.txt
-
-  publicar:
-    name: Release DIARIAS + manifesto do APK
-    needs: apk
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Ler numero de build (arquivo BUILD_NUMBER)
-        run: echo "BUILD_NUM=$(tr -d '[:space:]' < BUILD_NUMBER)" >> "$GITHUB_ENV"
-
-      - name: Ler versao do aplicativo
-        id: app_version
-        run: echo "version=$(tr -d '[:space:]' < VERSION_NAME)" >> "$GITHUB_OUTPUT"
-
-      - name: Baixar APK do rascunho da release unica
-        env:
-          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
-        run: |
-          REPO=helioangelis/Angelis-Gerenciamento-Releases
-          TAG="angelis-${BUILD_NUM}"
-          mkdir -p release-assets
-          gh release download "$TAG" -R "$REPO" -D release-assets --clobber
-          cp release-assets/sha-apk.txt .
-
-      - name: Conferir instalavel baixado
-        run: |
-          ls -la release-assets/
-          test -f release-assets/angelis-gerenciamento.apk
-          test -f sha-apk.txt
-          test ! -f release-assets/angelis-gerenciamento-desktop.exe
-          test ! -f release-assets/angelis-gerenciamento.aab
-
-      - name: Publicar release DIARIAS (somente APK)
-        env:
-          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
-          APP_VERSION: ${{ steps.app_version.outputs.version }}
-          NOME_BUILD: ${{ github.event.inputs.nome_build || 'DIARIAS' }}
-        run: |
-          REPO=helioangelis/Angelis-Gerenciamento-Releases
-          TAG="angelis-${BUILD_NUM}"
+          TAG="diarias-${BUILD_NUM}"
           TITLE="${NOME_BUILD:-DIARIAS} - build ${BUILD_NUM}"
           cat > release-notes.md <<EOF
           Build ${NOME_BUILD:-DIARIAS} ${BUILD_NUM} (v${APP_VERSION}) - APK somente.
 
           - APK: angelis-gerenciamento.apk (Android)
           - Alteracoes: diarias e relatorio de diarias (funcionario e obra com digitacao livre)
-
-          Atualizacao automatica para quem usa o app; SHA-256 no manifesto.
+          - SHA-256: sha-apk.txt
           EOF
-          gh release edit "$TAG" -R "$REPO" --draft=false --latest \
-            --title "$TITLE" \
-            --notes-file release-notes.md
-
-      - name: Verificar arquivos da release (somente APK + SHA)
-        env:
-          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
-        run: |
-          n=$(gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/angelis-${{ env.BUILD_NUM }}" --jq '[.assets[] | select(.name=="angelis-gerenciamento.apk")] | length')
-          echo "arquivos APK na release: $n"
-          [ "$n" = "1" ] || { echo "::error::Release DIARIAS sem o APK!"; exit 1; }
-          extra=$(gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/angelis-${{ env.BUILD_NUM }}" --jq '[.assets[] | select(.name!="angelis-gerenciamento.apk" and .name!="sha-apk.txt")] | length')
-          echo "arquivos extras na release: $extra"
-          [ "$extra" = "0" ] || { echo "::error::Release DIARIAS contem arquivos extras!"; exit 1; }
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" \
+              --title "$TITLE" --notes-file release-notes.md --latest
+          else
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" \
+              --title "$TITLE" --notes-file release-notes.md --latest
+          fi
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber \
+            release-assets/angelis-gerenciamento.apk \
+            sha-apk.txt
 
       - name: Manter somente as 5 releases mais recentes
         env:
-          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/helioangelis/Angelis-Gerenciamento-Releases/releases?per_page=100" \
-            --paginate --jq '[.[] | select(.tag_name | test("^angelis-"))] | sort_by(.created_at) | reverse | .[5:] | .[].tag_name' \
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --paginate --jq '[.[] | select(.tag_name | test("^diarias-"))] | sort_by(.created_at) | reverse | .[5:] | .[].tag_name' \
             | while read -r tag; do
-                [ -n "$tag" ] && gh api -X DELETE "repos/helioangelis/Angelis-Gerenciamento-Releases/releases/tags/$tag" > /dev/null 2>&1 || true
+                [ -n "$tag" ] && gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > /dev/null 2>&1 || true
               done
-
-      - name: Autenticar com a conta de servico
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
-        run: |
-          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "::error::Secret FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO ausente."; exit 1; fi
-          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
-
-      - name: Montar e publicar manifesto de atualizacao do APK
-        env:
-          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANGELIS_GERENCIAMENTO }}
-        run: |
-          V="${{ steps.app_version.outputs.version }}"
-          N="${{ env.BUILD_NUM }}"
-          mkdir -p www/updates
-          curl -fsSL https://apontaiapp.web.app/updates/manifest.json -o www/updates/manifest.json || echo '{}' > www/updates/manifest.json
-          node scripts/write-update-manifest.js apk "$V" "$N" angelis-gerenciamento.apk "https://github.com/helioangelis/Angelis-Gerenciamento-Releases/releases/download/angelis-$N/angelis-gerenciamento.apk" sha-apk.txt
-          node scripts/deploy-firebase-manifest.js www/updates/manifest.json angelis-gerenciamento
